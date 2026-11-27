@@ -51,3 +51,14 @@ it('does not allow students to change terminology', function () {
 
     expect(Setting::where('type', 'academic_terminology')->exists())->toBeFalse();
 });
+
+it('keeps the institution level across updates from existing terminology clients', function () {
+    $this->actingAs(User::factory()->create(['role' => 'admin']));
+    $labels = ['singular' => 'Subject', 'plural' => 'Subjects'];
+    foreach (['primary', 'secondary', 'tertiary'] as $level) {
+        $this->put(route('academic-terminology.update'), $labels + ['level' => $level])->assertSessionHasNoErrors();
+        $this->put(route('academic-terminology.update'), $labels)->assertSessionHasNoErrors();
+        expect(app(AcademicTerminology::class)->institutionLevel())->toBe($level);
+    }
+    $this->putJson(route('academic-terminology.update'), $labels + ['level' => 'other'])->assertUnprocessable();
+});

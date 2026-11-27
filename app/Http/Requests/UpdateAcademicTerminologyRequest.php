@@ -23,6 +23,7 @@ class UpdateAcademicTerminologyRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'level' => ['sometimes', 'nullable', 'in:primary,secondary,tertiary'],
             'singular' => ['required', 'string', 'max:40', 'regex:/^[\pL\pN][\pL\pN\s\-]*$/u'],
             'plural' => ['required', 'string', 'max:40', 'different:singular', 'regex:/^[\pL\pN][\pL\pN\s\-]*$/u'],
         ];

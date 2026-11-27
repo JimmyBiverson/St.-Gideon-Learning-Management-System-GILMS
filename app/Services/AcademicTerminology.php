@@ -29,13 +29,20 @@ class AcademicTerminology
     /** @param array{singular: string, plural: string} $labels */
     public function save(array $labels): void
     {
-        Setting::updateOrCreate(['type' => 'academic_terminology'], [
+        $setting = Setting::firstOrNew(['type' => 'academic_terminology']);
+        $setting->fill([
             'title' => 'Academic Terminology Settings',
-            'fields' => $labels,
-        ]);
+            'fields' => array_merge($setting->fields ?? [], $labels),
+        ])->save();
+        Cache::forget('institution_level');
 
         Cache::forget(self::CACHE_KEY);
         $this->resolvedLabels = null;
+    }
+
+    public function institutionLevel(): string
+    {
+        return Cache::rememberForever('institution_level', fn (): string => Setting::where('type', 'academic_terminology')->first()?->fields['level'] ?? '');
     }
 
     public function label(bool $plural = false, bool $lowercase = false): string

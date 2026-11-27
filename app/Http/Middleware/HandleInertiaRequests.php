@@ -128,6 +128,7 @@ class HandleInertiaRequests extends Middleware
                 ...parent::share($request),
                 'name' => config('app.name'),
                 'academicTerminology' => app(AcademicTerminology::class)->labels(),
+                'institutionLevel' => app(AcademicTerminology::class)->institutionLevel(),
                 'mobileNavigation' => app(MobileNavigation::class)->forUser($user),
                 'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
                 'auth' => ['user' => $user],

@@ -1,5 +1,6 @@
+import { index as login } from '@/routes/login';
 import LandingLayout from '@/layouts/landing';
-import { Head, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import PageRenderer from '@/frontend/page-jsx/page-renderer';
 import { useGeneratePageHtml } from '../lib/generate-page-html';
@@ -8,6 +9,13 @@ const Index = (props: FrontendPageProps) => {
    const { page } = props;
    const { props: pageProps } = usePage<FrontendPageProps>();
    const { system } = pageProps;
+   const { institutionLevel, auth } = usePage<SharedData & { institutionLevel?: string }>().props;
+   const portalTitles: Record<string, string> = {
+      primary: 'Primary learner portal',
+      secondary: 'Secondary student portal',
+      tertiary: 'Tertiary student portal',
+   };
+
    const pageData = page?.content ? JSON.parse(page.content) : null;
 
    // Background HTML capture — portal runs in a hidden off-screen container.
@@ -59,6 +67,14 @@ const Index = (props: FrontendPageProps) => {
                {/* Rendered directly — SSR writes full HTML to page source,
                    client hydrates and makes everything interactive. */}
                <PageRenderer pageData={pageData[0]} />
+               {institutionLevel && portalTitles[institutionLevel] && !auth.user && (
+                  <section className="bg-emerald-950 px-6 py-12 text-white dark:bg-slate-900">
+                     <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6">
+                        <h2 className="text-3xl font-semibold">{portalTitles[institutionLevel]}</h2>
+                        <Link href={login.url()} className="rounded-lg bg-emerald-100 px-5 py-3 font-semibold text-emerald-950">Portal sign in</Link>
+                     </div>
+                  </section>
+               )}
             </>
          ) : (
             <div className="flex h-full items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">

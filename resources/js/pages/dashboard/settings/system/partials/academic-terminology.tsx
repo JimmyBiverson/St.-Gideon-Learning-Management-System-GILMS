@@ -15,13 +15,14 @@ const presets = [
 ];
 
 export default function AcademicTerminology() {
-   const { academicTerminology } = usePage<
+   const { academicTerminology, institutionLevel } = usePage<
       SharedData & {
          academicTerminology: { singular: string; plural: string };
+         institutionLevel?: string;
       }
    >().props;
    const form = useForm(
-      academicTerminology ?? { singular: 'Subject', plural: 'Subjects' },
+      { ...(academicTerminology ?? { singular: 'Subject', plural: 'Subjects' }), level: institutionLevel ?? '' },
    );
 
    return (
@@ -45,7 +46,7 @@ export default function AcademicTerminology() {
                      form.data.singular === singular &&
                      form.data.plural === plural
                   }
-                  onClick={() => form.setData({ singular, plural })}
+                  onClick={() => form.setData({ ...form.data, singular, plural })}
                >
                   {name}
                </Button>
@@ -59,6 +60,17 @@ export default function AcademicTerminology() {
             }}
          >
             <div className="grid gap-5 sm:grid-cols-2">
+               <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="institution-level">Institution level</Label>
+                  <select id="institution-level" className="w-full rounded-md border bg-background p-2"
+                     value={form.data.level} onChange={(event) => form.setData('level', event.target.value)}>
+                     <option value="">Current configuration</option>
+                     <option value="primary">Primary</option>
+                     <option value="secondary">Secondary</option>
+                     <option value="tertiary">Tertiary</option>
+                  </select>
+                  <InputError message={form.errors.level} />
+               </div>
                <div className="space-y-2">
                   <Label htmlFor="academic-singular">Singular name</Label>
                   <Input
