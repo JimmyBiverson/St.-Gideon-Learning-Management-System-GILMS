@@ -1,6 +1,7 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import {
    FileQuestion,
+   FileText,
    GraduationCap,
    Heart,
    ListFilter,
@@ -8,6 +9,7 @@ import {
    Settings as SettingsIcon,
    ShoppingBag,
    UserCircle,
+   Wallet,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
@@ -51,6 +53,18 @@ const Layout = ({ children, tab }: { children: ReactNode; tab?: string }) => {
             name: 'Exams',
             slug: 'exams',
             Icon: FileQuestion,
+         },
+         {
+            id: 'fees',
+            name: 'Fees',
+            slug: 'fees',
+            Icon: Wallet,
+         },
+         {
+            id: 'reports',
+            name: 'Reports',
+            slug: 'reports',
+            Icon: FileText,
          },
          {
             id: 'products',

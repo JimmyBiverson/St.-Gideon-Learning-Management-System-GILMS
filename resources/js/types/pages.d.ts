@@ -48,7 +48,59 @@ interface StudentDashboardProps extends SharedData {
    courseWishlists?: CourseWishlist[];
    examWishlists?: ExamWishlist[];
    productOrders?: ProductOrder[];
+   feeStatement?: StudentFeeStatement;
+   academicReports?: StudentAcademicReportOverview[];
    hasVerifiedEmail: boolean;
+}
+
+interface StudentFeeStatement {
+   student_name: string;
+   periods: Array<{
+      id: number;
+      name: string;
+      level: string;
+      starts_on: string;
+      ends_on: string;
+   }>;
+   selected_period: { id: number; name: string; level: string } | null;
+   charges: Array<{
+      id: number;
+      description: string;
+      amount_ugx: number;
+      paid_ugx: number;
+      balance_ugx: number;
+      due_on: string | null;
+      period_name: string;
+      level: string;
+   }>;
+   payments: Array<{
+      id: number;
+      reference: string;
+      method: string;
+      status: string;
+      amount_ugx: number;
+      created_at: string | null;
+   }>;
+   totals: {
+      charged_ugx: number;
+      paid_ugx: number;
+      balance_ugx: number;
+      pending_ugx: number;
+   };
+}
+
+interface StudentAcademicReportOverview {
+   id: number;
+   period_name: string;
+   level: string;
+   summary: string | null;
+   published_at: string | null;
+   access: {
+      balance_ugx: number;
+      pending_ugx: number;
+      accessible: boolean;
+      exception_expires_at: string | null;
+   };
 }
 
 interface StudentCourseProps extends SharedData {

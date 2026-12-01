@@ -13,6 +13,7 @@ import {
    Settings,
    ShoppingBag,
    Users,
+   Wallet,
 } from 'lucide-react';
 import { pluginEnabled } from '@/lib/plugin';
 import { routeLastSegment } from '@/lib/route';
@@ -100,6 +101,15 @@ const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
                   'collaborative',
                   'administrative',
                ],
+               children: [],
+            },
+            {
+               Icon: Wallet,
+               name: 'Academic finance & reports',
+               path: '/dashboard/school-academics',
+               slug: 'school-academics',
+               active: true,
+               access: ['admin', 'collaborative', 'administrative'],
                children: [],
             },
             {

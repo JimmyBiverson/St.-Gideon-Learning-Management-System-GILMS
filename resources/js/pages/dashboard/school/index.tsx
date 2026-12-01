@@ -1,0 +1,656 @@
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { ClipboardCheck, Coins, FileCheck2, Wallet } from 'lucide-react';
+import type { ReactNode } from 'react';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import DashboardLayout from '@/layouts/dashboard/layout';
+
+type StudentOption = { id: number; name: string; email: string };
+type PeriodOption = { id: number; name: string; level: string; starts_on: string; ends_on: string };
+
+interface SchoolWorkspaceProps extends SharedData {
+   institutionLevel: string;
+   studentSearch: string;
+   students: StudentOption[];
+   periods: PeriodOption[];
+   charges: Array<{
+      id: number;
+      description: string;
+      amount_ugx: number;
+      student: StudentOption;
+      academic_period: { id: number; name: string };
+   }>;
+   payments: Array<{
+      id: number;
+      reference: string;
+      method: string;
+      status: string;
+      amount_ugx: number;
+      student: StudentOption;
+      academic_period: { id: number; name: string };
+   }>;
+   reports: Array<{
+      id: number;
+      status: string;
+      period_name_snapshot: string;
+      student: StudentOption;
+      academic_period: { id: number; name: string };
+   }>;
+   accessRequests: Array<{
+      id: number;
+      reason: string;
+      created_at: string;
+      student: StudentOption;
+      academic_period: { id: number; name: string };
+   }>;
+}
+
+const formatUgx = (amount: number) =>
+   `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
+
+const SectionHeading = ({
+   title,
+   description,
+}: {
+   title: string;
+   description: string;
+}) => (
+   <div>
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+   </div>
+);
+
+function StudentPicker({
+   idPrefix,
+   students,
+   value,
+   onChange,
+   error,
+}: {
+   idPrefix: string;
+   students: StudentOption[];
+   value: string;
+   onChange: (value: string) => void;
+   error?: string;
+}) {
+   return (
+      <div className="space-y-2">
+         <Label htmlFor={`${idPrefix}-student-id`}>Student</Label>
+         <select
+            id={`${idPrefix}-student-id`}
+            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            required
+         >
+            <option value="">Choose a student</option>
+            {students.map((student) => (
+               <option key={student.id} value={student.id}>
+                  {student.name} · {student.email}
+               </option>
+            ))}
+         </select>
+         <InputError message={error} />
+         {students.length === 0 && (
+            <p className="text-xs text-muted-foreground">
+               Search for an active student by name or email above.
+            </p>
+         )}
+      </div>
+   );
+}
+
+function PeriodPicker({
+   idPrefix,
+   periods,
+   value,
+   onChange,
+   error,
+}: {
+   idPrefix: string;
+   periods: PeriodOption[];
+   value: string;
+   onChange: (value: string) => void;
+   error?: string;
+}) {
+   return (
+      <div className="space-y-2">
+         <Label htmlFor={`${idPrefix}-academic-period-id`}>Academic period</Label>
+         <select
+            id={`${idPrefix}-academic-period-id`}
+            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            required
+         >
+            <option value="">Choose an academic period</option>
+            {periods.map((period) => (
+               <option key={period.id} value={period.id}>
+                  {period.name}
+               </option>
+            ))}
+         </select>
+         <InputError message={error} />
+      </div>
+   );
+}
+
+function PaymentEntry({
+   payment,
+}: {
+   payment: SchoolWorkspaceProps['payments'][number];
+}) {
+   const reverseForm = useForm({ reason: '' });
+
+   return (
+      <div className="flex flex-col gap-3 border-t py-4 sm:flex-row sm:items-center sm:justify-between">
+         <div className="min-w-0">
+            <p className="font-medium">{payment.student.name}</p>
+            <p className="mt-1 break-all text-sm text-muted-foreground">
+               {payment.reference} · {payment.academic_period.name} · {payment.method.replace('_', ' ')}
+            </p>
+         </div>
+         <div className="flex flex-wrap items-center gap-3">
+            <span className="font-semibold tabular-nums">{formatUgx(payment.amount_ugx)}</span>
+            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+               payment.status === 'confirmed'
+                  ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200'
+                  : payment.status === 'pending'
+                    ? 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-200'
+                    : 'bg-muted text-muted-foreground'
+            }`}>
+               {payment.status === 'confirmed' ? 'Confirmed' : payment.status === 'pending' ? 'Pending verification' : 'Reversed'}
+            </span>
+            {payment.status === 'pending' && (
+               <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => router.post(`/dashboard/school-academics/payments/${payment.id}/confirm`, {}, { preserveScroll: true })}
+               >
+                  Confirm and allocate
+               </Button>
+            )}
+            {payment.status === 'confirmed' && (
+               <details className="text-sm">
+                  <summary className="cursor-pointer font-medium text-destructive">Reverse</summary>
+                  <form
+                     className="mt-2 flex min-w-64 gap-2"
+                     onSubmit={(event) => {
+                        event.preventDefault();
+                        reverseForm.post(`/dashboard/school-academics/payments/${payment.id}/reverse`, { preserveScroll: true });
+                     }}
+                  >
+                     <Input
+                        aria-label="Reason for payment reversal"
+                        required
+                        minLength={5}
+                        maxLength={1000}
+                        placeholder="Reason"
+                        value={reverseForm.data.reason}
+                        onChange={(event) => reverseForm.setData('reason', event.target.value)}
+                     />
+                     <Button type="submit" size="sm" variant="destructive" disabled={reverseForm.processing}>
+                        Reverse
+                     </Button>
+                  </form>
+                  <InputError message={reverseForm.errors.reason} />
+               </details>
+            )}
+         </div>
+      </div>
+   );
+}
+
+function ReportWorkflow({
+   report,
+}: {
+   report: SchoolWorkspaceProps['reports'][number];
+}) {
+   const action = report.status === 'draft'
+      ? 'submit'
+      : report.status === 'submitted'
+        ? 'approve'
+        : report.status === 'approved'
+          ? 'publish'
+          : null;
+
+   return (
+      <div className="flex flex-col gap-3 border-t py-4 sm:flex-row sm:items-center sm:justify-between">
+         <div>
+            <p className="font-medium">{report.student.name}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+               {report.period_name_snapshot} · {report.student.email}
+            </p>
+         </div>
+         <div className="flex items-center gap-3">
+            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold capitalize">
+               {report.status}
+            </span>
+            {action ? (
+               <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => router.post(`/dashboard/school-academics/reports/${report.id}/${action}`, {}, { preserveScroll: true })}
+               >
+                  {action === 'submit' ? 'Submit for approval' : action === 'approve' ? 'Approve report' : 'Publish report'}
+               </Button>
+            ) : (
+               <span className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                  Published to portal
+               </span>
+            )}
+         </div>
+      </div>
+   );
+}
+
+function AccessRequestDecision({
+   accessRequest,
+}: {
+   accessRequest: SchoolWorkspaceProps['accessRequests'][number];
+}) {
+   const form = useForm({ decision: 'approve', decision_reason: '', expires_at: '' });
+
+   return (
+      <div className="border-t py-4">
+         <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+               <p className="font-medium">{accessRequest.student.name} · {accessRequest.academic_period.name}</p>
+               <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{accessRequest.reason}</p>
+            </div>
+            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-950 dark:bg-amber-950 dark:text-amber-200">
+               Pending review
+            </span>
+         </div>
+         <form
+            className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto]"
+            onSubmit={(event) => {
+               event.preventDefault();
+               form.transform((data) => ({
+                  ...data,
+                  expires_at: data.decision === 'approve' ? data.expires_at : undefined,
+               }));
+               form.post(`/dashboard/school-academics/access-requests/${accessRequest.id}/decision`, {
+                  preserveScroll: true,
+               });
+            }}
+         >
+            <div className="space-y-2">
+               <Label htmlFor={`expiry-${accessRequest.id}`}>Temporary access expiry</Label>
+               <Input
+                  id={`expiry-${accessRequest.id}`}
+                  type="datetime-local"
+                  required
+                  value={form.data.expires_at}
+                  onChange={(event) => form.setData('expires_at', event.target.value)}
+               />
+               <InputError message={form.errors.expires_at} />
+            </div>
+            <div className="space-y-2">
+               <Label htmlFor={`decision-reason-${accessRequest.id}`}>Decision note (optional)</Label>
+               <Input
+                  id={`decision-reason-${accessRequest.id}`}
+                  maxLength={1000}
+                  value={form.data.decision_reason}
+                  onChange={(event) => form.setData('decision_reason', event.target.value)}
+               />
+            </div>
+            <div className="flex items-end">
+               <Button type="submit" disabled={form.processing}>
+                  Grant temporary access
+               </Button>
+            </div>
+            <div className="flex items-end">
+               <Button
+                  type="button"
+                  variant="outline"
+                  disabled={form.processing}
+                  onClick={() => {
+                     form.transform((data) => ({
+                        ...data,
+                        decision: 'deny',
+                        expires_at: undefined,
+                     }));
+                     form.post(`/dashboard/school-academics/access-requests/${accessRequest.id}/decision`, {
+                        preserveScroll: true,
+                     });
+                  }}
+               >
+                  Decline
+               </Button>
+            </div>
+            <InputError message={form.errors.decision} />
+            <InputError message={form.errors.decision_reason} />
+         </form>
+      </div>
+   );
+}
+
+const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
+   const { institutionLevel, students, periods, studentSearch } = props;
+   const periodForm = useForm({
+      name: '',
+      starts_on: '',
+      ends_on: '',
+      grading_rules: '[]',
+   });
+   const chargeForm = useForm({
+      student_id: '',
+      academic_period_id: '',
+      description: '',
+      amount_ugx: '',
+      due_on: '',
+   });
+   const paymentForm = useForm({
+      student_id: '',
+      academic_period_id: '',
+      amount_ugx: '',
+      method: 'cash',
+      reference: '',
+   });
+   const reportForm = useForm({
+      student_id: '',
+      academic_period_id: '',
+      summary: '',
+      results: [{ item: '', score: '', grade: '', comment: '' }],
+   });
+   const levelName = institutionLevel
+      ? institutionLevel[0].toUpperCase() + institutionLevel.slice(1)
+      : 'Not configured';
+
+   return (
+      <div className="space-y-6">
+         <Head title="Academic finance and reports" />
+         <section className="flex flex-col gap-4 rounded-2xl border border-primary/15 bg-linear-to-br from-primary/10 to-background p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+            <div>
+               <p className="text-xs font-semibold tracking-widest text-primary uppercase">
+                  School operations · {levelName}
+               </p>
+               <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+                  Academic finance & reports
+               </h1>
+               <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+                  Reconcile student-period tuition separately from course purchases. Publish approved reports independently from fee-clearance access.
+               </p>
+            </div>
+            {!institutionLevel && (
+               <Button asChild variant="outline">
+                  <Link href="/dashboard/settings/system">Choose institution level</Link>
+               </Button>
+            )}
+         </section>
+
+         <Card className="border border-border/70 p-5">
+            <form
+               className="flex flex-col gap-3 sm:flex-row"
+               method="get"
+               action="/dashboard/school-academics"
+            >
+               <div className="flex-1 space-y-2">
+                  <Label htmlFor="student-search">Find a student</Label>
+                  <Input
+                     id="student-search"
+                     name="student_search"
+                     defaultValue={studentSearch}
+                     placeholder="Search by name or email"
+                  />
+               </div>
+               <div className="flex items-end">
+                  <Button type="submit" variant="outline">Search</Button>
+               </div>
+            </form>
+            <p className="mt-2 text-xs text-muted-foreground">
+               Student pickers show up to 50 active matches. Search first if the learner is not listed.
+            </p>
+         </Card>
+
+         <div className="grid gap-5 xl:grid-cols-2">
+            <Card className="gap-0 border border-border/70 p-5">
+               <div className="mb-5 flex items-center gap-3">
+                  <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><ClipboardCheck className="h-5 w-5" aria-hidden="true" /></span>
+                  <SectionHeading title="Academic period" description="New periods capture the institution level and grading rules at creation." />
+               </div>
+               <form
+                  className="space-y-4"
+                  onSubmit={(event) => {
+                     event.preventDefault();
+                     periodForm.post('/dashboard/school-academics/periods', { preserveScroll: true });
+                  }}
+               >
+                  <div className="space-y-2">
+                     <Label htmlFor="period-name">Period name</Label>
+                     <Input id="period-name" required maxLength={80} value={periodForm.data.name} onChange={(event) => periodForm.setData('name', event.target.value)} placeholder="Term 1, 2026" />
+                     <InputError message={periodForm.errors.name} />
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                     <div className="space-y-2">
+                        <Label htmlFor="period-start">Starts</Label>
+                        <Input id="period-start" type="date" required value={periodForm.data.starts_on} onChange={(event) => periodForm.setData('starts_on', event.target.value)} />
+                        <InputError message={periodForm.errors.starts_on} />
+                     </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="period-end">Ends</Label>
+                        <Input id="period-end" type="date" required value={periodForm.data.ends_on} onChange={(event) => periodForm.setData('ends_on', event.target.value)} />
+                        <InputError message={periodForm.errors.ends_on} />
+                     </div>
+                  </div>
+                  <div className="space-y-2">
+                     <Label htmlFor="grading-rules">Grading rules snapshot (JSON)</Label>
+                     <Textarea id="grading-rules" rows={3} value={periodForm.data.grading_rules} onChange={(event) => periodForm.setData('grading_rules', event.target.value)} />
+                     <p className="text-xs text-muted-foreground">Enter the grading configuration your school uses, or [] if none is configured here.</p>
+                     <InputError message={periodForm.errors.grading_rules} />
+                  </div>
+                  <Button type="submit" disabled={periodForm.processing || !institutionLevel}>
+                     {periodForm.processing ? 'Saving…' : 'Create period'}
+                  </Button>
+                  {!institutionLevel && <p className="text-sm text-amber-700 dark:text-amber-300">Set the institution level before creating periods.</p>}
+               </form>
+            </Card>
+
+            <Card className="gap-0 border border-border/70 p-5">
+               <div className="mb-5 flex items-center gap-3">
+                  <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><Coins className="h-5 w-5" aria-hidden="true" /></span>
+                  <SectionHeading title="Issue a student charge" description="Each charge is recorded against one student and one academic period." />
+               </div>
+               <form
+                  className="space-y-4"
+                  onSubmit={(event) => {
+                     event.preventDefault();
+                     chargeForm.post('/dashboard/school-academics/charges', { preserveScroll: true });
+                  }}
+               >
+                  <StudentPicker idPrefix="charge" students={students} value={chargeForm.data.student_id} onChange={(value) => chargeForm.setData('student_id', value)} error={chargeForm.errors.student_id} />
+                  <PeriodPicker idPrefix="charge" periods={periods} value={chargeForm.data.academic_period_id} onChange={(value) => chargeForm.setData('academic_period_id', value)} error={chargeForm.errors.academic_period_id} />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                     <div className="space-y-2">
+                        <Label htmlFor="charge-description">Fee item</Label>
+                        <Input id="charge-description" required maxLength={120} value={chargeForm.data.description} onChange={(event) => chargeForm.setData('description', event.target.value)} placeholder="Tuition — Term 1" />
+                        <InputError message={chargeForm.errors.description} />
+                     </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="charge-amount">Amount (UGX)</Label>
+                        <Input id="charge-amount" type="number" min="1" step="1" required value={chargeForm.data.amount_ugx} onChange={(event) => chargeForm.setData('amount_ugx', event.target.value)} />
+                        <InputError message={chargeForm.errors.amount_ugx} />
+                     </div>
+                  </div>
+                  <div className="space-y-2">
+                     <Label htmlFor="charge-due">Due date (optional)</Label>
+                     <Input id="charge-due" type="date" value={chargeForm.data.due_on} onChange={(event) => chargeForm.setData('due_on', event.target.value)} />
+                     <InputError message={chargeForm.errors.due_on} />
+                  </div>
+                  <Button type="submit" disabled={chargeForm.processing || periods.length === 0}>
+                     {chargeForm.processing ? 'Issuing…' : 'Issue charge'}
+                  </Button>
+                  {periods.length === 0 && <p className="text-sm text-muted-foreground">Create an academic period first.</p>}
+               </form>
+            </Card>
+
+            <Card className="gap-0 border border-border/70 p-5">
+               <div className="mb-5 flex items-center gap-3">
+                  <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><Wallet className="h-5 w-5" aria-hidden="true" /></span>
+                  <SectionHeading title="Record a verified payment" description="Use this for cash, bank, or reconciled mobile-money receipts." />
+               </div>
+               <form
+                  className="space-y-4"
+                  onSubmit={(event) => {
+                     event.preventDefault();
+                     paymentForm.post('/dashboard/school-academics/payments', { preserveScroll: true });
+                  }}
+               >
+                  <StudentPicker idPrefix="payment" students={students} value={paymentForm.data.student_id} onChange={(value) => paymentForm.setData('student_id', value)} error={paymentForm.errors.student_id} />
+                  <PeriodPicker idPrefix="payment" periods={periods} value={paymentForm.data.academic_period_id} onChange={(value) => paymentForm.setData('academic_period_id', value)} error={paymentForm.errors.academic_period_id} />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                     <div className="space-y-2">
+                        <Label htmlFor="payment-amount">Amount (UGX)</Label>
+                        <Input id="payment-amount" type="number" min="1" step="1" required value={paymentForm.data.amount_ugx} onChange={(event) => paymentForm.setData('amount_ugx', event.target.value)} />
+                        <InputError message={paymentForm.errors.amount_ugx} />
+                     </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="payment-method">Payment method</Label>
+                        <select id="payment-method" className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" value={paymentForm.data.method} onChange={(event) => paymentForm.setData('method', event.target.value)}>
+                           <option value="cash">Cash</option>
+                           <option value="mobile_money">Mobile money</option>
+                           <option value="bank">Bank</option>
+                        </select>
+                     </div>
+                  </div>
+                  <div className="space-y-2">
+                     <Label htmlFor="payment-reference">Receipt or transaction reference</Label>
+                     <Input id="payment-reference" required maxLength={120} value={paymentForm.data.reference} onChange={(event) => paymentForm.setData('reference', event.target.value)} />
+                     <InputError message={paymentForm.errors.reference} />
+                  </div>
+                  <Button type="submit" disabled={paymentForm.processing || periods.length === 0}>
+                     {paymentForm.processing ? 'Posting…' : 'Post and allocate payment'}
+                  </Button>
+               </form>
+            </Card>
+
+            <Card className="gap-0 border border-border/70 p-5">
+               <div className="mb-5 flex items-center gap-3">
+                  <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><FileCheck2 className="h-5 w-5" aria-hidden="true" /></span>
+                  <SectionHeading title="Prepare an academic report" description="Reports move through draft, submission, approval, then publication." />
+               </div>
+               <form
+                  className="space-y-4"
+                  onSubmit={(event) => {
+                     event.preventDefault();
+                     reportForm.post('/dashboard/school-academics/reports', { preserveScroll: true });
+                  }}
+               >
+                  <StudentPicker idPrefix="report" students={students} value={reportForm.data.student_id} onChange={(value) => reportForm.setData('student_id', value)} error={reportForm.errors.student_id} />
+                  <PeriodPicker idPrefix="report" periods={periods} value={reportForm.data.academic_period_id} onChange={(value) => reportForm.setData('academic_period_id', value)} error={reportForm.errors.academic_period_id} />
+                  <div className="space-y-2">
+                     <Label htmlFor="report-summary">Report comment (optional)</Label>
+                     <Textarea id="report-summary" rows={2} maxLength={2000} value={reportForm.data.summary} onChange={(event) => reportForm.setData('summary', event.target.value)} />
+                     <InputError message={reportForm.errors.summary} />
+                  </div>
+                  <fieldset className="space-y-3">
+                     <legend className="text-sm font-medium">Learning areas and results</legend>
+                     {reportForm.data.results.map((result, index) => (
+                        <div key={index} className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
+                           <div className="space-y-2">
+                              <Label htmlFor={`result-item-${index}`}>Learning area</Label>
+                              <Input id={`result-item-${index}`} required maxLength={80} value={result.item} onChange={(event) => reportForm.setData('results', reportForm.data.results.map((row, rowIndex) => rowIndex === index ? { ...row, item: event.target.value } : row))} />
+                              <InputError message={reportForm.errors[`results.${index}.item` as keyof typeof reportForm.errors]} />
+                           </div>
+                           <div className="grid grid-cols-2 gap-3">
+                              <div className="space-y-2">
+                                 <Label htmlFor={`result-score-${index}`}>Score</Label>
+                                 <Input id={`result-score-${index}`} type="number" min="0" step="any" value={result.score} onChange={(event) => reportForm.setData('results', reportForm.data.results.map((row, rowIndex) => rowIndex === index ? { ...row, score: event.target.value } : row))} />
+                              </div>
+                              <div className="space-y-2">
+                                 <Label htmlFor={`result-grade-${index}`}>Grade</Label>
+                                 <Input id={`result-grade-${index}`} maxLength={12} value={result.grade} onChange={(event) => reportForm.setData('results', reportForm.data.results.map((row, rowIndex) => rowIndex === index ? { ...row, grade: event.target.value } : row))} />
+                              </div>
+                           </div>
+                           <div className="space-y-2 sm:col-span-2">
+                              <Label htmlFor={`result-comment-${index}`}>Teacher comment (optional)</Label>
+                              <Input id={`result-comment-${index}`} maxLength={500} value={result.comment} onChange={(event) => reportForm.setData('results', reportForm.data.results.map((row, rowIndex) => rowIndex === index ? { ...row, comment: event.target.value } : row))} />
+                           </div>
+                           {reportForm.data.results.length > 1 && (
+                              <Button type="button" variant="outline" size="sm" className="w-fit sm:col-span-2" onClick={() => reportForm.setData('results', reportForm.data.results.filter((_, rowIndex) => rowIndex !== index))}>
+                                 Remove learning area
+                              </Button>
+                           )}
+                        </div>
+                     ))}
+                     <InputError message={reportForm.errors.results} />
+                     <Button type="button" variant="outline" size="sm" disabled={reportForm.data.results.length >= 30} onClick={() => reportForm.setData('results', [...reportForm.data.results, { item: '', score: '', grade: '', comment: '' }])}>
+                        Add learning area
+                     </Button>
+                  </fieldset>
+                  <Button type="submit" disabled={reportForm.processing || periods.length === 0}>
+                     {reportForm.processing ? 'Saving…' : 'Save as draft'}
+                  </Button>
+               </form>
+            </Card>
+         </div>
+
+         <Card className="border border-border/70 p-5">
+            <SectionHeading title="Payment reconciliation" description="Repeated confirmation of the same reference does not credit the ledger twice." />
+            <div className="mt-4 divide-y">
+               {props.payments.map((payment) => <PaymentEntry key={payment.id} payment={payment} />)}
+               {props.payments.length === 0 && <p className="border-t py-5 text-sm text-muted-foreground">No pending or confirmed payments yet.</p>}
+            </div>
+         </Card>
+
+         <Card className="border border-border/70 p-5">
+            <SectionHeading title="Recent student charges" description="Every fee item remains attached to its original student and academic period." />
+            <div className="mt-4 overflow-x-auto">
+               <table className="w-full min-w-[560px] text-sm">
+                  <thead className="border-b bg-muted/50 text-left text-muted-foreground">
+                     <tr>
+                        <th className="px-3 py-3 font-medium">Student</th>
+                        <th className="px-3 py-3 font-medium">Academic period</th>
+                        <th className="px-3 py-3 font-medium">Fee item</th>
+                        <th className="px-3 py-3 text-right font-medium">Amount (UGX)</th>
+                     </tr>
+                  </thead>
+                  <tbody>
+                     {props.charges.map((charge) => (
+                        <tr key={charge.id} className="border-b last:border-0">
+                           <td className="px-3 py-3">{charge.student.name}</td>
+                           <td className="px-3 py-3">{charge.academic_period.name}</td>
+                           <td className="px-3 py-3">{charge.description}</td>
+                           <td className="px-3 py-3 text-right font-medium tabular-nums">{formatUgx(charge.amount_ugx)}</td>
+                        </tr>
+                     ))}
+                     {props.charges.length === 0 && (
+                        <tr><td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">No student charges have been issued.</td></tr>
+                     )}
+                  </tbody>
+               </table>
+            </div>
+         </Card>
+
+         <Card className="border border-border/70 p-5">
+            <SectionHeading title="Report approval and publication" description="Publication is a separate step from student financial clearance." />
+            <div className="mt-4 divide-y">
+               {props.reports.map((report) => <ReportWorkflow key={report.id} report={report} />)}
+               {props.reports.length === 0 && <p className="border-t py-5 text-sm text-muted-foreground">No academic reports have been prepared.</p>}
+            </div>
+         </Card>
+
+         <Card className="border border-border/70 p-5">
+            <SectionHeading title="Temporary clearance requests" description="Grants apply to one student and one period, require a reason, and always expire." />
+            <div className="mt-4 divide-y">
+               {props.accessRequests.map((accessRequest) => (
+                  <AccessRequestDecision key={accessRequest.id} accessRequest={accessRequest} />
+               ))}
+               {props.accessRequests.length === 0 && <p className="border-t py-5 text-sm text-muted-foreground">No temporary-access requests are waiting for review.</p>}
+            </div>
+         </Card>
+      </div>
+   );
+};
+
+SchoolWorkspace.layout = (page: ReactNode & SchoolWorkspaceProps) => (
+   <DashboardLayout children={page} />
+);
+
+export default SchoolWorkspace;

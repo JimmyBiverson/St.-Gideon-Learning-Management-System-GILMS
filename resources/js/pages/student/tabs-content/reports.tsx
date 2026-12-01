@@ -1,0 +1,83 @@
+import { Link } from '@inertiajs/react';
+import { ArrowUpRight, LockKeyhole, ScrollText } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+
+const formatUgx = (amount: number) =>
+   `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
+
+export default function AcademicReports({
+   reports,
+}: {
+   reports: StudentAcademicReportOverview[];
+}) {
+   return (
+      <div className="space-y-6">
+         <header>
+            <p className="text-sm font-medium text-primary">Academic progress</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight">Published reports</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+               Approved reports are published by the school. Financial clearance controls access separately.
+            </p>
+         </header>
+
+         {reports.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2">
+               {reports.map((report) => (
+                  <Card key={report.id} className="gap-0 border border-border/70 p-5">
+                     <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-start gap-3">
+                           <span className="rounded-xl bg-primary/10 p-2.5 text-primary">
+                              <ScrollText className="h-5 w-5" aria-hidden="true" />
+                           </span>
+                           <div>
+                              <h2 className="font-semibold">{report.period_name}</h2>
+                              <p className="mt-1 text-sm text-muted-foreground">
+                                 {report.level[0].toUpperCase() + report.level.slice(1)} · Published {report.published_at ? new Date(report.published_at).toLocaleDateString() : ''}
+                              </p>
+                           </div>
+                        </div>
+                        <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                           report.access.accessible
+                              ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200'
+                              : 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-200'
+                        }`}>
+                           {!report.access.accessible && <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />}
+                           {report.access.accessible ? 'Available' : 'Result on hold'}
+                        </span>
+                     </div>
+                     {report.summary && report.access.accessible && (
+                        <p className="mt-4 text-sm text-muted-foreground">{report.summary}</p>
+                     )}
+                     {!report.access.accessible && (
+                        <p className="mt-4 text-sm text-muted-foreground">
+                           Outstanding balance: <span className="font-semibold text-foreground">{formatUgx(report.access.balance_ugx)}</span>
+                           {report.access.pending_ugx > 0 && ` · ${formatUgx(report.access.pending_ugx)} pending verification`}
+                        </p>
+                     )}
+                     {report.access.exception_expires_at && (
+                        <p className="mt-3 text-xs text-muted-foreground">
+                           Temporary access expires {new Date(report.access.exception_expires_at).toLocaleString()}.
+                        </p>
+                     )}
+                     <Link
+                        href={`/student/reports/${report.id}`}
+                        className="mt-5 inline-flex w-fit items-center gap-2 text-sm font-semibold text-primary hover:underline"
+                     >
+                        {report.access.accessible ? 'View report' : 'View access details'}
+                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                     </Link>
+                  </Card>
+               ))}
+            </div>
+         ) : (
+            <Card className="border border-dashed p-8 text-center">
+               <ScrollText className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
+               <h2 className="mt-3 font-semibold">No reports have been published</h2>
+               <p className="mt-2 text-sm text-muted-foreground">
+                  Approved academic reports will appear here after the school publishes them.
+               </p>
+            </Card>
+         )}
+      </div>
+   );
+}

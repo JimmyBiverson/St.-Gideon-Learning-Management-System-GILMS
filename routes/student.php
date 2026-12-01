@@ -3,9 +3,20 @@
 use App\Http\Controllers\ChunkedUploadController;
 use App\Http\Controllers\InstructorController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\StudentAcademicReportController;
+use App\Http\Controllers\StudentFinanceController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\UsersController;
 use Illuminate\Support\Facades\Route;
+
+Route::post('student/fees/payments', [StudentFinanceController::class, 'requestPayment'])
+    ->name('student.fees.payments.store')->middleware(['role:student', 'verified']);
+Route::get('student/reports/{report}/download', [StudentAcademicReportController::class, 'download'])
+    ->name('student.reports.download')->middleware(['role:student', 'verified']);
+Route::get('student/reports/{report}', [StudentAcademicReportController::class, 'show'])
+    ->name('student.reports.show')->middleware(['role:student', 'verified']);
+Route::post('student/reports/{periodId}/clearance-requests', [StudentAcademicReportController::class, 'requestAccess'])
+    ->name('student.reports.clearance-requests.store')->middleware(['role:student', 'verified']);
 
 Route::get('student/{tab}', [StudentController::class, 'index'])->name('student.index')->middleware('smtpConfig');
 Route::get('student/courses/{id}/{tab}', [StudentController::class, 'show_course'])->name('student.course.show');

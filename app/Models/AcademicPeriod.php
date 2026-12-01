@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class AcademicPeriod extends Model
+{
+    /** @use HasFactory<\Database\Factories\AcademicPeriodFactory> */
+    use HasFactory;
+
+    protected $fillable = [
+        'name',
+        'level',
+        'starts_on',
+        'ends_on',
+        'grading_rules',
+    ];
+
+    protected $casts = [
+        'starts_on' => 'date',
+        'ends_on' => 'date',
+        'grading_rules' => 'array',
+    ];
+
+    public function charges(): HasMany
+    {
+        return $this->hasMany(StudentFeeCharge::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(StudentFeePayment::class);
+    }
+
+    public function reports(): HasMany
+    {
+        return $this->hasMany(AcademicReport::class);
+    }
+}

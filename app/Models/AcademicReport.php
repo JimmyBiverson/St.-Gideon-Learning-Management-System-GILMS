@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class AcademicReport extends Model
+{
+    /** @use HasFactory<\Database\Factories\AcademicReportFactory> */
+    use HasFactory;
+
+    protected $fillable = [
+        'academic_period_id',
+        'student_id',
+        'submitted_by',
+        'approved_by',
+        'published_by',
+        'period_name_snapshot',
+        'level_snapshot',
+        'grading_rules_snapshot',
+        'results',
+        'summary',
+        'status',
+        'submitted_at',
+        'approved_at',
+        'published_at',
+    ];
+
+    protected $casts = [
+        'grading_rules_snapshot' => 'array',
+        'results' => 'array',
+        'submitted_at' => 'datetime',
+        'approved_at' => 'datetime',
+        'published_at' => 'datetime',
+    ];
+
+    public function academicPeriod(): BelongsTo
+    {
+        return $this->belongsTo(AcademicPeriod::class);
+    }
+
+    public function student(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'student_id');
+    }
+
+    public function submittedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
+    }
+
+    public function approvedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function publishedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'published_by');
+    }
+}

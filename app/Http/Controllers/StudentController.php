@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateStudentProfileRequest;
+use App\Services\AcademicReportAccessService;
+use App\Services\SchoolFeeLedgerService;
 use App\Services\StudentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,6 +24,8 @@ class StudentController extends Controller
         protected CourseEnrollmentService $enrollmentService,
         protected ExamEnrollmentService $examEnrollment,
         protected ExamAttemptService $examAttempt,
+        protected SchoolFeeLedgerService $schoolFeeLedger,
+        protected AcademicReportAccessService $academicReports,
     ) {}
 
     /**
@@ -36,6 +40,30 @@ class StudentController extends Controller
         }
 
         $props = $this->studentService->getStudentData($tab);
+
+        if ($tab === 'fees') {
+            $props['feeStatement'] = $this->schoolFeeLedger->statement(
+                $request->user(),
+                $request->integer('period_id') ?: null,
+            );
+        }
+
+        if ($tab === 'reports') {
+            $props['academicReports'] = $this->academicReports
+                ->publishedReportsFor($request->user())
+                ->map(fn ($report): array => [
+                    'id' => $report->id,
+                    'period_name' => $report->period_name_snapshot,
+                    'level' => $report->level_snapshot,
+                    'published_at' => $report->published_at?->toIso8601String(),
+                    'access' => $access = $this->academicReports->accessDecision(
+                        $request->user(),
+                        $report->academic_period_id,
+                    ),
+                    'summary' => $access['accessible'] ? $report->summary : null,
+                ])
+                ->values();
+        }
 
         return Inertia::render('student/index', [
             ...$props,
