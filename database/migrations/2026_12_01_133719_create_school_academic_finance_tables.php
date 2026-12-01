@@ -97,7 +97,10 @@ return new class extends Migration
             $table->timestamp('decided_at')->nullable();
             $table->timestamps();
 
-            $table->index(['student_id', 'academic_period_id', 'status']);
+            $table->index(
+                ['student_id', 'academic_period_id', 'status'],
+                'report_access_requests_student_period_status_index',
+            );
         });
     }
 
