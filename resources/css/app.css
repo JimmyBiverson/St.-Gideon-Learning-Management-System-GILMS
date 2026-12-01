@@ -9,6 +9,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
+html.public-frontend-scroll {
+   scroll-behavior: smooth;
+   scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+   html.public-frontend-scroll {
+      scroll-behavior: auto;
+   }
+}
+
 @theme {
    --font-sans:
       'Inter', sans-serif, ui-sans-serif, system-ui, sans-serif,

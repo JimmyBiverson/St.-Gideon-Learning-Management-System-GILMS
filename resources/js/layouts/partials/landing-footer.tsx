@@ -29,7 +29,7 @@ const LandingFooter = () => {
    };
 
    return (
-      <div className="relative bg-gray-900 pt-20 pb-10 text-primary-foreground dark:bg-gray-800 dark:text-primary">
+      <footer className="relative bg-slate-950 pt-20 pb-10 text-slate-100">
          {Boolean(customize && page) && (
             <div className="absolute top-6 right-6 z-20">
                <DataSortModal
@@ -119,12 +119,13 @@ const LandingFooter = () => {
                </div>
             </div>
 
-            <p className="text-center text-sm">
-               Copyright © {getYear(new Date())}{' '}
-               <a href="https://ui-lib.com/">UI Lib</a>. All rights reserved
+            <p className="text-center text-sm text-slate-300">
+               © {getYear(new Date())}{' '}
+               {system.fields.name || 'St. Gideon Learning Management System'}.
+               All rights reserved.
             </p>
          </div>
-      </div>
+      </footer>
    );
 };
 
