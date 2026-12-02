@@ -52,4 +52,19 @@ class Institution extends Model
     {
         return $this->hasMany(AcademicPeriod::class);
     }
+
+    public function academicGroups(): HasMany
+    {
+        return $this->hasMany(InstitutionAcademicGroup::class);
+    }
+
+    public function academicEnrollments(): HasMany
+    {
+        return $this->hasMany(InstitutionAcademicEnrollment::class);
+    }
+
+    public function teachingAssignments(): HasMany
+    {
+        return $this->hasMany(InstitutionTeachingAssignment::class);
+    }
 }

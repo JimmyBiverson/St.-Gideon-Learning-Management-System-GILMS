@@ -1,0 +1,532 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AcademicPeriod;
+use App\Models\Institution;
+use App\Models\InstitutionAcademicEnrollment;
+use App\Models\InstitutionAcademicGroup;
+use App\Models\InstitutionAuditLog;
+use App\Models\InstitutionMembership;
+use App\Models\InstitutionRoleAssignment;
+use App\Models\InstitutionTeachingAssignment;
+use App\Models\PlatformRoleAssignment;
+use App\Models\User;
+use App\Services\InstitutionRoleAccess;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class InstitutionAcademicRosterController extends Controller
+{
+    public function index(Request $request, InstitutionRoleAccess $access): Response
+    {
+        $institution = $this->currentInstitution($request, $access);
+        $studentSearch = trim((string) $request->query('student_search', ''));
+        $permissions = $access->permissionsFor($request->user(), $institution, $request);
+
+        $teacherIds = InstitutionRoleAssignment::query()
+            ->where('institution_id', $institution->id)
+            ->where('is_active', true)
+            ->whereHas('role', function ($query) use ($institution): void {
+                $query->whereJsonContains('permissions', 'reports.submit');
+
+                if ($institution->academic_level !== null) {
+                    $query->where(function ($levelQuery) use ($institution): void {
+                        $levelQuery->whereNull('available_levels')
+                            ->orWhereJsonContains('available_levels', $institution->academic_level);
+                    });
+                } else {
+                    $query->whereNull('available_levels');
+                }
+            })
+            ->pluck('user_id');
+
+        $defaultAdminIds = InstitutionMembership::query()
+            ->where('institution_id', $institution->id)
+            ->where('status', 'active')
+            ->where('is_default', true)
+            ->whereHas('user', fn ($query) => $query->where('role', 'admin'))
+            ->pluck('user_id');
+
+        $superAdministratorIds = PlatformRoleAssignment::query()
+            ->where('role_key', 'super_administrator')
+            ->where('is_active', true)
+            ->pluck('user_id');
+
+        $staffIds = $teacherIds
+            ->merge($defaultAdminIds)
+            ->merge($superAdministratorIds)
+            ->unique()
+            ->values();
+
+        $staff = InstitutionMembership::query()
+            ->where('institution_id', $institution->id)
+            ->where('status', 'active')
+            ->whereIn('user_id', $staffIds)
+            ->with('user:id,name,email')
+            ->get()
+            ->pluck('user')
+            ->filter()
+            ->sortBy('name')
+            ->values();
+
+        return Inertia::render('dashboard/school-rosters/index', [
+            'institution' => [
+                'name' => $institution->name,
+                'academic_level' => $institution->academic_level,
+            ],
+            'permissions' => $permissions,
+            'studentSearch' => $studentSearch,
+            'groupTypes' => $this->groupTypes($institution->academic_level),
+            'periods' => AcademicPeriod::query()
+                ->where('institution_id', $institution->id)
+                ->latest('starts_on')
+                ->get(['id', 'name', 'level', 'starts_on', 'ends_on']),
+            'groups' => InstitutionAcademicGroup::query()
+                ->where('institution_id', $institution->id)
+                ->with('parent:id,name,group_type')
+                ->withCount('children')
+                ->orderByDesc('is_active')
+                ->orderBy('name')
+                ->get(),
+            'counts' => [
+                'groups' => InstitutionAcademicGroup::query()
+                    ->where('institution_id', $institution->id)
+                    ->where('is_active', true)
+                    ->count(),
+                'enrollments' => InstitutionAcademicEnrollment::query()
+                    ->where('institution_id', $institution->id)
+                    ->where('status', 'active')
+                    ->count(),
+                'assignments' => InstitutionTeachingAssignment::query()
+                    ->where('institution_id', $institution->id)
+                    ->where('is_active', true)
+                    ->count(),
+            ],
+            'students' => User::students()
+                ->active()
+                ->whereHas('institutionMemberships', fn ($query) => $query
+                    ->where('institution_id', $institution->id)
+                    ->where('status', 'active'))
+                ->when($studentSearch !== '', function ($query) use ($studentSearch): void {
+                    $query->where(function ($query) use ($studentSearch): void {
+                        $query->where('name', 'like', "%{$studentSearch}%")
+                            ->orWhere('email', 'like', "%{$studentSearch}%");
+                    });
+                })
+                ->orderBy('name')
+                ->limit(50)
+                ->get(['id', 'name', 'email']),
+            'staff' => $staff,
+            'enrollments' => InstitutionAcademicEnrollment::query()
+                ->where('institution_id', $institution->id)
+                ->with([
+                    'student:id,name,email',
+                    'academicGroup:id,name,group_type',
+                    'academicPeriod:id,name',
+                ])
+                ->latest('id')
+                ->limit(100)
+                ->get(),
+            'assignments' => InstitutionTeachingAssignment::query()
+                ->where('institution_id', $institution->id)
+                ->with([
+                    'teacher:id,name,email',
+                    'academicGroup:id,name,group_type',
+                    'academicPeriod:id,name',
+                ])
+                ->latest('id')
+                ->limit(100)
+                ->get(),
+        ]);
+    }
+
+    public function storeGroup(Request $request, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $institution = $this->currentInstitution($request, $access);
+        $groupTypes = $this->groupTypes($institution->academic_level);
+
+        if ($groupTypes === []) {
+            throw ValidationException::withMessages([
+                'institution_level' => 'Choose the institution level before creating academic groups.',
+            ]);
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'group_type' => ['required', 'string', Rule::in(array_column($groupTypes, 'value'))],
+            'parent_id' => ['nullable', 'integer'],
+        ]);
+
+        $name = trim($data['name']);
+        if ($name === '') {
+            throw ValidationException::withMessages([
+                'name' => 'Enter a name for this academic group.',
+            ]);
+        }
+
+        $definition = collect($groupTypes)->firstWhere('value', $data['group_type']);
+        $parent = null;
+        if ($definition['parent_type'] !== null) {
+            if (empty($data['parent_id'])) {
+                throw ValidationException::withMessages([
+                    'parent_id' => 'Choose the required parent group.',
+                ]);
+            }
+
+            $parent = InstitutionAcademicGroup::query()
+                ->where('institution_id', $institution->id)
+                ->where('is_active', true)
+                ->where('group_type', $definition['parent_type'])
+                ->findOrFail($data['parent_id'] ?? 0);
+        } elseif (! empty($data['parent_id'])) {
+            throw ValidationException::withMessages([
+                'parent_id' => 'This group type must be a top-level academic group.',
+            ]);
+        }
+
+        $duplicate = InstitutionAcademicGroup::query()
+            ->where('institution_id', $institution->id)
+            ->where('group_type', $data['group_type'])
+            ->where('name', $name)
+            ->when(
+                $parent,
+                fn ($query) => $query->where('parent_id', $parent->id),
+                fn ($query) => $query->whereNull('parent_id'),
+            )
+            ->exists();
+
+        if ($duplicate) {
+            throw ValidationException::withMessages([
+                'name' => 'A group with this name and parent already exists.',
+            ]);
+        }
+
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+
+        DB::transaction(function () use ($institution, $actor, $data, $name, $parent): void {
+            $group = InstitutionAcademicGroup::query()->create([
+                'institution_id' => $institution->id,
+                'parent_id' => $parent?->id,
+                'name' => $name,
+                'group_type' => $data['group_type'],
+                'level_snapshot' => $institution->academic_level,
+                'is_active' => true,
+            ]);
+
+            $this->audit($institution, $actor, null, 'academic_group.created', [
+                'group_id' => $group->id,
+                'group_name' => $group->name,
+                'group_type' => $group->group_type,
+                'parent_id' => $group->parent_id,
+                'level_snapshot' => $group->level_snapshot,
+            ]);
+        });
+
+        return back()->with('success', 'Academic group created.');
+    }
+
+    public function storeEnrollment(Request $request, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $data = $request->validate([
+            'student_id' => ['required', 'integer'],
+            'academic_period_id' => ['required', 'integer'],
+            'academic_group_id' => ['required', 'integer'],
+        ]);
+
+        $institution = $this->currentInstitution($request, $access);
+        $student = User::students()
+            ->active()
+            ->whereHas('institutionMemberships', fn ($query) => $query
+                ->where('institution_id', $institution->id)
+                ->where('status', 'active'))
+            ->findOrFail($data['student_id']);
+        $period = AcademicPeriod::query()
+            ->where('institution_id', $institution->id)
+            ->findOrFail($data['academic_period_id']);
+        $group = InstitutionAcademicGroup::query()
+            ->where('institution_id', $institution->id)
+            ->where('is_active', true)
+            ->findOrFail($data['academic_group_id']);
+
+        if ($group->level_snapshot !== $period->level) {
+            throw ValidationException::withMessages([
+                'academic_group_id' => 'The academic group and period use different institution levels.',
+            ]);
+        }
+
+        if ($group->children()->where('institution_id', $institution->id)->where('is_active', true)->exists()) {
+            throw ValidationException::withMessages([
+                'academic_group_id' => 'Enroll learners in a class, stream, programme, or cohort leaf group.',
+            ]);
+        }
+
+        if (InstitutionAcademicEnrollment::query()
+            ->where('institution_id', $institution->id)
+            ->where('academic_period_id', $period->id)
+            ->where('student_id', $student->id)
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'student_id' => 'This learner already has an enrollment for the selected academic period.',
+            ]);
+        }
+
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+
+        DB::transaction(function () use ($institution, $actor, $student, $period, $group): void {
+            $enrollment = InstitutionAcademicEnrollment::query()->create([
+                'institution_id' => $institution->id,
+                'academic_period_id' => $period->id,
+                'academic_group_id' => $group->id,
+                'student_id' => $student->id,
+                'enrolled_by' => $actor->id,
+                'status' => 'active',
+                'period_name_snapshot' => $period->name,
+                'level_snapshot' => $period->level,
+                'group_name_snapshot' => $group->name,
+                'group_type_snapshot' => $group->group_type,
+            ]);
+
+            $this->audit($institution, $actor, $student->id, 'academic_enrollment.created', [
+                'enrollment_id' => $enrollment->id,
+                'period_id' => $period->id,
+                'period_name' => $period->name,
+                'group_id' => $group->id,
+                'group_name' => $group->name,
+                'level_snapshot' => $period->level,
+            ]);
+        });
+
+        return back()->with('success', 'Learner enrolled in the academic group.');
+    }
+
+    public function storeTeachingAssignment(Request $request, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $institution = $this->currentInstitution($request, $access);
+        $data = $request->validate([
+            'teacher_user_id' => ['required', 'integer'],
+            'academic_period_id' => ['required', 'integer'],
+            'academic_group_id' => ['required', 'integer'],
+            'learning_area' => ['required', 'string', 'max:100'],
+            'course_code' => [$institution->academic_level === 'tertiary' ? 'required' : 'nullable', 'string', 'max:30'],
+        ]);
+
+        $period = AcademicPeriod::query()
+            ->where('institution_id', $institution->id)
+            ->findOrFail($data['academic_period_id']);
+        $group = InstitutionAcademicGroup::query()
+            ->where('institution_id', $institution->id)
+            ->where('is_active', true)
+            ->findOrFail($data['academic_group_id']);
+
+        if ($group->level_snapshot !== $period->level) {
+            throw ValidationException::withMessages([
+                'academic_group_id' => 'The academic group and period use different institution levels.',
+            ]);
+        }
+
+        if ($group->children()->where('institution_id', $institution->id)->where('is_active', true)->exists()) {
+            throw ValidationException::withMessages([
+                'academic_group_id' => 'Assign teachers to a class, stream, programme, or cohort leaf group.',
+            ]);
+        }
+
+        $teacher = User::query()
+            ->whereHas('institutionMemberships', fn ($query) => $query
+                ->where('institution_id', $institution->id)
+                ->where('status', 'active'))
+            ->findOrFail($data['teacher_user_id']);
+
+        if (! $access->hasPermission($teacher, 'reports.submit', $institution)) {
+            throw ValidationException::withMessages([
+                'teacher_user_id' => 'Assign a staff member with academic result submission permission.',
+            ]);
+        }
+
+        $learningArea = trim($data['learning_area']);
+        if ($learningArea === '') {
+            throw ValidationException::withMessages([
+                'learning_area' => 'Enter the subject, learning area, or course unit.',
+            ]);
+        }
+
+        $activeAreaKey = Str::lower($learningArea);
+        if (InstitutionTeachingAssignment::query()
+            ->where('institution_id', $institution->id)
+            ->where('academic_period_id', $period->id)
+            ->where('academic_group_id', $group->id)
+            ->where('active_area_key', $activeAreaKey)
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'learning_area' => 'This group already has an active teacher assignment for that learning area.',
+            ]);
+        }
+
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+
+        DB::transaction(function () use ($institution, $actor, $teacher, $period, $group, $learningArea, $activeAreaKey, $data): void {
+            $assignment = InstitutionTeachingAssignment::query()->create([
+                'institution_id' => $institution->id,
+                'academic_period_id' => $period->id,
+                'academic_group_id' => $group->id,
+                'teacher_user_id' => $teacher->id,
+                'assigned_by' => $actor->id,
+                'learning_area' => $learningArea,
+                'course_code' => $data['course_code'] ?? null,
+                'active_area_key' => $activeAreaKey,
+                'period_name_snapshot' => $period->name,
+                'level_snapshot' => $period->level,
+                'group_name_snapshot' => $group->name,
+                'is_active' => true,
+            ]);
+
+            $this->audit($institution, $actor, $teacher->id, 'teaching_assignment.created', [
+                'assignment_id' => $assignment->id,
+                'period_id' => $period->id,
+                'period_name' => $period->name,
+                'group_id' => $group->id,
+                'group_name' => $group->name,
+                'learning_area' => $learningArea,
+                'course_code' => $assignment->course_code,
+            ]);
+        });
+
+        return back()->with('success', 'Teacher assigned to the academic group and learning area.');
+    }
+
+    public function deactivateGroup(
+        Request $request,
+        InstitutionAcademicGroup $group,
+        InstitutionRoleAccess $access,
+    ): RedirectResponse {
+        $institution = $this->currentInstitution($request, $access);
+        $group = InstitutionAcademicGroup::query()
+            ->where('institution_id', $institution->id)
+            ->findOrFail($group->id);
+
+        if ($group->children()->where('institution_id', $institution->id)->where('is_active', true)->exists()) {
+            throw ValidationException::withMessages([
+                'group' => 'Deactivate active child groups before deactivating this group.',
+            ]);
+        }
+
+        if ($group->enrollments()
+            ->where('status', 'active')
+            ->whereHas('academicPeriod', fn ($query) => $query->whereDate('ends_on', '>=', now()->toDateString()))
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'group' => 'A group with current or future learner enrollments cannot be deactivated.',
+            ]);
+        }
+
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+
+        DB::transaction(function () use ($institution, $actor, $group): void {
+            $group->update(['is_active' => false]);
+            $group->teachingAssignments()->where('is_active', true)->update([
+                'is_active' => false,
+                'active_area_key' => null,
+            ]);
+
+            $this->audit($institution, $actor, null, 'academic_group.deactivated', [
+                'group_id' => $group->id,
+                'group_name' => $group->name,
+            ]);
+        });
+
+        return back()->with('success', 'Academic group deactivated. Historical enrollments remain unchanged.');
+    }
+
+    public function deactivateTeachingAssignment(
+        Request $request,
+        InstitutionTeachingAssignment $assignment,
+        InstitutionRoleAccess $access,
+    ): RedirectResponse {
+        $institution = $this->currentInstitution($request, $access);
+        $assignment = InstitutionTeachingAssignment::query()
+            ->where('institution_id', $institution->id)
+            ->findOrFail($assignment->id);
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+
+        DB::transaction(function () use ($institution, $actor, $assignment): void {
+            $assignment->update([
+                'is_active' => false,
+                'active_area_key' => null,
+            ]);
+
+            $this->audit($institution, $actor, $assignment->teacher_user_id, 'teaching_assignment.deactivated', [
+                'assignment_id' => $assignment->id,
+                'period_id' => $assignment->academic_period_id,
+                'group_id' => $assignment->academic_group_id,
+                'learning_area' => $assignment->learning_area,
+            ]);
+        });
+
+        return back()->with('success', 'Teaching assignment deactivated.');
+    }
+
+    /**
+     * @return list<array{value: string, label: string, parent_type: string|null}>
+     */
+    private function groupTypes(?string $level): array
+    {
+        return match ($level) {
+            'primary' => [
+                ['value' => 'class', 'label' => 'Class', 'parent_type' => null],
+                ['value' => 'stream', 'label' => 'Stream', 'parent_type' => 'class'],
+            ],
+            'secondary' => [
+                ['value' => 'form', 'label' => 'Form', 'parent_type' => null],
+                ['value' => 'stream', 'label' => 'Stream', 'parent_type' => 'form'],
+            ],
+            'tertiary' => [
+                ['value' => 'department', 'label' => 'Department', 'parent_type' => null],
+                ['value' => 'programme', 'label' => 'Programme', 'parent_type' => 'department'],
+                ['value' => 'cohort', 'label' => 'Year / Cohort', 'parent_type' => 'programme'],
+            ],
+            default => [],
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $details
+     */
+    private function audit(
+        Institution $institution,
+        User $actor,
+        ?int $subjectUserId,
+        string $action,
+        array $details,
+    ): void {
+        InstitutionAuditLog::query()->create([
+            'institution_id' => $institution->id,
+            'actor_user_id' => $actor->id,
+            'subject_user_id' => $subjectUserId,
+            'action' => $action,
+            'details' => $details,
+            'created_at' => now(),
+        ]);
+    }
+
+    private function currentInstitution(Request $request, InstitutionRoleAccess $access): Institution
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        $membership = $access->currentMembership($user, $request);
+        abort_unless($membership?->institution instanceof Institution, 403);
+
+        return $membership->institution;
+    }
+}

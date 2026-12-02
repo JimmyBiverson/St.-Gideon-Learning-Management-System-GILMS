@@ -1,0 +1,519 @@
+import { Head, router, useForm } from '@inertiajs/react';
+import { BookOpen, GraduationCap, Layers3, Users } from 'lucide-react';
+import type { ReactNode } from 'react';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import DashboardLayout from '@/layouts/dashboard/layout';
+
+type StudentOption = { id: number; name: string; email: string };
+type PeriodOption = { id: number; name: string; level: string; starts_on: string; ends_on: string };
+type GroupOption = {
+   id: number;
+   name: string;
+   group_type: string;
+   parent_id: number | null;
+   level_snapshot: string;
+   is_active: boolean;
+   children_count: number;
+   parent: { id: number; name: string; group_type: string } | null;
+};
+
+interface AcademicRostersProps extends SharedData {
+   institution: { name: string; academic_level: string | null };
+   permissions: string[];
+   studentSearch: string;
+   counts: { groups: number; enrollments: number; assignments: number };
+   groupTypes: Array<{ value: string; label: string; parent_type: string | null }>;
+   periods: PeriodOption[];
+   groups: GroupOption[];
+   students: StudentOption[];
+   staff: StudentOption[];
+   enrollments: Array<{
+      id: number;
+      status: string;
+      period_name_snapshot: string;
+      level_snapshot: string;
+      group_name_snapshot: string;
+      student: StudentOption;
+      academic_group: { id: number; name: string; group_type: string };
+      academic_period: { id: number; name: string };
+   }>;
+   assignments: Array<{
+      id: number;
+      learning_area: string;
+      course_code: string | null;
+      period_name_snapshot: string;
+      group_name_snapshot: string;
+      level_snapshot: string;
+      is_active: boolean;
+      teacher: StudentOption;
+      academic_group: { id: number; name: string; group_type: string };
+      academic_period: { id: number; name: string };
+   }>;
+}
+
+const rosterUrl = '/dashboard/school-academics/rosters';
+
+function PeriodSelect({
+   id,
+   periods,
+   value,
+   onChange,
+   error,
+}: {
+   id: string;
+   periods: PeriodOption[];
+   value: string;
+   onChange: (value: string) => void;
+   error?: string;
+}) {
+   return (
+      <div className="space-y-2">
+         <Label htmlFor={id}>Academic period</Label>
+         <select
+            id={id}
+            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            required
+         >
+            <option value="">Choose a period</option>
+            {periods.map((period) => (
+               <option key={period.id} value={period.id}>
+                  {period.name} · {period.level}
+               </option>
+            ))}
+         </select>
+         <InputError message={error} />
+      </div>
+   );
+}
+
+function GroupSelect({
+   id,
+   groups,
+   value,
+   onChange,
+   error,
+}: {
+   id: string;
+   groups: GroupOption[];
+   value: string;
+   onChange: (value: string) => void;
+   error?: string;
+}) {
+   const leafGroups = groups.filter((group) => group.is_active && group.children_count === 0);
+
+   return (
+      <div className="space-y-2">
+         <Label htmlFor={id}>Class, stream, programme, or cohort</Label>
+         <select
+            id={id}
+            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            required
+         >
+            <option value="">Choose a learner group</option>
+            {leafGroups.map((group) => (
+               <option key={group.id} value={group.id}>
+                  {group.parent ? `${group.parent.name} · ` : ''}
+                  {group.name}
+               </option>
+            ))}
+         </select>
+         <InputError message={error} />
+         {leafGroups.length === 0 && (
+            <p className="text-xs text-muted-foreground">Create a leaf group before enrolling learners or assigning teachers.</p>
+         )}
+      </div>
+   );
+}
+
+function SummaryCard({
+   icon,
+   label,
+   value,
+}: {
+   icon: ReactNode;
+   label: string;
+   value: number;
+}) {
+   return (
+      <Card className="flex items-center gap-3 border-border/70 p-4">
+         <span className="rounded-xl bg-primary/10 p-2.5 text-primary">{icon}</span>
+         <div>
+            <p className="text-xl font-semibold tabular-nums">{value}</p>
+            <p className="text-xs text-muted-foreground">{label}</p>
+         </div>
+      </Card>
+   );
+}
+
+const AcademicRosters = (props: AcademicRostersProps) => {
+   const { institution, permissions, periods, groups, students, staff, groupTypes } = props;
+   const can = (permission: string) => permissions.includes(permission);
+   const activeGroups = groups.filter((group) => group.is_active);
+   const currentGroupType = groupTypes[0];
+   const groupForm = useForm({
+      name: '',
+      group_type: currentGroupType?.value ?? '',
+      parent_id: '',
+   });
+   const enrollmentForm = useForm({
+      student_id: '',
+      academic_period_id: '',
+      academic_group_id: '',
+   });
+   const assignmentForm = useForm({
+      teacher_user_id: '',
+      academic_period_id: '',
+      academic_group_id: '',
+      learning_area: '',
+      course_code: '',
+   });
+   const selectedGroupType = groupTypes.find((type) => type.value === groupForm.data.group_type);
+   const parentGroups = selectedGroupType?.parent_type
+      ? activeGroups.filter((group) => group.group_type === selectedGroupType.parent_type)
+      : [];
+   const tertiary = institution.academic_level === 'tertiary';
+
+   return (
+      <div className="space-y-6">
+         <Head title="Academic rosters and teaching assignments" />
+
+         <section className="overflow-hidden rounded-2xl border border-primary/15 bg-linear-to-br from-primary/10 via-background to-background p-6 sm:p-8">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+               <div>
+                  <p className="text-xs font-semibold tracking-widest text-primary uppercase">
+                     Academic administration · {institution.academic_level ?? 'Level not configured'}
+                  </p>
+                  <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+                     Academic rosters
+                  </h1>
+                  <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+                     Build institution-level classes, forms, streams, programmes, and cohorts; enroll each learner once per period; then assign an authorized teacher to each learning area.
+                  </p>
+               </div>
+               <div className="rounded-xl border border-border/70 bg-background/80 px-4 py-3 text-sm">
+                  <p className="font-medium">{institution.name}</p>
+                  <p className="mt-1 text-muted-foreground">
+                     {institution.academic_level
+                        ? `${institution.academic_level[0].toUpperCase()}${institution.academic_level.slice(1)} structure`
+                        : 'Select an institution level in Settings to begin.'}
+                  </p>
+               </div>
+            </div>
+         </section>
+
+         <div className="grid gap-3 sm:grid-cols-3">
+            <SummaryCard icon={<Layers3 className="size-5" aria-hidden="true" />} label="Academic groups" value={props.counts.groups} />
+            <SummaryCard icon={<Users className="size-5" aria-hidden="true" />} label="Period enrollments" value={props.counts.enrollments} />
+            <SummaryCard icon={<BookOpen className="size-5" aria-hidden="true" />} label="Teaching assignments" value={props.counts.assignments} />
+         </div>
+
+         {!institution.academic_level && (
+            <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+               Institution level is required before creating groups. Existing custom academic terminology remains unchanged.
+            </div>
+         )}
+
+         <div className="grid gap-5 xl:grid-cols-2">
+            {can('institution.academics.manage') && (
+               <Card className="border-border/70 p-5">
+                  <div className="mb-5 flex items-center gap-3">
+                     <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><GraduationCap className="size-5" aria-hidden="true" /></span>
+                     <div>
+                        <h2 className="font-semibold">Create an academic group</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">Group structure follows the institution level and preserves parent-child relationships.</p>
+                     </div>
+                  </div>
+                  <form
+                     className="space-y-4"
+                     onSubmit={(event) => {
+                        event.preventDefault();
+                        groupForm.post(`${rosterUrl}/groups`, {
+                           preserveScroll: true,
+                           onSuccess: () => groupForm.reset('name', 'parent_id'),
+                        });
+                     }}
+                  >
+                     <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-2">
+                           <Label htmlFor="group-type">Group type</Label>
+                           <select
+                              id="group-type"
+                              className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                              value={groupForm.data.group_type}
+                              onChange={(event) => groupForm.setData({ ...groupForm.data, group_type: event.target.value, parent_id: '' })}
+                              required
+                           >
+                              <option value="">Choose a type</option>
+                              {groupTypes.map((type) => (
+                                 <option key={type.value} value={type.value}>{type.label}</option>
+                              ))}
+                           </select>
+                           <InputError message={groupForm.errors.group_type} />
+                        </div>
+                        <div className="space-y-2">
+                           <Label htmlFor="group-name">Name</Label>
+                           <Input id="group-name" maxLength={100} required value={groupForm.data.name} onChange={(event) => groupForm.setData('name', event.target.value)} placeholder={tertiary ? 'Year 1' : 'S.4'} />
+                           <InputError message={groupForm.errors.name} />
+                        </div>
+                     </div>
+                     {selectedGroupType?.parent_type && (
+                        <div className="space-y-2">
+                           <Label htmlFor="group-parent">Parent {selectedGroupType.parent_type}</Label>
+                           <select
+                              id="group-parent"
+                              className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                              value={groupForm.data.parent_id}
+                              onChange={(event) => groupForm.setData('parent_id', event.target.value)}
+                              required
+                           >
+                              <option value="">Choose a parent group</option>
+                              {parentGroups.map((group) => (
+                                 <option key={group.id} value={group.id}>{group.name}</option>
+                              ))}
+                           </select>
+                           <InputError message={groupForm.errors.parent_id} />
+                        </div>
+                     )}
+                     <Button type="submit" disabled={groupForm.processing || groupTypes.length === 0}>
+                        {groupForm.processing ? 'Saving…' : 'Create group'}
+                     </Button>
+                  </form>
+               </Card>
+            )}
+
+            {can('institution.students.manage') && (
+               <Card className="border-border/70 p-5">
+                  <div className="mb-5 flex items-center gap-3">
+                     <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><Users className="size-5" aria-hidden="true" /></span>
+                     <div>
+                        <h2 className="font-semibold">Enroll a learner for a period</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">A learner has one active academic group per period. Prior periods retain their original roster snapshots.</p>
+                     </div>
+                  </div>
+                  <form
+                     className="mb-4 flex flex-col gap-2 sm:flex-row"
+                     method="get"
+                     action={rosterUrl}
+                  >
+                     <Input name="student_search" defaultValue={props.studentSearch} placeholder="Find learner by name or email" />
+                     <Button type="submit" variant="outline">Search</Button>
+                  </form>
+                  <form
+                     className="space-y-4"
+                     onSubmit={(event) => {
+                        event.preventDefault();
+                        enrollmentForm.post(`${rosterUrl}/enrollments`, {
+                           preserveScroll: true,
+                           onSuccess: () => enrollmentForm.reset('student_id'),
+                        });
+                     }}
+                  >
+                     <div className="space-y-2">
+                        <Label htmlFor="enrollment-student">Learner</Label>
+                        <select
+                           id="enrollment-student"
+                           className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                           value={enrollmentForm.data.student_id}
+                           onChange={(event) => enrollmentForm.setData('student_id', event.target.value)}
+                           required
+                        >
+                           <option value="">Choose an active learner</option>
+                           {students.map((student) => (
+                              <option key={student.id} value={student.id}>{student.name} · {student.email}</option>
+                           ))}
+                        </select>
+                        <InputError message={enrollmentForm.errors.student_id} />
+                     </div>
+                     <PeriodSelect id="enrollment-period" periods={periods} value={enrollmentForm.data.academic_period_id} onChange={(value) => enrollmentForm.setData('academic_period_id', value)} error={enrollmentForm.errors.academic_period_id} />
+                     <GroupSelect id="enrollment-group" groups={groups} value={enrollmentForm.data.academic_group_id} onChange={(value) => enrollmentForm.setData('academic_group_id', value)} error={enrollmentForm.errors.academic_group_id} />
+                     <Button type="submit" disabled={enrollmentForm.processing || students.length === 0 || periods.length === 0 || activeGroups.length === 0}>
+                        {enrollmentForm.processing ? 'Enrolling…' : 'Enroll learner'}
+                     </Button>
+                  </form>
+               </Card>
+            )}
+
+            {can('institution.academics.manage') && (
+               <Card className="border-border/70 p-5 xl:col-span-2">
+                  <div className="mb-5 flex items-center gap-3">
+                     <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><BookOpen className="size-5" aria-hidden="true" /></span>
+                     <div>
+                        <h2 className="font-semibold">Assign a teacher to a learning area</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">Only institution staff with result-submission permission can receive an assignment. A learning area has one active assignment in a group and period.</p>
+                     </div>
+                  </div>
+                  <form
+                     className="grid gap-4 md:grid-cols-2 xl:grid-cols-5"
+                     onSubmit={(event) => {
+                        event.preventDefault();
+                        assignmentForm.post(`${rosterUrl}/teaching-assignments`, {
+                           preserveScroll: true,
+                           onSuccess: () => assignmentForm.reset('learning_area', 'course_code'),
+                        });
+                     }}
+                  >
+                     <div className="space-y-2">
+                        <Label htmlFor="assignment-teacher">Authorized teacher</Label>
+                        <select
+                           id="assignment-teacher"
+                           className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                           value={assignmentForm.data.teacher_user_id}
+                           onChange={(event) => assignmentForm.setData('teacher_user_id', event.target.value)}
+                           required
+                        >
+                           <option value="">Choose a staff member</option>
+                           {staff.map((member) => (
+                              <option key={member.id} value={member.id}>{member.name} · {member.email}</option>
+                           ))}
+                        </select>
+                        <InputError message={assignmentForm.errors.teacher_user_id} />
+                     </div>
+                     <PeriodSelect id="assignment-period" periods={periods} value={assignmentForm.data.academic_period_id} onChange={(value) => assignmentForm.setData('academic_period_id', value)} error={assignmentForm.errors.academic_period_id} />
+                     <GroupSelect id="assignment-group" groups={groups} value={assignmentForm.data.academic_group_id} onChange={(value) => assignmentForm.setData('academic_group_id', value)} error={assignmentForm.errors.academic_group_id} />
+                     <div className="space-y-2">
+                        <Label htmlFor="assignment-area">{tertiary ? 'Course unit' : 'Subject / learning area'}</Label>
+                        <Input id="assignment-area" required maxLength={100} value={assignmentForm.data.learning_area} onChange={(event) => assignmentForm.setData('learning_area', event.target.value)} placeholder={tertiary ? 'Database Systems' : 'Mathematics'} />
+                        <InputError message={assignmentForm.errors.learning_area} />
+                     </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="assignment-code">{tertiary ? 'Course code' : 'Subject code (optional)'}</Label>
+                        <Input id="assignment-code" required={tertiary} maxLength={30} value={assignmentForm.data.course_code} onChange={(event) => assignmentForm.setData('course_code', event.target.value)} placeholder={tertiary ? 'IS2101' : 'Optional'} />
+                        <InputError message={assignmentForm.errors.course_code} />
+                     </div>
+                     <div className="xl:col-span-5">
+                        <Button type="submit" disabled={assignmentForm.processing || staff.length === 0 || periods.length === 0 || activeGroups.length === 0}>
+                           {assignmentForm.processing ? 'Assigning…' : 'Assign teacher'}
+                        </Button>
+                        {staff.length === 0 && <p className="mt-2 text-xs text-muted-foreground">Assign a staff role with academic result submission permission before creating a teaching assignment.</p>}
+                     </div>
+                  </form>
+               </Card>
+            )}
+         </div>
+
+         <Card className="border-border/70 p-5">
+            <div className="mb-4">
+               <h2 className="font-semibold">Academic groups</h2>
+               <p className="mt-1 text-sm text-muted-foreground">Group names and levels are retained on enrollments even if the institution later changes its level.</p>
+            </div>
+            <div className="overflow-x-auto">
+               <table className="w-full min-w-[640px] text-sm">
+                  <thead className="border-b bg-muted/50 text-left text-muted-foreground">
+                     <tr>
+                        <th className="px-3 py-3 font-medium">Group</th>
+                        <th className="px-3 py-3 font-medium">Type</th>
+                        <th className="px-3 py-3 font-medium">Level snapshot</th>
+                        <th className="px-3 py-3 font-medium">Status</th>
+                        <th className="px-3 py-3 text-right font-medium">Action</th>
+                     </tr>
+                  </thead>
+                  <tbody>
+                     {groups.map((group) => (
+                        <tr key={group.id} className="border-b last:border-0">
+                           <td className="px-3 py-3 font-medium">{group.parent ? `${group.parent.name} · ` : ''}{group.name}</td>
+                           <td className="px-3 py-3 capitalize">{group.group_type}</td>
+                           <td className="px-3 py-3 capitalize">{group.level_snapshot}</td>
+                           <td className="px-3 py-3">
+                              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${group.is_active ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' : 'bg-muted text-muted-foreground'}`}>
+                                 {group.is_active ? 'Active' : 'Inactive'}
+                              </span>
+                           </td>
+                           <td className="px-3 py-3 text-right">
+                              {group.is_active && can('institution.academics.manage') && (
+                                 <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                       if (window.confirm(`Deactivate ${group.name}? Historical enrollments will remain unchanged.`)) {
+                                          router.patch(`${rosterUrl}/groups/${group.id}/deactivate`, {}, { preserveScroll: true });
+                                       }
+                                    }}
+                                 >
+                                    Deactivate
+                                 </Button>
+                              )}
+                           </td>
+                        </tr>
+                     ))}
+                     {groups.length === 0 && <tr><td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">No academic groups have been created yet.</td></tr>}
+                  </tbody>
+               </table>
+            </div>
+         </Card>
+
+         <div className="grid gap-5 xl:grid-cols-2">
+            <Card className="border-border/70 p-5">
+               <div className="mb-4">
+                  <h2 className="font-semibold">Recent period enrollments</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">Up to 100 most recent institution-scoped enrollments.</p>
+               </div>
+               <div className="overflow-x-auto">
+                  <table className="w-full min-w-[520px] text-sm">
+                     <thead className="border-b bg-muted/50 text-left text-muted-foreground">
+                        <tr><th className="px-3 py-3 font-medium">Learner</th><th className="px-3 py-3 font-medium">Group</th><th className="px-3 py-3 font-medium">Period</th><th className="px-3 py-3 font-medium">Status</th></tr>
+                     </thead>
+                     <tbody>
+                        {props.enrollments.map((enrollment) => (
+                           <tr key={enrollment.id} className="border-b last:border-0">
+                              <td className="px-3 py-3">{enrollment.student.name}</td>
+                              <td className="px-3 py-3">{enrollment.group_name_snapshot}</td>
+                              <td className="px-3 py-3">{enrollment.period_name_snapshot}</td>
+                              <td className="px-3 py-3 capitalize">{enrollment.status}</td>
+                           </tr>
+                        ))}
+                        {props.enrollments.length === 0 && <tr><td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">No learners enrolled for an academic period.</td></tr>}
+                     </tbody>
+                  </table>
+               </div>
+            </Card>
+
+            <Card className="border-border/70 p-5">
+               <div className="mb-4">
+                  <h2 className="font-semibold">Teaching assignments</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">Assignments are period-scoped and can be deactivated without deleting their history.</p>
+               </div>
+               <div className="overflow-x-auto">
+                  <table className="w-full min-w-[600px] text-sm">
+                     <thead className="border-b bg-muted/50 text-left text-muted-foreground">
+                        <tr><th className="px-3 py-3 font-medium">Teacher</th><th className="px-3 py-3 font-medium">Learning area</th><th className="px-3 py-3 font-medium">Group / period</th><th className="px-3 py-3 font-medium">Status</th><th className="px-3 py-3 text-right font-medium">Action</th></tr>
+                     </thead>
+                     <tbody>
+                        {props.assignments.map((assignment) => (
+                           <tr key={assignment.id} className="border-b last:border-0">
+                              <td className="px-3 py-3">{assignment.teacher.name}</td>
+                              <td className="px-3 py-3">{assignment.course_code ? `${assignment.course_code} · ` : ''}{assignment.learning_area}</td>
+                              <td className="px-3 py-3">{assignment.group_name_snapshot} · {assignment.period_name_snapshot}</td>
+                              <td className="px-3 py-3 capitalize">{assignment.is_active ? 'Active' : 'Inactive'}</td>
+                              <td className="px-3 py-3 text-right">
+                                 {assignment.is_active && can('institution.academics.manage') && (
+                                    <Button type="button" size="sm" variant="outline" onClick={() => router.patch(`${rosterUrl}/teaching-assignments/${assignment.id}/deactivate`, {}, { preserveScroll: true })}>
+                                       Deactivate
+                                    </Button>
+                                 )}
+                              </td>
+                           </tr>
+                        ))}
+                        {props.assignments.length === 0 && <tr><td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">No teaching assignments yet.</td></tr>}
+                     </tbody>
+                  </table>
+               </div>
+            </Card>
+         </div>
+      </div>
+   );
+};
+
+AcademicRosters.layout = (page: ReactNode & AcademicRostersProps) => (
+   <DashboardLayout children={page} />
+);
+
+export default AcademicRosters;

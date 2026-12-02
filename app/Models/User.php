@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Notifications\VerifyEmailNotification;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -84,6 +85,8 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
+        'google_access_token',
+        'google_refresh_token',
     ];
 
     /**
@@ -95,6 +98,11 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         'social_links' => 'array',
         'status' => 'integer',
     ];
+
+    protected function photo(): Attribute
+    {
+        return Attribute::make(get: fn (?string $value): ?string => app(\App\Services\BrandingService::class)->url($value));
+    }
 
     public function instructor(): BelongsTo
     {
@@ -132,6 +140,16 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
     public function enrollments(): HasMany
     {
         return $this->hasMany(CourseEnrollment::class);
+    }
+
+    public function academicEnrollments(): HasMany
+    {
+        return $this->hasMany(InstitutionAcademicEnrollment::class, 'student_id');
+    }
+
+    public function teachingAssignments(): HasMany
+    {
+        return $this->hasMany(InstitutionTeachingAssignment::class, 'teacher_user_id');
     }
 
     public function sendEmailVerificationNotification()

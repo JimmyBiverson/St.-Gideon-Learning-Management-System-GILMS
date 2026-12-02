@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AcademicReport extends Model
 {
@@ -60,5 +61,10 @@ class AcademicReport extends Model
     public function publishedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'published_by');
+    }
+
+    public function markSubmissions(): HasMany
+    {
+        return $this->hasMany(InstitutionAcademicMarkSubmission::class);
     }
 }

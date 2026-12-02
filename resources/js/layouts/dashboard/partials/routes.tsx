@@ -11,7 +11,6 @@ import {
    Palette,
    School,
    Settings,
-   ShoppingBag,
    Users,
    Wallet,
 } from 'lucide-react';
@@ -48,10 +47,6 @@ import paymentReportsOffline from '@/routes/payment-reports/offline';
 import paymentReportsOnline from '@/routes/payment-reports/online';
 import payouts from '@/routes/payouts';
 import plugins from '@/routes/plugins';
-import productCategories from '@/routes/product-categories';
-import productCoupons from '@/routes/product-coupons';
-import productOrders from '@/routes/product-orders';
-import products from '@/routes/products';
 import smtp from '@/routes/smtp';
 import storage from '@/routes/storage';
 import system from '@/routes/system';
@@ -60,6 +55,10 @@ import users from '@/routes/users';
 const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
    const { translate, pluginStatuses } = page;
    const { button } = translate;
+   const optionalAiRoutes: { usage?: { url: () => string } } =
+      aiAssistant as typeof aiAssistant & {
+         usage?: { url: () => string };
+      };
 
    const aiAssistantNavItems = pluginEnabled(pluginStatuses, 'AIAssistant')
       ? [
@@ -72,15 +71,19 @@ const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
               access: ['admin', 'collaborative', 'administrative'],
               children: [],
            },
-           {
-              Icon: Bot,
-              name: 'AI Assistant',
-              path: aiAssistant.usage.url(),
-              slug: routeLastSegment(aiAssistant.usage.url()),
-              active: true,
-              access: ['instructor', 'collaborative', 'administrative'],
-              children: [],
-           },
+           ...(optionalAiRoutes.usage
+              ? [
+                   {
+                      Icon: Bot,
+                      name: 'AI Assistant',
+                      path: optionalAiRoutes.usage.url(),
+                      slug: routeLastSegment(optionalAiRoutes.usage.url()),
+                      active: true,
+                      access: ['instructor', 'collaborative', 'administrative'],
+                      children: [],
+                   },
+                ]
+              : []),
         ]
       : [];
 
@@ -114,6 +117,26 @@ const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
                children: [],
             },
             {
+               Icon: School,
+               name: 'Academic rosters',
+               path: '/dashboard/school-academics/rosters',
+               slug: 'school-academics/rosters',
+               active: true,
+               access: ['admin', 'collaborative', 'administrative'],
+               permission: 'institution.students.manage',
+               children: [],
+            },
+            {
+               Icon: Book,
+               name: 'Academic reports',
+               path: '/dashboard/school-academics/reports',
+               slug: 'school-academics/reports',
+               active: true,
+               access: ['admin', 'instructor', 'collaborative', 'administrative'],
+               permission: 'reports.view',
+               children: [],
+            },
+            {
                Icon: Users,
                name: 'Institution access',
                path: '/dashboard/institution-access',
@@ -125,7 +148,7 @@ const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
             },
             {
                Icon: School,
-               name: button.courses || 'Courses',
+               name: button.courses || 'Subjects',
                path: '',
                slug: 'courses',
                active: true,
@@ -143,7 +166,7 @@ const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
                      access: ['admin', 'collaborative', 'administrative'],
                   },
                   {
-                     name: button.manage_courses || 'Manage Courses',
+                     name: button.manage_courses || 'Manage Subjects',
                      slug: routeLastSegment(courses.index.url()),
                      path: courses.index.url(),
                      access: [
@@ -154,7 +177,7 @@ const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
                      ],
                   },
                   {
-                     name: button.create_course || 'Create Course',
+                     name: button.create_course || 'Create Subject',
                      slug: routeLastSegment(courses.create.url()),
                      path: courses.create.url(),
                      access: [
@@ -165,13 +188,13 @@ const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
                      ],
                   },
                   {
-                     name: button.course_coupons || 'Course Coupons',
+                     name: button.course_coupons || 'Subject Coupons',
                      slug: routeLastSegment(courseCoupons.index.url()),
                      path: courseCoupons.index.url(),
                      access: ['admin', 'collaborative', 'administrative'],
                   },
                   {
-                     name: button.course_enrollments || 'Course Enrollments',
+                     name: button.course_enrollments || 'Subject Enrollments',
                      slug: routeLastSegment(courseEnrollments.index.url()),
                      path: courseEnrollments.index.url(),
                      access: [
@@ -234,66 +257,6 @@ const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
                      name: button.exam_enrollments || 'Exam Enrollments',
                      slug: routeLastSegment(examEnrollments.index.url()),
                      path: examEnrollments.index.url(),
-                     access: [
-                        'admin',
-                        'instructor',
-                        'collaborative',
-                        'administrative',
-                     ],
-                  },
-               ],
-            },
-            {
-               Icon: ShoppingBag,
-               name: 'Store',
-               path: '',
-               slug: 'store',
-               active: true,
-               access: [
-                  'admin',
-                  'instructor',
-                  'collaborative',
-                  'administrative',
-               ],
-               children: [
-                  {
-                     name: 'Categories',
-                     slug: routeLastSegment(productCategories.index.url()),
-                     path: productCategories.index.url(),
-                     access: ['admin', 'collaborative', 'administrative'],
-                  },
-                  {
-                     name: 'Manage Products',
-                     slug: routeLastSegment(products.index.url()),
-                     path: products.index.url(),
-                     access: [
-                        'admin',
-                        'instructor',
-                        'collaborative',
-                        'administrative',
-                     ],
-                  },
-                  {
-                     name: 'Create Product',
-                     slug: routeLastSegment(products.create.url()),
-                     path: products.create.url(),
-                     access: [
-                        'admin',
-                        'instructor',
-                        'collaborative',
-                        'administrative',
-                     ],
-                  },
-                  {
-                     name: 'Product Coupons',
-                     slug: routeLastSegment(productCoupons.index.url()),
-                     path: productCoupons.index.url(),
-                     access: ['admin', 'collaborative', 'administrative'],
-                  },
-                  {
-                     name: 'Product Sales',
-                     slug: routeLastSegment(productOrders.sales.url()),
-                     path: productOrders.sales.url(),
                      access: [
                         'admin',
                         'instructor',

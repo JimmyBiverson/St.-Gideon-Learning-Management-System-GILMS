@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InstitutionAccessController;
+use App\Http\Controllers\InstitutionAcademicRosterController;
 use App\Http\Controllers\InstructorController;
 use App\Http\Controllers\JobCircularController;
 use App\Http\Controllers\SitemapController;
@@ -51,8 +52,23 @@ Route::middleware(['web'])->group(function () {
             Route::post('payments/{payment}/reverse', [SchoolFinanceController::class, 'reversePayment'])
                 ->middleware('institution.permission:finance.payments.reverse')
                 ->name('payments.reverse');
-            Route::post('reports', [SchoolReportController::class, 'store'])
+            Route::get('reports', [SchoolReportController::class, 'index'])
+                ->middleware('institution.permission:reports.view')
+                ->name('reports.index');
+            Route::post('mark-submissions', [SchoolReportController::class, 'storeMarkSubmission'])
                 ->middleware('institution.permission:reports.submit')
+                ->name('mark-submissions.store');
+            Route::post('mark-submissions/{submission}/submit', [SchoolReportController::class, 'submitMark'])
+                ->middleware('institution.permission:reports.submit')
+                ->name('mark-submissions.submit');
+            Route::post('mark-submissions/{submission}/review', [SchoolReportController::class, 'reviewMark'])
+                ->middleware('institution.permission:reports.approve')
+                ->name('mark-submissions.review');
+            Route::post('reports/compile', [SchoolReportController::class, 'compileReport'])
+                ->middleware('institution.permission:reports.publish')
+                ->name('reports.compile');
+            Route::post('reports', [SchoolReportController::class, 'store'])
+                ->middleware('institution.permission:institution.academics.manage')
                 ->name('reports.store');
             Route::post('reports/{report}/submit', [SchoolReportController::class, 'submit'])
                 ->middleware('institution.permission:reports.submit')
@@ -66,6 +82,31 @@ Route::middleware(['web'])->group(function () {
             Route::post('access-requests/{accessRequest}/decision', [SchoolReportController::class, 'decideAccessRequest'])
                 ->middleware('institution.permission:reports.access.override')
                 ->name('access-requests.decision');
+        });
+
+    Route::prefix('dashboard/school-academics/rosters')
+        ->name('school-academics.rosters.')
+        ->middleware('auth')
+        ->controller(InstitutionAcademicRosterController::class)
+        ->group(function () {
+            Route::get('/', 'index')
+                ->middleware('institution.permission:institution.students.manage')
+                ->name('index');
+            Route::post('groups', 'storeGroup')
+                ->middleware('institution.permission:institution.academics.manage')
+                ->name('groups.store');
+            Route::patch('groups/{group}/deactivate', 'deactivateGroup')
+                ->middleware('institution.permission:institution.academics.manage')
+                ->name('groups.deactivate');
+            Route::post('enrollments', 'storeEnrollment')
+                ->middleware('institution.permission:institution.students.manage')
+                ->name('enrollments.store');
+            Route::post('teaching-assignments', 'storeTeachingAssignment')
+                ->middleware('institution.permission:institution.academics.manage')
+                ->name('teaching-assignments.store');
+            Route::patch('teaching-assignments/{assignment}/deactivate', 'deactivateTeachingAssignment')
+                ->middleware('institution.permission:institution.academics.manage')
+                ->name('teaching-assignments.deactivate');
         });
 
     // Auth routes
