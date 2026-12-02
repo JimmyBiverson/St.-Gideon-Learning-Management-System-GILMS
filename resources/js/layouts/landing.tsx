@@ -24,11 +24,28 @@ const LandingLayout = ({
    useEffect(() => {
       const className = 'public-frontend-scroll';
 
-      if (isPublicFrontend) {
-         document.documentElement.classList.add(className);
-      }
+      if (!isPublicFrontend) return;
+      document.documentElement.classList.add(className);
+      const motion = window.matchMedia('(prefers-reduced-motion: no-preference) and (pointer: fine)');
+      let instance: import('lenis').default | undefined;
+      let generation = 0;
+      const sync = async () => {
+         const current = ++generation;
+         instance?.destroy();
+         instance = undefined;
+         if (!motion.matches) return;
+         const { default: Lenis } = await import('lenis');
+         if (current === generation) {
+            instance = new Lenis({ autoRaf: true, anchors: true, allowNestedScroll: true });
+         }
+      };
+      void sync();
+      motion.addEventListener('change', sync);
 
       return () => {
+         generation++;
+         motion.removeEventListener('change', sync);
+         instance?.destroy();
          document.documentElement.classList.remove(className);
       };
    }, [isPublicFrontend]);

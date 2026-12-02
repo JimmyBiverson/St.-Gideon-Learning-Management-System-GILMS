@@ -80,6 +80,7 @@ const Index = (props: FrontendPageProps) => {
                {!auth.user && (
                   <section
                      aria-labelledby="student-portal-heading"
+                     data-portal-cta
                      className="border-y border-border bg-muted/40 px-5 py-10 sm:px-8 sm:py-16"
                   >
                      <div

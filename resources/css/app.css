@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
 @import 'tw-animate-css';
+@import 'lenis/dist/lenis.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -8,8 +9,29 @@
 @custom-variant dark (&:is(.dark *));
 
 html.public-frontend-scroll {
-   scroll-behavior: smooth;
    scroll-padding-top: 5rem;
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+   @supports (animation-timeline: view()) {
+      .public-frontend-scroll [data-portal-cta]:has(img) {
+         min-height: 110vh;
+         view-timeline-name: --portal-cta;
+      }
+      .public-frontend-scroll [data-portal-cta]:has(img) > div {
+         position: sticky;
+         top: 6rem;
+      }
+      .public-frontend-scroll [data-portal-cta] img {
+         animation: portal-image-zoom linear both;
+         animation-timeline: --portal-cta;
+         animation-range: entry 30% exit 50%;
+      }
+   }
+}
+
+@keyframes portal-image-zoom {
+   to { transform: scale(1.08); }
 }
 
 @media (prefers-reduced-motion: reduce) {
