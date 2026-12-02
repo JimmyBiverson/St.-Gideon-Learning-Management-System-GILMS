@@ -138,7 +138,8 @@ interface CourseAssignment extends TableCommon {
 // assignment_submissions.ts
 interface AssignmentSubmission extends TableCommon {
    attachment_type: 'url' | 'file';
-   attachment_path: string;
+   attachment_path: string | null;
+   attachment_name?: string | null;
    comment?: string | null;
    submitted_at: string;
    marks_obtained: number;

@@ -3,6 +3,7 @@
 use App\Http\Middleware\AppConfig;
 use App\Http\Middleware\AuthConfig;
 use App\Http\Middleware\EnsureDatabase;
+use App\Http\Middleware\EnsureInstitutionPermission;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IntroCustomize;
@@ -168,6 +169,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'customize' => IntroCustomize::class,
             'collaborative' => SystemCollaborative::class,
             'ip.detector' => IpDetectorMiddleware::class,
+            'institution.permission' => EnsureInstitutionPermission::class,
 
             // The framework's `verified` middleware redirects unverified users to
             // a route named `verification.notice`, which this application does

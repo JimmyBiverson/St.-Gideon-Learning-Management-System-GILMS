@@ -86,13 +86,21 @@ class AcademicReportAccessService
             ]);
     }
 
-    /** @return array{balance_ugx: int, pending_ugx: int, accessible: bool, exception_expires_at: string|null} */
+    /** @return array{balance_ugx: int, pending_ugx: int, charged_ugx: int, paid_ugx: int, paid_percentage: int, clearance_percentage: int, online_exam_allowance: int, financially_cleared: bool, digital_accessible: bool, physical_results_locked: bool, accessible: bool, exception_expires_at: string|null} */
     public function accessDecision(User $student, int $periodId): array
     {
         $institutionId = $this->institutionIdFor($student);
         $statement = $this->ledger->statement($student, $periodId);
         $balance = $statement['totals']['balance_ugx'];
-        $activeException = $balance > 0
+        $charged = $statement['totals']['charged_ugx'];
+        $paid = $statement['totals']['paid_ugx'];
+        $period = AcademicPeriod::query()
+            ->where('institution_id', $institutionId)
+            ->findOrFail($periodId);
+        $clearancePercentage = $period->fee_clearance_percentage;
+        $paidPercentage = $charged > 0 ? (int) floor(($paid * 100) / $charged) : 100;
+        $financiallyCleared = $charged === 0 || ($paid * 100) >= ($charged * $clearancePercentage);
+        $activeException = ! $financiallyCleared
             ? ReportAccessRequest::query()
                 ->where('institution_id', $institutionId)
                 ->where('student_id', $student->id)
@@ -103,12 +111,75 @@ class AcademicReportAccessService
                 ->first()
             : null;
 
+        $digitalAccessible = $financiallyCleared || $activeException !== null;
+
         return [
             'balance_ugx' => $balance,
             'pending_ugx' => $statement['totals']['pending_ugx'],
-            'accessible' => $balance === 0 || $activeException !== null,
+            'charged_ugx' => $charged,
+            'paid_ugx' => $paid,
+            'paid_percentage' => $paidPercentage,
+            'clearance_percentage' => $clearancePercentage,
+            'online_exam_allowance' => $period->online_exam_allowance,
+            'financially_cleared' => $financiallyCleared,
+            'digital_accessible' => $digitalAccessible,
+            'physical_results_locked' => $period->physical_results_locked,
+            'accessible' => $digitalAccessible && ! $period->physical_results_locked,
             'exception_expires_at' => $activeException?->expires_at?->toIso8601String(),
         ];
+    }
+
+    public function grantTemporaryAccess(
+        User $student,
+        int $periodId,
+        User $grantor,
+        string $reason,
+        string $expiresAt,
+    ): ReportAccessRequest {
+        return DB::transaction(function () use ($student, $periodId, $grantor, $reason, $expiresAt): ReportAccessRequest {
+            $institutionId = $this->institutionIdFor($grantor);
+            $institution = Institution::query()->findOrFail($institutionId);
+            abort_unless(
+                $this->institutionAccess->hasPermission($grantor, 'reports.access.override', $institution, request()),
+                403,
+            );
+            User::query()->lockForUpdate()->findOrFail($student->id);
+            $period = AcademicPeriod::query()
+                ->where('institution_id', $institutionId)
+                ->findOrFail($periodId);
+
+            abort_unless($student->institutionMemberships()
+                ->where('institution_id', $institutionId)
+                ->where('status', 'active')
+                ->exists(), 404);
+
+            if (! AcademicReport::query()
+                ->where('institution_id', $institutionId)
+                ->where('student_id', $student->id)
+                ->where('academic_period_id', $period->id)
+                ->where('status', 'published')
+                ->exists()) {
+                abort(404);
+            }
+
+            if (now()->greaterThanOrEqualTo($expiresAt)) {
+                throw ValidationException::withMessages([
+                    'expires_at' => 'Temporary access must expire in the future.',
+                ]);
+            }
+
+            return ReportAccessRequest::query()->create([
+                'institution_id' => $institutionId,
+                'academic_period_id' => $period->id,
+                'student_id' => $student->id,
+                'decided_by' => $grantor->id,
+                'reason' => $reason,
+                'decision_reason' => $reason,
+                'status' => 'approved',
+                'expires_at' => $expiresAt,
+                'decided_at' => now(),
+            ]);
+        });
     }
 
     public function requestTemporaryAccess(User $student, int $periodId, string $reason): ReportAccessRequest

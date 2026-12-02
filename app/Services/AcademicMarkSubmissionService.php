@@ -17,7 +17,10 @@ use Illuminate\Validation\ValidationException;
 
 class AcademicMarkSubmissionService
 {
-    public function __construct(private InstitutionRoleAccess $institutionAccess) {}
+    public function __construct(
+        private InstitutionRoleAccess $institutionAccess,
+        private OnlineExamAccessService $onlineExamAccess,
+    ) {}
 
     /**
      * @param  Collection<int, InstitutionTeachingAssignment>  $assignments
@@ -357,6 +360,7 @@ class AcademicMarkSubmissionService
                 'level_snapshot' => $period->level,
                 'grading_rules_snapshot' => $period->grading_rules ?? [],
                 'results' => $results,
+                'online_results' => $this->onlineExamAccess->snapshotResults($student, $period->id),
                 'status' => 'draft',
             ]);
 

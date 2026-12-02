@@ -299,6 +299,7 @@ const ChunkedUploaderInput: FC<ChunkedUploaderInputProps> = ({
             setUploadStatus('completed');
 
             const fileData: ChunkUploadedFileData = {
+               upload_id: uploadId,
                file_path: response.data.file_path,
                file_url: response.data.file_url,
                signed_url: response.data.signed_url,

@@ -2,13 +2,17 @@
 
 namespace Modules\Exam\Http\Controllers;
 
+use App\Models\AcademicPeriod;
 use App\Enums\LevelType;
 use App\Enums\PricingType;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\InstructorService;
+use App\Services\InstitutionRoleAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Exam\Http\Requests\ExamRequest;
@@ -92,7 +96,7 @@ class ExamController extends Controller
     /**
      * Show the form for creating a new exam
      */
-    public function create(Request $request): Response
+    public function create(Request $request, InstitutionRoleAccess $access): Response
     {
         $categories = $this->examCategory->getCategories(array_merge($request->all(), [
             'default' => false,
@@ -103,15 +107,19 @@ class ExamController extends Controller
             'relations' => ['user:id,name'],
         ]);
 
-        return Inertia::render('Exam/dashboard/exams/create', compact('categories', 'instructors'));
+        $periods = $this->academicPeriodsFor($request, $access);
+
+        return Inertia::render('Exam/dashboard/exams/create', compact('categories', 'instructors', 'periods'));
     }
 
     /**
      * Store a newly created exam
      */
-    public function store(ExamRequest $request)
+    public function store(ExamRequest $request, InstitutionRoleAccess $access)
     {
-        $this->exam->createExam($request->validated());
+        $data = $request->validated();
+        $this->assertPeriodCanBeAssigned($request, $access, $data['academic_period_id'] ?? null);
+        $this->exam->createExam($data);
 
         return redirect()
             ->route('exams.index')
@@ -160,7 +168,7 @@ class ExamController extends Controller
     /**
      * Show the form for editing the exam
      */
-    public function edit(Request $request, Exam $exam): Response
+    public function edit(Request $request, Exam $exam, InstitutionRoleAccess $access): Response
     {
         $tab = $request->tab;
 
@@ -185,6 +193,7 @@ class ExamController extends Controller
             'status' => 'approved',
             'relations' => ['user:id,name'],
         ]) : null;
+        $periods = $this->academicPeriodsFor($request, $access);
 
         // Get attempts with pagination if on attempts tab
         $attempt = null;
@@ -213,15 +222,20 @@ class ExamController extends Controller
             'attempts' => $attempts,
             'categories' => $categories,
             'instructors' => $instructors,
+            'periods' => $periods,
         ]);
     }
 
     /**
      * Update the specified exam
      */
-    public function update(UpdateExamRequest $request, Exam $exam)
+    public function update(UpdateExamRequest $request, Exam $exam, InstitutionRoleAccess $access)
     {
-        $this->exam->updateExam($exam, $request->validated());
+        $data = $request->validated();
+        if (array_key_exists('academic_period_id', $data)) {
+            $this->assertPeriodCanBeAssigned($request, $access, $data['academic_period_id']);
+        }
+        $this->exam->updateExam($exam, $data);
 
         return back()->with('success', 'Exam '.$request->tab.' updated successfully');
     }
@@ -236,5 +250,57 @@ class ExamController extends Controller
         return redirect()
             ->route('exams.index')
             ->with('success', 'Exam deleted successfully.');
+    }
+
+    /**
+     * @return array<int, array{id: int, name: string, level: string}>
+     */
+    private function academicPeriodsFor(Request $request, InstitutionRoleAccess $access): array
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            return [];
+        }
+
+        $membership = $access->currentMembership($user, $request);
+        if (! $membership?->institution
+            || ! $access->hasPermission($user, 'institution.academics.manage', $membership->institution, $request)) {
+            return [];
+        }
+
+        return AcademicPeriod::query()
+            ->where('institution_id', $membership->institution_id)
+            ->orderByDesc('starts_on')
+            ->get(['id', 'name', 'level'])
+            ->map(fn (AcademicPeriod $period): array => [
+                'id' => $period->id,
+                'name' => $period->name,
+                'level' => $period->level,
+            ])
+            ->all();
+    }
+
+    private function assertPeriodCanBeAssigned(
+        Request $request,
+        InstitutionRoleAccess $access,
+        mixed $periodId,
+    ): void {
+        if ($periodId === null || $periodId === '') {
+            return;
+        }
+
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+        $membership = $access->currentMembership($user, $request);
+        if (! $membership?->institution
+            || ! $access->hasPermission($user, 'institution.academics.manage', $membership->institution, $request)
+            || ! AcademicPeriod::query()
+                ->where('institution_id', $membership->institution_id)
+                ->whereKey($periodId)
+                ->exists()) {
+            throw ValidationException::withMessages([
+                'academic_period_id' => 'Choose an academic period belonging to your institution and your role permissions.',
+            ]);
+        }
     }
 }

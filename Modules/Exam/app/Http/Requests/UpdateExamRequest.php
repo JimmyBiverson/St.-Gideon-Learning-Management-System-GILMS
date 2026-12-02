@@ -105,6 +105,7 @@ class UpdateExamRequest extends FormRequest
             'pass_mark' => 'required|numeric|min:0|max:100',
             'total_marks' => 'required|numeric|min:1',
             'max_attempts' => 'required|integer|min:1',
+            'academic_period_id' => 'nullable|integer|exists:academic_periods,id',
         ];
     }
 

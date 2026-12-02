@@ -19,6 +19,9 @@ class AcademicPeriod extends Model
         'starts_on',
         'ends_on',
         'grading_rules',
+        'fee_clearance_percentage',
+        'online_exam_allowance',
+        'physical_results_locked',
     ];
 
     public function institution(): BelongsTo
@@ -30,6 +33,9 @@ class AcademicPeriod extends Model
         'starts_on' => 'date',
         'ends_on' => 'date',
         'grading_rules' => 'array',
+        'fee_clearance_percentage' => 'integer',
+        'online_exam_allowance' => 'integer',
+        'physical_results_locked' => 'boolean',
     ];
 
     public function charges(): HasMany

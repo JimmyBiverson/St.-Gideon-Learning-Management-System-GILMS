@@ -10,7 +10,22 @@ import { Textarea } from '@/components/ui/textarea';
 import DashboardLayout from '@/layouts/dashboard/layout';
 
 type StudentOption = { id: number; name: string; email: string };
-type PeriodOption = { id: number; name: string; level: string; starts_on: string; ends_on: string };
+type PeriodOption = {
+   id: number;
+   name: string;
+   level: string;
+   starts_on: string;
+   ends_on: string;
+   fee_clearance_percentage: number;
+   online_exam_allowance: number;
+   physical_results_locked: boolean;
+};
+type PublishedReportOption = {
+   id: number;
+   period_name_snapshot: string;
+   student: StudentOption;
+   academic_period: { id: number; name: string };
+};
 
 interface SchoolWorkspaceProps extends SharedData {
    institutionLevel: string;
@@ -48,6 +63,7 @@ interface SchoolWorkspaceProps extends SharedData {
       student: StudentOption;
       academic_period: { id: number; name: string };
    }>;
+   publishedReports: PublishedReportOption[];
 }
 
 const formatUgx = (amount: number) =>
@@ -346,6 +362,135 @@ function AccessRequestDecision({
    );
 }
 
+function PeriodAccessPolicy({ period }: { period: PeriodOption }) {
+   const form = useForm({
+      fee_clearance_percentage: String(period.fee_clearance_percentage),
+      online_exam_allowance: String(period.online_exam_allowance),
+      physical_results_locked: period.physical_results_locked,
+   });
+
+   return (
+      <form
+         className="grid gap-4 border-t py-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] xl:items-end"
+         onSubmit={(event) => {
+            event.preventDefault();
+            form.put(`/dashboard/school-academics/periods/${period.id}/access-policy`, {
+               preserveScroll: true,
+            });
+         }}
+      >
+         <div className="space-y-2">
+            <Label htmlFor={`clearance-${period.id}`}>{period.name} · fee clearance target</Label>
+            <div className="flex items-center gap-2">
+               <Input
+                  id={`clearance-${period.id}`}
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  required
+                  value={form.data.fee_clearance_percentage}
+                  onChange={(event) => form.setData('fee_clearance_percentage', event.target.value)}
+               />
+               <span className="text-sm text-muted-foreground">%</span>
+            </div>
+            <InputError message={form.errors.fee_clearance_percentage} />
+         </div>
+         <div className="space-y-2">
+            <Label htmlFor={`online-allowance-${period.id}`}>Online exams allowed below target</Label>
+            <Input
+               id={`online-allowance-${period.id}`}
+               type="number"
+               min="0"
+               max="1000"
+               step="1"
+               required
+               value={form.data.online_exam_allowance}
+               onChange={(event) => form.setData('online_exam_allowance', event.target.value)}
+            />
+            <InputError message={form.errors.online_exam_allowance} />
+         </div>
+         <label className="flex min-h-10 items-center gap-3 text-sm">
+            <input
+               type="checkbox"
+               className="size-4 accent-primary"
+               checked={form.data.physical_results_locked}
+               onChange={(event) => form.setData('physical_results_locked', event.target.checked)}
+            />
+            Keep physical exam results hidden from students and guardians
+         </label>
+         <Button type="submit" variant="outline" disabled={form.processing}>
+            {form.processing ? 'Saving…' : 'Save policy'}
+         </Button>
+      </form>
+   );
+}
+
+function DirectAccessGrant({ reports }: { reports: PublishedReportOption[] }) {
+   const form = useForm({ report_id: '', reason: '', expires_at: '' });
+
+   return (
+      <form
+         className="mt-4 grid gap-4 border-t pt-4 lg:grid-cols-2"
+         onSubmit={(event) => {
+            event.preventDefault();
+            form.post('/dashboard/school-academics/access-grants', { preserveScroll: true });
+         }}
+      >
+         <div className="space-y-2">
+            <Label htmlFor="grant-report">Published report</Label>
+            <select
+               id="grant-report"
+               className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+               required
+               value={form.data.report_id}
+               onChange={(event) => form.setData('report_id', event.target.value)}
+            >
+               <option value="">Choose a student and period</option>
+               {reports.map((report) => (
+                  <option key={report.id} value={report.id}>
+                     {report.student.name} · {report.period_name_snapshot}
+                  </option>
+               ))}
+            </select>
+            <InputError message={form.errors.report_id} />
+         </div>
+         <div className="space-y-2">
+            <Label htmlFor="grant-expiry">Access expires</Label>
+            <Input
+               id="grant-expiry"
+               type="datetime-local"
+               required
+               value={form.data.expires_at}
+               onChange={(event) => form.setData('expires_at', event.target.value)}
+            />
+            <InputError message={form.errors.expires_at} />
+         </div>
+         <div className="space-y-2 lg:col-span-2">
+            <Label htmlFor="grant-reason">Reason for emergency access</Label>
+            <Textarea
+               id="grant-reason"
+               required
+               minLength={10}
+               maxLength={1000}
+               rows={2}
+               value={form.data.reason}
+               onChange={(event) => form.setData('reason', event.target.value)}
+            />
+            <InputError message={form.errors.reason} />
+         </div>
+         <div className="lg:col-span-2">
+            <Button type="submit" disabled={form.processing || reports.length === 0}>
+               {form.processing ? 'Granting…' : 'Grant temporary digital access'}
+            </Button>
+            {reports.length === 0 && (
+               <p className="mt-2 text-sm text-muted-foreground">A published report is required before access can be granted.</p>
+            )}
+         </div>
+      </form>
+   );
+}
+
 const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
    const { institutionLevel, students, periods, studentSearch, permissions } = props;
    const can = (permission: string) => permissions.includes(permission);
@@ -423,6 +568,17 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
             <p className="mt-2 text-xs text-muted-foreground">
                Student pickers show up to 50 active matches. Search first if the learner is not listed.
             </p>
+         </Card>}
+
+         {can('finance.access-policy.manage') && <Card className="border border-border/70 p-5">
+            <SectionHeading
+               title="Result access policy"
+               description="Set the verified-fee target and the number of online exams students may take below it. Pending payments do not count as paid. Physical-result visibility is controlled separately."
+            />
+            <div className="mt-2 divide-y">
+               {periods.map((period) => <PeriodAccessPolicy key={period.id} period={period} />)}
+               {periods.length === 0 && <p className="border-t py-5 text-sm text-muted-foreground">Create an academic period before configuring result access.</p>}
+            </div>
          </Card>}
 
          <div className="grid gap-5 xl:grid-cols-2">
@@ -663,6 +819,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
 
          {can('reports.access.override') && <Card className="border border-border/70 p-5">
             <SectionHeading title="Temporary clearance requests" description="Grants apply to one student and one period, require a reason, and always expire." />
+            <DirectAccessGrant reports={props.publishedReports} />
             <div className="mt-4 divide-y">
                {props.accessRequests.map((accessRequest) => (
                   <AccessRequestDecision key={accessRequest.id} accessRequest={accessRequest} />

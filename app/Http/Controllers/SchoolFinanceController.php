@@ -11,6 +11,7 @@ use App\Models\Institution;
 use App\Models\InstitutionMembership;
 use App\Models\User;
 use App\Services\InstitutionRoleAccess;
+use App\Services\AcademicReportAccessService;
 use App\Services\SchoolFeeLedgerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,7 +48,16 @@ class SchoolFinanceController extends Controller
             'periods' => AcademicPeriod::query()
                 ->where('institution_id', $institution->id)
                 ->latest('starts_on')
-                ->get(['id', 'name', 'level', 'starts_on', 'ends_on']),
+                ->get([
+                    'id',
+                    'name',
+                    'level',
+                    'starts_on',
+                    'ends_on',
+                    'fee_clearance_percentage',
+                    'online_exam_allowance',
+                    'physical_results_locked',
+                ]),
             'charges' => StudentFeeCharge::query()
                 ->where('institution_id', $institution->id)
                 ->with(['student:id,name,email', 'academicPeriod:id,name'])
@@ -77,6 +87,15 @@ class SchoolFinanceController extends Controller
                     ->latest('id')
                     ->limit(50)
                     ->get()
+                : [],
+            'publishedReports' => in_array('reports.access.override', $permissions, true)
+                ? AcademicReport::query()
+                    ->where('institution_id', $institution->id)
+                    ->where('status', 'published')
+                    ->with(['student:id,name,email', 'academicPeriod:id,name'])
+                    ->latest('published_at')
+                    ->limit(100)
+                    ->get(['id', 'student_id', 'academic_period_id', 'period_name_snapshot'])
                 : [],
         ]);
     }
@@ -118,6 +137,63 @@ class SchoolFinanceController extends Controller
         ]);
 
         return back()->with('success', 'Academic period created.');
+    }
+
+    public function updateAccessPolicy(
+        Request $request,
+        AcademicPeriod $period,
+        InstitutionRoleAccess $access,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'fee_clearance_percentage' => ['required', 'integer', 'min:0', 'max:100'],
+            'online_exam_allowance' => ['required', 'integer', 'min:0', 'max:1000'],
+            'physical_results_locked' => ['required', 'boolean'],
+        ]);
+
+        $institution = $this->currentInstitution($request, $access);
+        $period = AcademicPeriod::query()
+            ->where('institution_id', $institution->id)
+            ->findOrFail($period->id);
+
+        $period->update([
+            'fee_clearance_percentage' => $data['fee_clearance_percentage'],
+            'online_exam_allowance' => $data['online_exam_allowance'],
+            'physical_results_locked' => $data['physical_results_locked'],
+        ]);
+
+        return back()->with('success', 'Academic result access policy updated.');
+    }
+
+    public function grantTemporaryAccess(
+        Request $request,
+        AcademicReportAccessService $reports,
+        InstitutionRoleAccess $access,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'report_id' => ['required', 'integer'],
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+            'expires_at' => ['required', 'date', 'after:now'],
+        ]);
+
+        $institution = $this->currentInstitution($request, $access);
+        $report = AcademicReport::query()
+            ->where('institution_id', $institution->id)
+            ->where('status', 'published')
+            ->with('student')
+            ->findOrFail($data['report_id']);
+        abort_unless($report->student, 404);
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+
+        $reports->grantTemporaryAccess(
+            $report->student,
+            $report->academic_period_id,
+            $actor,
+            $data['reason'],
+            $data['expires_at'],
+        );
+
+        return back()->with('success', 'Temporary digital report access granted for the selected student and period.');
     }
 
     public function storeCharge(

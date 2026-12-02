@@ -5,6 +5,7 @@ interface ExamUpdateProps extends SharedData {
    attempts: Pagination<ExamAttempt>;
    categories: ExamCategory[];
    instructors: Instructor[] | null;
+   periods: Array<{ id: number; name: string; level: string }>;
 }
 
 interface ExamsIndexProps extends SharedData {

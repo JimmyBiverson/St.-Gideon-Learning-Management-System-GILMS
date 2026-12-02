@@ -146,6 +146,7 @@ Route::middleware(['auth', 'role:student,instructor,admin'])->group(function () 
     // Assignment Submissions
     Route::controller(AssignmentSubmissionController::class)->prefix('assignment/submission')->name('assignment-submissions.')->group(function () {
         Route::post('/', 'store')->name('store');
+        Route::get('{id}/download', 'download')->name('download');
         Route::get('{id}', 'show')->name('show');
         Route::put('{id}', 'update')->name('update');
         Route::get('{assignmentId}/student', 'getStudentSubmissions')->name('student');

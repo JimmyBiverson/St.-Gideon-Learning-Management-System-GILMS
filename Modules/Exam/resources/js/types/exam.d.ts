@@ -30,6 +30,7 @@ interface Exam extends TableCommon {
    description?: string;
    instructor_id: number;
    exam_category_id: number;
+   academic_period_id: number | null;
    instructor: Instructor;
    exam_category: ExamCategory;
    pricing_type: 'free' | 'paid';

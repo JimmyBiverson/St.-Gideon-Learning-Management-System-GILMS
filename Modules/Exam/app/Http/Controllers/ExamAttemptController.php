@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Models\User;
+use App\Services\OnlineExamAccessService;
 use Modules\Exam\Http\Requests\ExamAttemptRequest;
 use Modules\Exam\Models\Exam;
 use Modules\Exam\Models\ExamAttempt;
@@ -62,6 +64,7 @@ class ExamAttemptController extends Controller
     public function start(ExamAttemptRequest $request, Exam $exam)
     {
         $user = Auth::user();
+        abort_unless($user instanceof User, 401);
         $attempt = $this->examAttempt->startAttempt($user, $exam);
 
         if (! $attempt) {
@@ -76,8 +79,11 @@ class ExamAttemptController extends Controller
     /**
      * Take the exam (show questions)
      */
-    public function take(ExamAttempt $attempt)
+    public function take(ExamAttempt $attempt, OnlineExamAccessService $access)
     {
+        $user = Auth::user();
+        abort_unless($user instanceof User && $attempt->user_id === $user->id, 404);
+        abort_unless($access->canViewResults($user, $attempt->exam), 403);
         $attempt->load(['exam.questions.question_options']);
 
         return Inertia::render('student/exam/attempt', [
@@ -90,6 +96,8 @@ class ExamAttemptController extends Controller
      */
     public function submit(ExamAttemptRequest $request, ExamAttempt $attempt)
     {
+        abort_unless($attempt->user_id === $request->user()->id, 404);
+
         // Check if attempt is in progress
         if ($attempt->status !== 'in_progress') {
             return back()->with('error', 'This attempt has already been submitted.');
@@ -112,6 +120,8 @@ class ExamAttemptController extends Controller
      */
     public function abandon(ExamAttempt $attempt)
     {
+        abort_unless($attempt->user_id === Auth::id(), 404);
+
         if ($attempt->status !== 'in_progress') {
             return back()->with('error', 'This attempt is not in progress.');
         }

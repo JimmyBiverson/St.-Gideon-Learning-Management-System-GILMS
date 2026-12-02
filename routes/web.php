@@ -40,6 +40,12 @@ Route::middleware(['web'])->group(function () {
             Route::post('periods', [SchoolFinanceController::class, 'storePeriod'])
                 ->middleware('institution.permission:institution.academics.manage')
                 ->name('periods.store');
+            Route::put('periods/{period}/access-policy', [SchoolFinanceController::class, 'updateAccessPolicy'])
+                ->middleware('institution.permission:finance.access-policy.manage')
+                ->name('periods.access-policy.update');
+            Route::post('access-grants', [SchoolFinanceController::class, 'grantTemporaryAccess'])
+                ->middleware('institution.permission:reports.access.override')
+                ->name('access-grants.store');
             Route::post('charges', [SchoolFinanceController::class, 'storeCharge'])
                 ->middleware('institution.permission:finance.charges.manage')
                 ->name('charges.store');

@@ -3,6 +3,7 @@
 namespace Modules\Exam\Services;
 
 use App\Models\User;
+use App\Services\OnlineExamAccessService;
 use Illuminate\Support\Facades\DB;
 use Modules\Exam\Models\Exam;
 use Modules\Exam\Models\ExamAttempt;
@@ -11,28 +12,35 @@ use Modules\Exam\Models\ExamQuestion;
 
 class ExamAttemptService
 {
+    public function __construct(private OnlineExamAccessService $onlineExamAccess) {}
+
     /**
      * Start a new exam attempt
      */
     public function startAttempt(User $user, Exam $exam): ?ExamAttempt
     {
-        $previousAttempts = ExamAttempt::where('user_id', $user->id)
-            ->where('exam_id', $exam->id)
-            ->count();
+        return DB::transaction(function () use ($user, $exam): ?ExamAttempt {
+            User::query()->lockForUpdate()->findOrFail($user->id);
+            $this->onlineExamAccess->assertCanStart($user, $exam);
 
-        if ($previousAttempts >= $exam->max_attempts) {
-            return null;
-        }
+            $previousAttempts = ExamAttempt::query()
+                ->where('user_id', $user->id)
+                ->where('exam_id', $exam->id)
+                ->count();
 
-        // Create new attempt
-        return ExamAttempt::create([
-            'user_id' => $user->id,
-            'exam_id' => $exam->id,
-            'attempt_number' => $previousAttempts + 1,
-            'start_time' => now(),
-            'total_marks' => $exam->total_marks,
-            'status' => 'in_progress',
-        ]);
+            if ($previousAttempts >= $exam->max_attempts) {
+                return null;
+            }
+
+            return ExamAttempt::query()->create([
+                'user_id' => $user->id,
+                'exam_id' => $exam->id,
+                'attempt_number' => $previousAttempts + 1,
+                'start_time' => now(),
+                'total_marks' => $exam->total_marks,
+                'status' => 'in_progress',
+            ]);
+        });
     }
 
     /**

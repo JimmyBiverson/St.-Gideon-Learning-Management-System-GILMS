@@ -4,6 +4,7 @@ namespace Modules\Exam\Models;
 
 use App\Models\BaseModel;
 use App\Models\Instructor;
+use App\Models\AcademicPeriod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -42,6 +43,7 @@ class Exam extends BaseModel implements HasMedia
         'short_description',
         'description',
         'instructor_id',
+        'academic_period_id',
         'exam_category_id',
         'pricing_type',
         'price',
@@ -81,6 +83,11 @@ class Exam extends BaseModel implements HasMedia
     public function instructor(): BelongsTo
     {
         return $this->belongsTo(Instructor::class);
+    }
+
+    public function academicPeriod(): BelongsTo
+    {
+        return $this->belongsTo(AcademicPeriod::class);
     }
 
     public function exam_category(): BelongsTo

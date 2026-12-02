@@ -23,7 +23,7 @@ import {
    Upload,
    XCircle,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 interface Props {
    assignment: CourseAssignment;
@@ -32,6 +32,7 @@ interface Props {
 
 const AssignmentSubmission = ({ assignment, submissions = [] }: Props) => {
    const [selectedFile, setSelectedFile] = useState<File | null>(null);
+   const attachmentInputRef = useRef<HTMLInputElement>(null);
    const { data, setData } = useForm({ submission_text: '' });
    const latestSubmission = submissions.length > 0 ? submissions[0] : null;
 
@@ -204,9 +205,17 @@ const AssignmentSubmission = ({ assignment, submissions = [] }: Props) => {
                      transform={(formData) => ({
                         ...formData,
                         course_assignment_id: assignment.id,
-                        submission_text: data.submission_text,
+                        comment: data.submission_text,
                      })}
                      className="space-y-4"
+                     onSuccess={() => {
+                        setSelectedFile(null);
+                        setData('submission_text', '');
+
+                        if (attachmentInputRef.current) {
+                           attachmentInputRef.current.value = '';
+                        }
+                     }}
                   >
                      {({ processing, errors, reset }) => (
                         <>
@@ -255,6 +264,7 @@ const AssignmentSubmission = ({ assignment, submissions = [] }: Props) => {
                                        </p>
                                     </div>
                                     <input
+                                       ref={attachmentInputRef}
                                        id="attachment"
                                        type="file"
                                        name="attachment"
@@ -272,7 +282,14 @@ const AssignmentSubmission = ({ assignment, submissions = [] }: Props) => {
                                           type="button"
                                           variant="ghost"
                                           size="sm"
-                                          onClick={() => setSelectedFile(null)}
+                                          onClick={() => {
+                                             setSelectedFile(null);
+
+                                             if (attachmentInputRef.current) {
+                                                attachmentInputRef.current.value =
+                                                   '';
+                                             }
+                                          }}
                                        >
                                           <XCircle className="h-4 w-4" />
                                        </Button>
@@ -351,7 +368,7 @@ const AssignmentSubmission = ({ assignment, submissions = [] }: Props) => {
                                  </div>
                                  {getStatusBadge(submission.status)}
                               </div>
-                              {submission.attachment_type && (
+                              {submission.attachment_path && (
                                  <div className="flex items-center gap-2 text-sm">
                                     <FileText className="h-4 w-4" />
                                     <span>{submission.attachment_type}</span>

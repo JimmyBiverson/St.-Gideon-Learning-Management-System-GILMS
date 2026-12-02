@@ -21,12 +21,23 @@ interface ReportPageProps extends SharedData {
          grade: string | null;
          comment: string | null;
       }> | null;
+      online_results: Array<{
+         exam: string;
+         score: number;
+         total_marks: number;
+         percentage: number;
+         attempted_at: string | null;
+      }>;
       published_at: string | null;
    };
    access: {
       balance_ugx: number;
       pending_ugx: number;
       accessible: boolean;
+      paid_percentage: number;
+      clearance_percentage: number;
+      financially_cleared: boolean;
+      physical_results_locked: boolean;
       exception_expires_at: string | null;
    };
    pendingRequest: { id: number; reason: string; requested_at: string | null } | null;
@@ -47,7 +58,7 @@ const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   All reports
                </Link>
-               {access.accessible && (
+               {(access.accessible || report.online_results.length > 0) && (
                   <div className="flex gap-2">
                      <Button type="button" variant="outline" onClick={() => window.print()}>
                         <Printer aria-hidden="true" /> Print
@@ -76,10 +87,43 @@ const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
                   </div>
                </div>
 
+               {report.online_results.length > 0 && (
+                  <section className="mt-5">
+                     <h2 className="font-semibold">Online exam results</h2>
+                     <div className="mt-3 overflow-x-auto">
+                        <table className="w-full min-w-[520px] text-sm">
+                           <thead className="border-b bg-muted/50 text-left print:bg-white print:text-black">
+                              <tr>
+                                 <th className="px-4 py-3 font-semibold">Online exam</th>
+                                 <th className="px-4 py-3 text-right font-semibold">Score</th>
+                                 <th className="px-4 py-3 text-right font-semibold">Percentage</th>
+                                 <th className="px-4 py-3 font-semibold">Completed</th>
+                              </tr>
+                           </thead>
+                           <tbody>
+                              {report.online_results.map((result, index) => (
+                                 <tr key={`${result.exam}-${index}`} className="border-b">
+                                    <td className="px-4 py-3 font-medium">{result.exam}</td>
+                                    <td className="px-4 py-3 text-right tabular-nums">
+                                       {result.score} / {result.total_marks}
+                                    </td>
+                                    <td className="px-4 py-3 text-right tabular-nums">{result.percentage}%</td>
+                                    <td className="px-4 py-3">
+                                       {result.attempted_at ? new Date(result.attempted_at).toLocaleDateString() : '—'}
+                                    </td>
+                                 </tr>
+                              ))}
+                           </tbody>
+                        </table>
+                     </div>
+                  </section>
+               )}
+
                {access.accessible && report.results ? (
                   <>
+                     <h2 className="mt-5 font-semibold">Physical exam results</h2>
                      <div className="overflow-x-auto">
-                        <table className="mt-5 w-full min-w-[520px] text-sm">
+                        <table className="mt-3 w-full min-w-[520px] text-sm">
                            <thead className="border-b bg-muted/50 text-left print:bg-white print:text-black">
                               <tr>
                                  <th className="px-4 py-3 font-semibold">Learning area</th>
@@ -119,9 +163,16 @@ const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
                         <div>
                            <h2 className="font-semibold">Published result on hold</h2>
                            <p className="mt-1 text-sm">
-                              The report is published, but viewing it requires financial clearance for this period.
-                              The statement remains unchanged if temporary access is granted.
+                              {access.physical_results_locked
+                                 ? 'Physical exam results are currently hidden by the bursar. This control is separate from your fee balance.'
+                                 : `The report is published, but viewing it requires at least ${access.clearance_percentage}% of period fees to be verified as paid.`}
                            </p>
+                           {!access.financially_cleared && (
+                              <p className="mt-3 text-sm">
+                                 Verified fees paid: {access.paid_percentage}% of the required {access.clearance_percentage}%.
+                                 The statement remains unchanged if temporary digital access is granted.
+                              </p>
+                           )}
                            <p className="mt-3 text-sm font-semibold">
                               Outstanding balance: {formatUgx(access.balance_ugx)}
                            </p>
@@ -138,35 +189,37 @@ const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
                         </div>
                      </div>
 
-                     {pendingRequest ? (
-                        <p className="mt-5 rounded-lg border border-amber-300 p-3 text-sm font-medium dark:border-amber-800 print:hidden">
-                           Temporary access request is awaiting review.
-                        </p>
-                     ) : (
-                        <form
-                           className="mt-5 space-y-3 print:hidden"
-                           onSubmit={(event) => {
-                              event.preventDefault();
-                              requestForm.post(`/student/reports/${report.period_id}/clearance-requests`, {
-                                 preserveScroll: true,
-                              });
-                           }}
-                        >
-                           <Label htmlFor="clearance-reason">Request temporary access</Label>
-                           <Input
-                              id="clearance-reason"
-                              required
-                              minLength={10}
-                              maxLength={1000}
-                              value={requestForm.data.reason}
-                              onChange={(event) => requestForm.setData('reason', event.target.value)}
-                              placeholder="Briefly explain why you need temporary access."
-                           />
-                           <InputError message={requestForm.errors.reason} />
-                           <Button type="submit" disabled={requestForm.processing}>
-                              {requestForm.processing ? 'Submitting…' : 'Send access request'}
-                           </Button>
-                        </form>
+                     {!access.physical_results_locked && !access.financially_cleared && (
+                        pendingRequest ? (
+                           <p className="mt-5 rounded-lg border border-amber-300 p-3 text-sm font-medium dark:border-amber-800 print:hidden">
+                              Temporary access request is awaiting review.
+                           </p>
+                        ) : (
+                           <form
+                              className="mt-5 space-y-3 print:hidden"
+                              onSubmit={(event) => {
+                                 event.preventDefault();
+                                 requestForm.post(`/student/reports/${report.period_id}/clearance-requests`, {
+                                    preserveScroll: true,
+                                 });
+                              }}
+                           >
+                              <Label htmlFor="clearance-reason">Request temporary access</Label>
+                              <Input
+                                 id="clearance-reason"
+                                 required
+                                 minLength={10}
+                                 maxLength={1000}
+                                 value={requestForm.data.reason}
+                                 onChange={(event) => requestForm.setData('reason', event.target.value)}
+                                 placeholder="Briefly explain why you need temporary access."
+                              />
+                              <InputError message={requestForm.errors.reason} />
+                              <Button type="submit" disabled={requestForm.processing}>
+                                 {requestForm.processing ? 'Submitting…' : 'Send access request'}
+                              </Button>
+                           </form>
+                        )
                      )}
                   </div>
                )}

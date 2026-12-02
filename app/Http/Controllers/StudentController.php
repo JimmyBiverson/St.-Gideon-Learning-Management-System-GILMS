@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateStudentProfileRequest;
+use App\Models\User;
 use App\Services\AcademicReportAccessService;
+use App\Services\OnlineExamAccessService;
 use App\Services\SchoolFeeLedgerService;
 use App\Services\StudentService;
 use Illuminate\Http\Request;
@@ -26,6 +28,7 @@ class StudentController extends Controller
         protected ExamAttemptService $examAttempt,
         protected SchoolFeeLedgerService $schoolFeeLedger,
         protected AcademicReportAccessService $academicReports,
+        protected OnlineExamAccessService $onlineExamAccess,
     ) {}
 
     /**
@@ -94,16 +97,27 @@ class StudentController extends Controller
     public function show_exam(Request $request, int $id, string $tab)
     {
         $user = Auth::user();
+        abort_unless($user instanceof User, 401);
         $exam = $this->examEnrollment->getEnrolledExam($id, $user);
-        $attempts = $this->examAttempt->getExamAttempts(['exam_id' => $id, 'user_id' => $user->id]);
-        $bestAttempt = $this->examAttempt->getBestExamAttempt($id, $user->id);
+        $canViewResults = $this->onlineExamAccess->canViewResults($user, $exam);
+        $attempts = $canViewResults
+            ? $this->examAttempt->getExamAttempts(['exam_id' => $id, 'user_id' => $user->id])
+            : collect();
+        $bestAttempt = $canViewResults
+            ? $this->examAttempt->getBestExamAttempt($id, $user->id)
+            : null;
         $props = $this->studentService->getEnrolledExamTabProps($id, $tab, $user);
+        if (! $canViewResults && $tab === 'certificate') {
+            $props['certificateTemplate'] = null;
+            $props['marksheetTemplate'] = null;
+            $props['studentMarks'] = null;
+        }
 
         if ($tab === 'resources') {
             $exam->load('resources');
         }
 
-        if ($tab === 'attempts' && $request->attempt) {
+        if ($canViewResults && $tab === 'attempts' && $request->attempt) {
             $attemptId = (int) $request->attempt;
             $props['attempt'] = $this->examAttempt->getExamAttempt($attemptId, [
                 'user_id' => $user->id,
@@ -117,6 +131,7 @@ class StudentController extends Controller
             'exam' => $exam,
             'attempts' => $attempts,
             'bestAttempt' => $bestAttempt,
+            'resultsHeld' => ! $canViewResults,
         ]);
     }
 

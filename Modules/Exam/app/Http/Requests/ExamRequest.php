@@ -78,6 +78,7 @@ class ExamRequest extends FormRequest
             // Relationships
             'instructor_id' => 'required|exists:instructors,id',
             'exam_category_id' => 'required|exists:exam_categories,id',
+            'academic_period_id' => 'nullable|integer|exists:academic_periods,id',
         ];
     }
 }

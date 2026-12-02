@@ -13,17 +13,21 @@ class CoursePlayerService
 {
     public function __construct(private LessonVideoUrlResolver $videoUrlResolver) {}
 
-    public function getWatchingLesson(string $lesson_id, string $watching_type): SectionLesson|SectionQuiz
+    public function getWatchingLesson(string $lesson_id, string $watching_type): SectionLesson|SectionQuiz|null
     {
         $user = Auth::user();
 
-        if ($watching_type !== 'lesson') {
+        if ($watching_type === 'quiz') {
             return SectionQuiz::with([
                 'quiz_questions',
                 'quiz_submissions' => function ($query) use ($user) {
                     $query->where('user_id', $user->id);
                 },
             ])->find($lesson_id);
+        }
+
+        if ($watching_type !== 'lesson') {
+            return null;
         }
 
         $lesson = SectionLesson::with([

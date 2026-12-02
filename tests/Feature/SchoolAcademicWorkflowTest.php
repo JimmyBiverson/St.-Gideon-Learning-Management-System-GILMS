@@ -5,12 +5,18 @@ use App\Models\AcademicReport;
 use App\Models\FeePaymentAllocation;
 use App\Models\Institution;
 use App\Models\InstitutionMembership;
+use App\Models\Instructor;
 use App\Models\ReportAccessRequest;
 use App\Models\StudentFeeCharge;
 use App\Models\StudentFeePayment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use Illuminate\Validation\ValidationException;
+use Modules\Exam\Models\Exam;
+use Modules\Exam\Models\ExamAttempt;
+use Modules\Exam\Models\ExamCategory;
+use Modules\Exam\Services\ExamAttemptService;
 use Tests\TestCase;
 
 uses(RefreshDatabase::class);
@@ -49,6 +55,42 @@ function issueSchoolCharge(User $student, AcademicPeriod $period, int $amount): 
         'amount_ugx' => $amount,
         'period_name_snapshot' => $period->name,
         'level_snapshot' => $period->level,
+    ]);
+}
+
+function createSchoolOnlineExam(AcademicPeriod $period, string $title): Exam
+{
+    $teacher = User::factory()->create(['role' => 'instructor']);
+    $instructor = Instructor::query()->create([
+        'user_id' => $teacher->id,
+        'skills' => [],
+        'biography' => '',
+        'resume' => '',
+        'designation' => 'Teacher',
+        'status' => 'approved',
+        'payout_methods' => [],
+    ]);
+    $category = ExamCategory::query()->create([
+        'title' => 'Institution assessments',
+        'slug' => 'institution-assessments-'.str()->uuid(),
+        'icon' => 'book-open',
+        'status' => true,
+    ]);
+
+    return Exam::query()->create([
+        'title' => $title,
+        'slug' => str()->slug($title).'-'.str()->uuid(),
+        'instructor_id' => $instructor->id,
+        'exam_category_id' => $category->id,
+        'academic_period_id' => $period->id,
+        'pricing_type' => 'free',
+        'status' => 'published',
+        'level' => 'beginner',
+        'duration_hours' => 0,
+        'duration_minutes' => 30,
+        'pass_mark' => 50,
+        'total_marks' => 100,
+        'max_attempts' => 3,
     ]);
 }
 
@@ -202,6 +244,132 @@ it('grants period-scoped temporary access with an expiry and protects direct dow
 
     $this->travel(2)->days();
     $this->get(route('student.reports.download', $report))->assertForbidden();
+});
+
+it('applies the bursar fee target and keeps physical visibility independent from digital grants', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $student = User::factory()->create(['role' => 'student', 'status' => 1, 'email_verified_at' => now()]);
+    $period = AcademicPeriod::factory()->create([
+        'fee_clearance_percentage' => 75,
+        'physical_results_locked' => false,
+    ]);
+    issueSchoolCharge($student, $period, 600000);
+    $report = makeSchoolReport($student, $period);
+    publishSchoolReport($this, $report, $admin);
+
+    $this->actingAs($admin)
+        ->post(route('school-academics.payments.store'), [
+            'student_id' => $student->id,
+            'academic_period_id' => $period->id,
+            'amount_ugx' => 300000,
+            'method' => 'bank',
+            'reference' => 'BANK-TARGET-1',
+        ])
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($student)
+        ->get(route('student.reports.show', $report))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('access.paid_percentage', 50)
+            ->where('access.clearance_percentage', 75)
+            ->where('access.financially_cleared', false)
+            ->where('access.accessible', false));
+
+    $this->actingAs($admin)
+        ->post(route('school-academics.access-grants.store'), [
+            'report_id' => $report->id,
+            'reason' => 'Approved emergency access for the scholarship application.',
+            'expires_at' => now()->addDay()->toDateTimeString(),
+        ])
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($student)
+        ->get(route('student.reports.show', $report))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('access.balance_ugx', 300000)
+            ->where('access.financially_cleared', false)
+            ->where('access.accessible', true));
+
+    $period->update(['physical_results_locked' => true]);
+    $this->get(route('student.reports.show', $report))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('access.physical_results_locked', true)
+            ->where('access.accessible', false)
+            ->where('report.results', null));
+});
+
+it('limits period-mapped online exams below the fee target and reports them separately', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $student = User::factory()->create(['role' => 'student', 'status' => 1, 'email_verified_at' => now()]);
+    $period = AcademicPeriod::factory()->create([
+        'fee_clearance_percentage' => 100,
+        'online_exam_allowance' => 1,
+    ]);
+    issueSchoolCharge($student, $period, 100000);
+    $firstExam = createSchoolOnlineExam($period, 'Mathematics Online Assessment');
+    $secondExam = createSchoolOnlineExam($period, 'Science Online Assessment');
+    $attempts = app(ExamAttemptService::class);
+
+    $firstAttempt = $attempts->startAttempt($student, $firstExam);
+    expect($firstAttempt)->toBeInstanceOf(ExamAttempt::class);
+
+    expect(fn () => $attempts->startAttempt($student, $secondExam))
+        ->toThrow(ValidationException::class);
+
+    $sameExamRetry = $attempts->startAttempt($student, $firstExam);
+    expect($sameExamRetry?->attempt_number)->toBe(2);
+
+    $firstAttempt->update([
+        'status' => 'completed',
+        'obtained_marks' => 80,
+        'end_time' => now(),
+    ]);
+
+    $onlineResults = app(App\Services\OnlineExamAccessService::class)->reportResults($student, $period->id);
+    expect($onlineResults)->toHaveCount(1)
+        ->and($onlineResults[0])->toMatchArray([
+            'exam' => 'Mathematics Online Assessment',
+            'score' => 80.0,
+            'total_marks' => 100.0,
+        ]);
+
+    $report = makeSchoolReport($student, $period);
+    $report->update([
+        'online_results' => app(App\Services\OnlineExamAccessService::class)
+            ->snapshotResults($student, $period->id),
+    ]);
+    publishSchoolReport($this, $report, $admin);
+    $sameExamRetry->update([
+        'status' => 'completed',
+        'obtained_marks' => 98,
+        'end_time' => now(),
+    ]);
+
+    $this->actingAs($student)
+        ->get(route('student.reports.show', $report))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('access.accessible', false)
+            ->where('report.results', null)
+            ->where('report.online_results.0.score', 80));
+
+    $download = $this->get(route('student.reports.download', $report))
+        ->assertDownload("academic-report-{$report->id}.csv");
+    expect($download->streamedContent())
+        ->toContain('Online exam results', 'Mathematics Online Assessment')
+        ->not->toContain('Strong progress');
+
+    app(App\Services\SchoolFeeLedgerService::class)->recordConfirmedPayment(
+        $student,
+        $period,
+        $admin,
+        100000,
+        'bank',
+        'BANK-ONLINE-CLEARANCE-1',
+    );
+
+    expect($attempts->startAttempt($student, $secondExam))->toBeInstanceOf(ExamAttempt::class);
 });
 
 it('re-holds a published report after a payment reversal', function () {

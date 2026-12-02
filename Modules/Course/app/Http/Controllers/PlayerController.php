@@ -38,64 +38,63 @@ class PlayerController extends Controller
 
     public function course_player(Request $request, string $type, WatchHistory $watch_history, string $lesson_id)
     {
-        try {
-            $user = Auth::user();
+        $user = Auth::user();
+        abort_unless($watch_history->user_id === $user->id || $user->role === 'admin', 403);
+        abort_unless(in_array($type, ['lesson', 'quiz'], true), 404);
 
-            $section_id = $watch_history->current_section_id;
-            $watching_id = $lesson_id ?? $watch_history->current_watching_id;
-            $watching_type = $type; // Use the route parameter, not old watch history
+        $course = $this->courseService->getPlayCourseById($watch_history->course_id, $user);
+        abort_if($course === null, 404);
 
-            $course = $this->courseService->getPlayCourseById($watch_history->course_id, $user);
-            $watching = $this->coursePlay->getWatchingLesson($lesson_id, $type);
-            $reviews = $this->reviewService->getReviews(array_merge($request->all(), [
-                'select' => 'id,user_id,rating,review,created_at',
-                'relations' => ['user:id,name,photo'],
-                'course_id' => $course->id,
-                'paginate' => true,
-            ]));
-            $userReview = $this->reviewService->userReview($course->id, $user->id);
-            $totalReviews = $this->reviewService->totalReviews($course->id);
-            $zoomConfig = $this->zoomLiveService->zoomConfig;
+        $watching = $this->coursePlay->getWatchingLesson($lesson_id, $type);
+        abort_if($watching === null || (int) $watching->course_id !== (int) $course->id, 404);
 
-            $section = null;
-            $totalContent = 0;
+        $section_id = $watching->course_section_id;
+        $reviews = $this->reviewService->getReviews(array_merge($request->all(), [
+            'select' => 'id,user_id,rating,review,created_at',
+            'relations' => ['user:id,name,photo'],
+            'course_id' => $course->id,
+            'paginate' => true,
+        ]));
+        $userReview = $this->reviewService->userReview($course->id, $user->id);
+        $totalReviews = $this->reviewService->totalReviews($course->id);
+        $zoomConfig = $this->zoomLiveService->zoomConfig;
 
-            /** @var CourseSection $courseSection */
-            foreach ($course->sections as $courseSection) {
-                $totalContent += count($courseSection->section_lessons) + count($courseSection->section_quizzes);
+        $section = null;
+        $totalContent = 0;
 
-                // The curriculum sidebar only needs lesson_type for its icon —
-                // never leak a video lesson's source (public URL or opaque
-                // upload reference) for lessons that aren't the one being
-                // watched right now.
-                foreach ($courseSection->section_lessons as $sectionLesson) {
-                    if ($sectionLesson->lesson_type === 'video') {
-                        $sectionLesson->setAttribute('lesson_src', null);
-                    }
-                }
+        /** @var CourseSection $courseSection */
+        foreach ($course->sections as $courseSection) {
+            $totalContent += count($courseSection->section_lessons) + count($courseSection->section_quizzes);
 
-                if ($courseSection->id == $section_id) {
-                    $section = $courseSection;
+            // The curriculum sidebar only needs lesson_type for its icon —
+            // never leak a video lesson's source (public URL or opaque
+            // upload reference) for lessons that aren't the one being
+            // watched right now.
+            foreach ($courseSection->section_lessons as $sectionLesson) {
+                if ($sectionLesson->lesson_type === 'video') {
+                    $sectionLesson->setAttribute('lesson_src', null);
                 }
             }
 
-            $watchHistory = $this->coursePlay->watchHistory($course, $watching_id, $watching_type, $user->id);
-
-            return Inertia::render('Course/course-player/index', [
-                'type' => $type,
-                'course' => $course,
-                'section' => $section,
-                'reviews' => $reviews,
-                'watching' => $watching,
-                'totalContent' => $totalContent,
-                'watchHistory' => $watchHistory,
-                'userReview' => $userReview,
-                'totalReviews' => $totalReviews,
-                'zoomConfig' => $zoomConfig,
-            ]);
-        } catch (\Throwable $th) {
-            return redirect()->route('category.courses', ['category' => 'all'])->with('error', $th->getMessage());
+            if ($courseSection->id == $section_id) {
+                $section = $courseSection;
+            }
         }
+
+        $watchHistory = $this->coursePlay->watchHistory($course, $lesson_id, $type, $user->id);
+
+        return Inertia::render('Course/course-player/index', [
+            'type' => $type,
+            'course' => $course,
+            'section' => $section,
+            'reviews' => $reviews,
+            'watching' => $watching,
+            'totalContent' => $totalContent,
+            'watchHistory' => $watchHistory,
+            'userReview' => $userReview,
+            'totalReviews' => $totalReviews,
+            'zoomConfig' => $zoomConfig,
+        ]);
     }
 
     public function finish_course(WatchHistory $watch_history)

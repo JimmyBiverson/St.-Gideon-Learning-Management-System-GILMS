@@ -13,7 +13,7 @@ import ExamResources from '../tabs-content/exam-resources';
 import ExamResult from '../tabs-content/exam-result';
 
 const Exam = (props: StudentExamProps) => {
-   const { tab, exam, attempt, attempts, bestAttempt } = props;
+   const { tab, exam, attempt, attempts, bestAttempt, resultsHeld } = props;
 
    const tabs = [
       // {
@@ -97,6 +97,15 @@ const Exam = (props: StudentExamProps) => {
                <Separator className="mt-[1px]" />
 
                <TabsContent value={tab} className="m-0 p-5">
+                  {resultsHeld && tab === 'attempts' && (
+                     <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+                        Online-exam results for this period are limited by the institution’s fee-clearance policy and exam allowance.
+                        <Link href="/student/fees" className="ml-1 font-semibold underline underline-offset-4">
+                           Review your fee statement
+                        </Link>
+                        .
+                     </div>
+                  )}
                   {renderContent()}
                </TabsContent>
             </Tabs>

@@ -7,6 +7,7 @@ use App\Models\InstitutionMembership;
 use App\Models\ReportAccessRequest;
 use App\Services\AcademicReportAccessService;
 use App\Services\InstitutionRoleAccess;
+use App\Services\OnlineExamAccessService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,6 +20,7 @@ class StudentAcademicReportController extends Controller
         AcademicReport $report,
         AcademicReportAccessService $reports,
         InstitutionRoleAccess $access,
+        OnlineExamAccessService $onlineExamAccess,
     ): Response {
         abort_unless(
             $report->student_id === $request->user()->id
@@ -28,6 +30,11 @@ class StudentAcademicReportController extends Controller
         );
 
         $access = $reports->accessDecision($request->user(), $report->academic_period_id);
+        $onlineResults = $onlineExamAccess->reportResults(
+            $request->user(),
+            $report->academic_period_id,
+            $report->online_results ?? [],
+        );
         $pendingRequest = ReportAccessRequest::query()
             ->where('student_id', $request->user()->id)
             ->where('academic_period_id', $report->academic_period_id)
@@ -43,6 +50,7 @@ class StudentAcademicReportController extends Controller
                 'level' => $report->level_snapshot,
                 'summary' => $access['accessible'] ? $report->summary : null,
                 'results' => $access['accessible'] ? $report->results : null,
+                'online_results' => $onlineResults,
                 'published_at' => $report->published_at?->toIso8601String(),
             ],
             'access' => $access,
@@ -59,6 +67,7 @@ class StudentAcademicReportController extends Controller
         AcademicReport $report,
         AcademicReportAccessService $reports,
         InstitutionRoleAccess $access,
+        OnlineExamAccessService $onlineExamAccess,
     ) {
         abort_unless(
             $report->student_id === $request->user()->id
@@ -66,13 +75,15 @@ class StudentAcademicReportController extends Controller
                 && $report->institution_id === $this->institutionId($request, $access),
             404,
         );
-        abort_unless(
-            $reports->accessDecision($request->user(), $report->academic_period_id)['accessible'],
-            403,
-            'This published report is held until the outstanding balance is cleared or temporary access is granted.',
+        $accessDecision = $reports->accessDecision($request->user(), $report->academic_period_id);
+        $onlineResults = $onlineExamAccess->reportResults(
+            $request->user(),
+            $report->academic_period_id,
+            $report->online_results ?? [],
         );
+        abort_unless($accessDecision['accessible'] || $onlineResults !== [], 403);
 
-        return response()->streamDownload(function () use ($request, $report): void {
+        return response()->streamDownload(function () use ($request, $report, $accessDecision, $onlineResults): void {
             $stream = fopen('php://output', 'w');
             if ($stream === false) {
                 throw new \RuntimeException('Unable to create the academic report download.');
@@ -83,18 +94,37 @@ class StudentAcademicReportController extends Controller
             fputcsv($stream, ['Academic period', $report->period_name_snapshot], ',', '"', '\\');
             fputcsv($stream, ['Institution level', $report->level_snapshot], ',', '"', '\\');
             fputcsv($stream, [], ',', '"', '\\');
-            fputcsv($stream, ['Learning area', 'Score', 'Grade', 'Comment'], ',', '"', '\\');
+            if ($accessDecision['accessible']) {
+                fputcsv($stream, ['Physical exam results'], ',', '"', '\\');
+                fputcsv($stream, ['Learning area', 'Score', 'Grade', 'Comment'], ',', '"', '\\');
 
-            foreach ($report->results as $result) {
-                fputcsv($stream, [
-                    $result['item'] ?? '',
-                    $result['score'] ?? '',
-                    $result['grade'] ?? '',
-                    $result['comment'] ?? '',
-                ], ',', '"', '\\');
+                foreach ($report->results as $result) {
+                    fputcsv($stream, [
+                        $result['item'] ?? '',
+                        $result['score'] ?? '',
+                        $result['grade'] ?? '',
+                        $result['comment'] ?? '',
+                    ], ',', '"', '\\');
+                }
             }
 
-            if ($report->summary) {
+            if ($onlineResults !== []) {
+                fputcsv($stream, [], ',', '"', '\\');
+                fputcsv($stream, ['Online exam results'], ',', '"', '\\');
+                fputcsv($stream, ['Exam', 'Score', 'Total marks', 'Percentage', 'Attempted at'], ',', '"', '\\');
+
+                foreach ($onlineResults as $result) {
+                    fputcsv($stream, [
+                        $result['exam'],
+                        $result['score'],
+                        $result['total_marks'],
+                        $result['percentage'],
+                        $result['attempted_at'],
+                    ], ',', '"', '\\');
+                }
+            }
+
+            if ($accessDecision['accessible'] && $report->summary) {
                 fputcsv($stream, [], ',', '"', '\\');
                 fputcsv($stream, ['Report comment', $report->summary], ',', '"', '\\');
             }

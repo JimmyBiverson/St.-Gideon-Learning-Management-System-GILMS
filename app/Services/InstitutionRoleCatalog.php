@@ -30,6 +30,7 @@ class InstitutionRoleCatalog
             'finance.payments.record' => ['name' => 'Record payments', 'category' => 'Finance'],
             'finance.payments.verify' => ['name' => 'Verify payments', 'category' => 'Finance'],
             'finance.payments.reverse' => ['name' => 'Reverse payments', 'category' => 'Finance'],
+            'finance.access-policy.manage' => ['name' => 'Manage result access policy', 'category' => 'Finance'],
             'finance.reports.view' => ['name' => 'View finance reports', 'category' => 'Finance'],
             'reports.view' => ['name' => 'View academic reports', 'category' => 'Reports'],
             'reports.submit' => ['name' => 'Submit academic results', 'category' => 'Reports'],
@@ -87,6 +88,8 @@ class InstitutionRoleCatalog
             'finance.payments.record',
             'finance.payments.verify',
             'finance.payments.reverse',
+            'finance.access-policy.manage',
+            'reports.access.override',
             'finance.reports.view',
         ];
 

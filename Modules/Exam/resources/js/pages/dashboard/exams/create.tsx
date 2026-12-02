@@ -32,11 +32,12 @@ import { useMemo } from 'react';
 interface Props extends SharedData {
    categories: ExamCategory[];
    instructors: Instructor[];
+   periods: Array<{ id: number; name: string; level: string }>;
 }
 
 const CreateExam = (props: Props) => {
    const { user } = useAuth();
-   const { categories, instructors, system, translate } = props;
+   const { categories, instructors, periods, system, translate } = props;
    const { input } = translate;
 
    const { data, setData } = useForm({
@@ -45,6 +46,7 @@ const CreateExam = (props: Props) => {
       discount: false as boolean,
       expiry_type: 'lifetime',
       expiry_duration: '',
+      academic_period_id: '',
       instructor_id:
          user.role === 'admin' && system.sub_type === 'collaborative'
             ? ''
@@ -199,6 +201,28 @@ const CreateExam = (props: Props) => {
                               <InputError message={errors.level} />
                            </div>
                         </div>
+
+                        {periods.length > 0 && (
+                           <div className="space-y-2">
+                              <Label htmlFor="academic-period-id">School academic period (optional)</Label>
+                              <select
+                                 id="academic-period-id"
+                                 className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                                 value={data.academic_period_id}
+                                 onChange={(event) => setData('academic_period_id', event.target.value)}
+                              >
+                                 <option value="">Ordinary LMS exam — no school period</option>
+                                 {periods.map((period) => (
+                                    <option key={period.id} value={period.id}>
+                                       {period.name} · {period.level}
+                                    </option>
+                                 ))}
+                              </select>
+                              <p className="text-xs text-muted-foreground">
+                                 Map institutional exams to a period to apply its fee-clearance and online-exam allowance rules.
+                              </p>
+                           </div>
+                        )}
 
                         <div className="grid gap-6 md:grid-cols-3">
                            <div>

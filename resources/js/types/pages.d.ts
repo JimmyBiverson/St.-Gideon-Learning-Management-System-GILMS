@@ -132,6 +132,7 @@ interface StudentExamProps extends SharedData {
    attempt: ExamAttempt;
    attempts: ExamAttempt[];
    bestAttempt: ExamAttempt | null;
+   resultsHeld?: boolean;
 }
 
 // pages/settings/pages

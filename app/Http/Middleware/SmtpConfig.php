@@ -18,20 +18,21 @@ class SmtpConfig
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $smtp = $this->settingsService->getSetting(['type' => 'smtp'])['fields'];
+        $smtpSetting = $this->settingsService->getSetting(['type' => 'smtp']);
+        $smtp = $smtpSetting?->fields ?? [];
 
         // SMTP configuration
         config([
-            'mail.default' => $smtp['mail_mailer'],
-            'mail.mailers.smtp.host' => $smtp['mail_host'],
-            'mail.mailers.smtp.port' => intval($smtp['mail_port']),
-            'mail.mailers.smtp.encryption' => $smtp['mail_encryption'],
-            'mail.mailers.smtp.username' => $smtp['mail_username'],
-            'mail.mailers.smtp.password' => $smtp['mail_password'],
+            'mail.default' => $smtp['mail_mailer'] ?? config('mail.default'),
+            'mail.mailers.smtp.host' => $smtp['mail_host'] ?? config('mail.mailers.smtp.host'),
+            'mail.mailers.smtp.port' => intval($smtp['mail_port'] ?? config('mail.mailers.smtp.port')),
+            'mail.mailers.smtp.encryption' => $smtp['mail_encryption'] ?? config('mail.mailers.smtp.encryption'),
+            'mail.mailers.smtp.username' => $smtp['mail_username'] ?? config('mail.mailers.smtp.username'),
+            'mail.mailers.smtp.password' => $smtp['mail_password'] ?? config('mail.mailers.smtp.password'),
             'mail.mailers.smtp.timeout' => null,
             // 'mail.mailers.smtp.local_domain' => $_SERVER['SERVER_NAME'],
-            'mail.from.name' => $smtp['mail_from_name'],
-            'mail.from.address' => $smtp['mail_from_address'],
+            'mail.from.name' => $smtp['mail_from_name'] ?? config('mail.from.name'),
+            'mail.from.address' => $smtp['mail_from_address'] ?? config('mail.from.address'),
         ]);
 
         // Check SMTP configuration from config

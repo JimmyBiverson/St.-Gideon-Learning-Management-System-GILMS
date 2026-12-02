@@ -20,6 +20,7 @@ class AssignmentSubmission extends BaseModel
     protected $fillable = [
         'attachment_type',
         'attachment_path',
+        'attachment_name',
         'comment',
         'submitted_at',
         'marks_obtained',

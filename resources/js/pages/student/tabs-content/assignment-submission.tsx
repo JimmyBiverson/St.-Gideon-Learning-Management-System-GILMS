@@ -15,10 +15,8 @@ const AssignmentSubmission = ({ assignment, setDialogOpen }: Props) => {
    const latestSubmission = hasSubmission ? assignment.submissions[0] : null;
    const isGraded = latestSubmission?.status === 'graded';
    const attachmentPath = latestSubmission?.attachment_path;
-   const attachmentUrl = attachmentPath
-      ? /^https?:\/\//i.test(attachmentPath)
-         ? attachmentPath
-         : `/storage/${attachmentPath.replace(/^\/?storage\/?/, '')}`
+   const attachmentUrl = latestSubmission
+      ? `/assignment/submission/${latestSubmission.id}/download`
       : null;
 
    return (
@@ -132,7 +130,7 @@ const AssignmentSubmission = ({ assignment, setDialogOpen }: Props) => {
                         </p>
                         {latestSubmission.attachment_type === 'url' ? (
                            <a
-                              href={latestSubmission.attachment_path}
+                              href={attachmentPath}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-primary hover:underline"
@@ -147,8 +145,7 @@ const AssignmentSubmission = ({ assignment, setDialogOpen }: Props) => {
                               asChild
                            >
                               <a
-                                 href={attachmentUrl ?? undefined}
-                                 download
+                              href={attachmentUrl ?? undefined}
                               >
                                  <Download className="h-4 w-4" />
                                  Download File

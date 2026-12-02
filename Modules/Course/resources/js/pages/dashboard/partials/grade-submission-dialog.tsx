@@ -153,7 +153,7 @@ const GradeSubmissionDialog = ({ submission }: Props) => {
                            </p>
                            {submission.attachment_type === 'url' ? (
                               <a
-                                 href={submission.attachment_path}
+                                 href={submission.attachment_path ?? undefined}
                                  target="_blank"
                                  rel="noopener noreferrer"
                                  className="flex items-center gap-2 text-primary hover:underline"
@@ -168,7 +168,9 @@ const GradeSubmissionDialog = ({ submission }: Props) => {
                                  className="gap-2"
                                  asChild
                               >
-                                 <a href={submission.attachment_path} download>
+                                 <a
+                                    href={`/assignment/submission/${submission.id}/download`}
+                                 >
                                     <Download className="h-4 w-4" />
                                     Download Submission File
                                  </a>

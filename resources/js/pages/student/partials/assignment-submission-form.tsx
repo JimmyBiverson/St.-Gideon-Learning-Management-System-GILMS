@@ -26,6 +26,7 @@ const AssignmentSubmissionForm = ({ assignment, setDialogOpen }: Props) => {
    const [isSubmit, setIsSubmit] = useState(false);
    const [attachmentType, setAttachmentType] = useState<'url' | 'file'>('url');
    const [uploadedFilePath, setUploadedFilePath] = useState('');
+   const [uploadError, setUploadError] = useState<string>();
 
    const submitRef = useRef<(() => void) | null>(null);
 
@@ -112,19 +113,36 @@ const AssignmentSubmissionForm = ({ assignment, setDialogOpen }: Props) => {
                            filetype={'document'}
                            delayUpload={true}
                            onFileUploaded={(fileData) => {
+                              const fileUrl = fileData.file_url;
+
+                              if (!fileUrl) {
+                                 setUploadError(
+                                    'The uploaded file could not be attached. Please try uploading it again.',
+                                 );
+                                 setIsSubmit(false);
+
+                                 return;
+                              }
+
                               flushSync(() => {
-                                 setUploadedFilePath(fileData.file_url);
+                                 setUploadedFilePath(fileUrl);
                               });
+                              setUploadError(undefined);
                               submitRef.current?.();
                            }}
                            onError={() => {
                               setIsSubmit(false);
+                              setUploadError(
+                                 'The file could not be uploaded. Please try again.',
+                              );
                            }}
                            onCancelUpload={() => {
                               setIsSubmit(false);
                            }}
                         />
-                        <InputError message={errors.attachment_path} />
+                        <InputError
+                           message={errors.attachment_path || uploadError}
+                        />
                         <p className="mt-1 text-xs text-muted-foreground">
                            Formats: PDF, DOC, DOCX, TXT, JPEG, PNG, GIF, WEBP,
                            ZIP (Max: 20MB)

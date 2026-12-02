@@ -6,7 +6,13 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 use Modules\Course\Models\AssignmentSubmission;
+use Modules\Course\Models\CourseEnrollment;
 use Modules\Course\Models\CourseAssignment;
 
 class AssignmentSubmissionService extends CourseSectionService
@@ -43,32 +49,93 @@ class AssignmentSubmissionService extends CourseSectionService
     {
         $user = Auth::user();
         $assignment = CourseAssignment::findOrFail($data['course_assignment_id']);
+        $course = $assignment->course;
+        $isCourseInstructor = $user->role === 'instructor'
+            && (int) $user->instructor_id === (int) $course->instructor_id;
+        $isEnrolledStudent = $user->role === 'student'
+            && CourseEnrollment::query()
+                ->where('user_id', $user->id)
+                ->where('course_id', $course->id)
+                ->active()
+                ->exists();
 
-        // Check if submission is late
-        $isLate = false;
-        if ($assignment->deadline && Carbon::now()->isAfter($assignment->deadline)) {
-            $isLate = true;
+        abort_unless($user->role === 'admin' || $isCourseInstructor || $isEnrolledStudent, 403);
+
+        $attachment = $data['attachment'] ?? null;
+        $attachmentPath = $data['attachment_path'] ?? '';
+        $attachmentName = null;
+        $attachmentType = $data['attachment_type'] ?? 'url';
+
+        if ($attachment instanceof UploadedFile) {
+            $attachmentPath = $attachment->store('assignment-submissions', 'local');
+            $attachmentName = $attachment->getClientOriginalName();
+            $attachmentType = 'file';
+
+            if ($attachmentPath === false) {
+                throw new \RuntimeException('The assignment file could not be stored.');
+            }
         }
+        unset($data['attachment']);
 
-        // Check attempt number for this user
-        $attemptNumber = AssignmentSubmission::ofAssignment($assignment->id)
-            ->byStudent($user->id)
-            ->max('attempt_number') ?? 0;
-        $attemptNumber++;
+        try {
+            return DB::transaction(function () use ($assignment, $user, $data, $attachmentType, $attachmentPath, $attachmentName): AssignmentSubmission {
+                $lockedAssignment = CourseAssignment::query()
+                    ->lockForUpdate()
+                    ->findOrFail($assignment->id);
+                $now = Carbon::now();
+                $isLate = $lockedAssignment->deadline && $now->isAfter($lockedAssignment->deadline);
 
-        return AssignmentSubmission::create([
-            ...$data,
-            'user_id' => $user->id,
-            'is_late' => $isLate,
-            'submitted_at' => Carbon::now(),
-            'attempt_number' => $attemptNumber,
-        ]);
+                if ($isLate && (! $lockedAssignment->late_submission
+                    || ($lockedAssignment->late_deadline && $now->isAfter($lockedAssignment->late_deadline)))) {
+                    throw ValidationException::withMessages([
+                        'course_assignment_id' => 'The submission deadline has passed.',
+                    ]);
+                }
+
+                $submissions = AssignmentSubmission::ofAssignment($lockedAssignment->id)
+                    ->byStudent($user->id)
+                    ->lockForUpdate();
+                $attemptsUsed = (clone $submissions)->count();
+
+                if ($attemptsUsed >= $lockedAssignment->retake) {
+                    throw ValidationException::withMessages([
+                        'course_assignment_id' => 'You have used all available attempts for this assignment.',
+                    ]);
+                }
+
+                $attemptNumber = ((clone $submissions)->max('attempt_number') ?? 0) + 1;
+
+                return AssignmentSubmission::create([
+                    ...$data,
+                    'attachment_type' => $attachmentType,
+                    'attachment_path' => $attachmentPath,
+                    'attachment_name' => $attachmentName,
+                    'user_id' => $user->id,
+                    'is_late' => $isLate,
+                    'submitted_at' => $now,
+                    'attempt_number' => $attemptNumber,
+                ]);
+            });
+        } catch (Throwable $exception) {
+            if ($attachment instanceof UploadedFile && $attachmentPath !== '') {
+                Storage::disk('local')->delete($attachmentPath);
+            }
+
+            throw $exception;
+        }
     }
 
     public function gradeSubmission(array $data, string $id): bool
     {
         $user = Auth::user();
-        $submission = AssignmentSubmission::findOrFail($id);
+        $submission = AssignmentSubmission::with('assignment.course')->findOrFail($id);
+        $course = $submission->assignment->course;
+
+        abort_unless(
+            $user->role === 'admin'
+            || ($user->role === 'instructor' && (int) $user->instructor_id === (int) $course->instructor_id),
+            403,
+        );
 
         return $submission->update([...$data, 'grader_id' => $user->id]);
     }

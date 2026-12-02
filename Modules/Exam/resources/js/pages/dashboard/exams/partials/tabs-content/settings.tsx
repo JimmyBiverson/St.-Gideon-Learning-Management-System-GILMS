@@ -8,7 +8,7 @@ import { Form, usePage } from '@inertiajs/react';
 
 const ExamSettings = () => {
    const { props } = usePage<ExamUpdateProps>();
-   const { tab, exam } = props;
+   const { tab, exam, periods } = props;
 
    return (
       <Card className="container p-4 sm:p-6">
@@ -29,6 +29,27 @@ const ExamSettings = () => {
             {({ errors, processing }) => (
                <>
                   <div className="grid gap-6 md:grid-cols-2">
+                     <div className="space-y-2 md:col-span-2">
+                        <Label htmlFor="academic-period-id">School academic period (optional)</Label>
+                        <select
+                           id="academic-period-id"
+                           name="academic_period_id"
+                           defaultValue={exam.academic_period_id?.toString() ?? ''}
+                           className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                        >
+                           <option value="">Ordinary LMS exam — no school period</option>
+                           {periods.map((period) => (
+                              <option key={period.id} value={period.id}>
+                                 {period.name} · {period.level}
+                              </option>
+                           ))}
+                        </select>
+                        <InputError message={errors.academic_period_id} />
+                        <p className="text-xs text-muted-foreground">
+                           Period mapping applies that institution’s fee-clearance and online-exam allowance rules.
+                        </p>
+                     </div>
+
                      <div>
                         <Label>Duration (Hours) *</Label>
                         <Input
