@@ -7,6 +7,7 @@ use App\Models\AcademicReport;
 use App\Models\Institution;
 use App\Models\ReportAccessRequest;
 use App\Models\User;
+use App\Notifications\SchoolPortalUpdate;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -60,10 +61,13 @@ class AcademicReportAccessService
 
     public function publish(int $reportId, User $actor): AcademicReport
     {
-        return $this->transition($reportId, $actor, 'approved', 'published', [
+        $report = $this->transition($reportId, $actor, 'approved', 'published', [
             'published_by' => $actor->id,
             'published_at' => now(),
         ]);
+        $report->student->notify(new SchoolPortalUpdate('reports'));
+
+        return $report;
     }
 
     /** @return Collection<int, AcademicReport> */

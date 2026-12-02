@@ -1,3 +1,4 @@
+import { uploadedResourceUrl } from '@/lib/uploaded-resource-url';
 import ActionsDropdown from '@/components/actions-dropdown';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -43,7 +44,7 @@ const Resources = () => {
                         <div className="w-full px-1">
                            <a
                               target="_blank"
-                              href={resource.resource}
+                              href={resource.type === 'link' ? resource.resource : uploadedResourceUrl(resource.resource)}
                               className="cursor-pointer text-sm hover:underline"
                            >
                               {resource.title.slice(0, 50) +
@@ -80,7 +81,7 @@ const Resources = () => {
                                     variant="ghost"
                                     className="h-8 w-full justify-start has-[svg]:!px-2"
                                  >
-                                    <a target="_blank" href={resource.resource}>
+                                    <a target="_blank" href={resource.type === 'link' ? resource.resource : uploadedResourceUrl(resource.resource)}>
                                        {resource.type === 'link' ? (
                                           <>
                                              <Eye size={15} />

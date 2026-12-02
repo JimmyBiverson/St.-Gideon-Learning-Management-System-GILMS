@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import DocumentViewer from './document-viewer';
 import EmbedViewer from './embed-viewer';
 import LessonControl from './lesson-control';
-import { lessonMediaUrl } from './lesson-media-url';
+import { uploadedResourceUrl } from '@/lib/uploaded-resource-url';
 
 interface LessonViewerProps {
    lesson: SectionLesson;
@@ -196,7 +196,7 @@ const LessonViewer = ({ lesson }: LessonViewerProps) => {
             )}
 
          {lesson.lesson_type === 'document' && (
-            <DocumentViewer src={lessonMediaUrl(lesson.lesson_src)} />
+            <DocumentViewer src={uploadedResourceUrl(lesson.lesson_src)} />
          )}
 
          {lesson.lesson_type === 'embed' && (
@@ -216,7 +216,7 @@ const LessonViewer = ({ lesson }: LessonViewerProps) => {
             <div className="flex h-full w-full items-center justify-center overflow-y-auto">
                <img
                   className="h-full max-h-[calc(100vh-60px)] min-h-[80vh]"
-                  src={lessonMediaUrl(lesson.lesson_src)}
+                  src={uploadedResourceUrl(lesson.lesson_src)}
                />
             </div>
          )}

@@ -9,8 +9,13 @@ use App\Models\ReportAccessRequest;
 use App\Models\StudentFeeCharge;
 use App\Models\StudentFeePayment;
 use App\Models\User;
+use App\Notifications\SchoolPortalUpdate;
+use App\Services\SchoolFeeLedgerService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 uses(RefreshDatabase::class);
@@ -53,6 +58,7 @@ function issueSchoolCharge(User $student, AcademicPeriod $period, int $amount): 
 }
 
 it('holds a published report while fees remain and releases it after verified payments', function () {
+    Notification::fake();
     $admin = User::factory()->create(['role' => 'admin']);
     $student = User::factory()->create(['role' => 'student', 'status' => 1, 'email_verified_at' => now()]);
     $period = AcademicPeriod::factory()->create();
@@ -86,7 +92,7 @@ it('holds a published report while fees remain and releases it after verified pa
 
     $pendingPayment = StudentFeePayment::query()->where('reference', 'MOMO-UG-001')->firstOrFail();
     expect($pendingPayment->status)->toBe('pending');
-    $statement = app(App\Services\SchoolFeeLedgerService::class)->statement($student, $period->id);
+    $statement = app(SchoolFeeLedgerService::class)->statement($student, $period->id);
     expect($statement['student_name'])->toBe($student->name)
         ->and($statement['totals'])
         ->toMatchArray(['paid_ugx' => 0, 'balance_ugx' => 600000, 'pending_ugx' => 250000]);
@@ -103,6 +109,8 @@ it('holds a published report while fees remain and releases it after verified pa
         ->assertSessionHasNoErrors();
     $this->post(route('school-academics.payments.confirm', $pendingPayment))
         ->assertSessionHasNoErrors();
+
+    expect(Notification::sent($student, SchoolPortalUpdate::class)->pluck('tab')->all())->toBe(['reports', 'fees']);
 
     expect(FeePaymentAllocation::query()
         ->where('student_fee_payment_id', $pendingPayment->id)
@@ -231,7 +239,7 @@ it('re-holds a published report after a payment reversal', function () {
     ])->assertSessionHasNoErrors();
 
     expect($payment->fresh()->status)->toBe('reversed')
-        ->and(app(App\Services\SchoolFeeLedgerService::class)->statement($student, $period->id)['totals']['balance_ugx'])->toBe(600000);
+        ->and(app(SchoolFeeLedgerService::class)->statement($student, $period->id)['totals']['balance_ugx'])->toBe(600000);
 
     $this->actingAs($student)
         ->get(route('student.reports.show', $report))
@@ -291,9 +299,9 @@ it('isolates finance periods and reports between institutions', function () {
         'reference' => 'OTHER-INSTITUTION-PENDING',
     ]);
 
-    expect(fn () => app(App\Services\SchoolFeeLedgerService::class)
+    expect(fn () => app(SchoolFeeLedgerService::class)
         ->statement($student, $otherPeriod->id))
-        ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        ->toThrow(HttpException::class);
 
     $this->actingAs($student)
         ->get(route('student.reports.show', $otherReport))
@@ -317,5 +325,5 @@ it('isolates finance periods and reports between institutions', function () {
         'institution_id' => $localPeriod->institution_id,
         'student_fee_payment_id' => $localPayment->id,
         'student_fee_charge_id' => $otherCharge->id,
-    ]))->toThrow(\Illuminate\Database\QueryException::class);
+    ]))->toThrow(QueryException::class);
 });

@@ -8,7 +8,7 @@ use App\Models\Institution;
 use App\Models\StudentFeeCharge;
 use App\Models\StudentFeePayment;
 use App\Models\User;
-use App\Services\InstitutionRoleAccess;
+use App\Notifications\SchoolPortalUpdate;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -377,6 +377,8 @@ class SchoolFeeLedgerService
                 'payment' => 'The payment could not be fully allocated to the outstanding charges.',
             ]);
         }
+
+        $payment->student->notify(new SchoolPortalUpdate('fees'));
 
         return $payment->refresh();
     }
