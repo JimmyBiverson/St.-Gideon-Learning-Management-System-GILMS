@@ -1,3 +1,4 @@
+import SchoolHero, { schoolPhoto } from './school-hero';
 import LandingLayout from '@/layouts/landing';
 import { resolveMediaUrl } from '@/lib/media-url';
 import { index as login } from '@/routes/login';
@@ -28,6 +29,11 @@ const Index = (props: FrontendPageProps) => {
    };
    const pageData = page?.content ? JSON.parse(page.content) : null;
 
+   const root = pageData?.[0];
+   const firstSection = root?.content?.[0];
+   const legacyHero = Array.isArray(firstSection?.content) &&
+      JSON.stringify(firstSection.content).includes('St. Gideon hero-image.png');
+   const academicContent = legacyHero ? { ...root, content: root.content.slice(1) } : root;
    // Background HTML capture — portal runs in a hidden off-screen container.
    // Does NOT affect what is visible or what SSR renders.
    const { portal } = useGeneratePageHtml(pageData?.[0] ?? null);
@@ -76,10 +82,17 @@ const Index = (props: FrontendPageProps) => {
 
                {/* Rendered directly — SSR writes full HTML to page source,
                    client hydrates and makes everything interactive. */}
-               <PageRenderer pageData={pageData[0]} />
+               {page.type === 'home' && !pageProps.customize ? (
+                  <>
+                     <SchoolHero title={page.title || siteName} description={legacyHero ? firstSection.content[0]?.content?.[0]?.content?.find((item: { type: string; content?: { innerText?: string } }) => item.type === 'paragraph' && (item.content?.innerText?.length ?? 0) > 80)?.content?.innerText ?? pageDescription : pageDescription} image={ogImage} signedIn={Boolean(auth?.user)} />
+                     <div id="school-academics">
+                        <PageRenderer pageData={academicContent} />
+                     </div>
+                  </>
+               ) : <PageRenderer pageData={pageData[0]} />}
                {!auth.user && (
                   <section
-                     aria-labelledby="student-portal-heading"
+                     data-school-footer-cta aria-labelledby="student-portal-heading"
                      className="border-y border-border bg-muted/40 px-5 py-10 sm:px-8 sm:py-16"
                   >
                      <div
@@ -111,7 +124,7 @@ const Index = (props: FrontendPageProps) => {
                         {ogImage && (
                            <div className="relative min-h-56 overflow-hidden bg-muted md:min-h-80">
                               <img
-                                 src={resolveMediaUrl(ogImage)}
+                                 src={schoolPhoto(resolveMediaUrl(ogImage))}
                                  alt=""
                                  aria-hidden="true"
                                  loading="lazy"

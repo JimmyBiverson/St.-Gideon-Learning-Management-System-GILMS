@@ -9,8 +9,10 @@ const AppLogo = ({
    className?: string;
 }) => {
    const { system } = usePage<SharedData>().props;
-   const logoDark = system?.fields?.logo_dark || '';
-   const logoLight = system?.fields?.logo_light || '';
+   const localLogo = (value?: string) =>
+      value?.replace(/^https?:\/\/(?:www\.)?gilms\.ac\.ug(?=\/storage\/)/i, '') ?? '';
+   const logoDark = localLogo(system?.fields?.logo_dark);
+   const logoLight = localLogo(system?.fields?.logo_light);
    const siteName = system?.fields?.name;
 
    if (theme && theme === 'dark') {

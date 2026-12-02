@@ -26,36 +26,11 @@ const AuthLayout = ({
          <MetaPixel />
          <GoogleAnalytics />
 
-         <div className="mx-auto flex min-h-svh max-w-[1480px]">
-            {/* Middle: Headline + Subtitle */}
-            <div className="hidden flex-1 flex-col items-center justify-center space-y-10 border-r border-border p-10 md:flex md:max-w-xl">
-               <div className="space-y-3">
-                  {headline && (
-                     <h2 className="text-3xl leading-tight font-bold tracking-tight text-foreground">
-                        {headline}
-                     </h2>
-                  )}
-                  {subtitle && (
-                     <p className="text-base leading-relaxed text-muted-foreground">
-                        {subtitle}
-                     </p>
-                  )}
-               </div>
-
-               {/* Illustration */}
-               <div className="flex items-center justify-center">
-                  <img
-                     src={
-                        props.system.fields?.auth_banner ??
-                        '/assets/auth/lms-illustration.png'
-                     }
-                     alt="LMS Learning"
-                     className="mx-auto w-full max-w-[460px]"
-                     draggable={false}
-                  />
-               </div>
-            </div>
-
+         <div className="school-auth mx-auto flex min-h-svh">
+            <aside className="school-auth-image">
+               <img src="/assets/images/st-gideon-campus.jpg" alt="" decoding="async" />
+               <div><p>{props.system?.fields?.name}</p><h2>{headline || title}</h2>{subtitle && <span>{subtitle}</span>}</div>
+            </aside>
             {/* ── Right panel (always visible) ─────────────────────────── */}
             <div className="flex flex-1 flex-col items-center justify-center bg-background px-6 py-10 md:px-10">
                {/* Mobile-only logo */}

@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
 @import 'tw-animate-css';
+@import 'lenis/dist/lenis.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -8,7 +9,7 @@
 @custom-variant dark (&:is(.dark *));
 
 html.public-frontend-scroll {
-   scroll-behavior: smooth;
+   scroll-behavior: auto;
    scroll-padding-top: 5rem;
 }
 
@@ -443,4 +444,72 @@ input.rte-input.\!mt-2.\!border.\!border-border {
 button.rte-button.rte-button--primary.\!mt-3.\!w-full.cursor-pointer {
    width: 100% !important;
    margin-top: 12px !important;
+}
+
+.school-scene, .school-auth {
+   --school-paper: #f7f3e9;
+   --school-ink: #102641;
+   --school-green: #075b40;
+   color: var(--school-ink);
+   background: var(--school-paper);
+}
+.dark :is(.school-scene,.school-auth) {
+   --school-paper: #111f30;
+   --school-ink: #f4f1e9;
+   --school-green: #72ddb5;
+}
+.school-scene { padding: clamp(.75rem, 2vw, 2rem); }
+.school-hero {
+   position: relative; isolation: isolate; overflow: hidden;
+   max-width: 96rem; margin-inline: auto; min-height: clamp(31rem,65vh,48rem);
+   border-radius: 1.1rem; background: var(--school-paper);
+   display: grid; align-items: center; grid-template-columns: 46% 54%;
+   box-shadow: 0 16px 44px #09243717;
+}
+.school-hero-photo { position: absolute; inset: 0 0 0 42%; overflow: hidden; }
+.school-hero-photo img, .school-auth-image img {
+   height: 100%; width: 100%; object-fit: cover; object-position: center;
+}
+.school-hero-photo::after {
+   content: ''; position: absolute; inset: 0;
+   background: linear-gradient(90deg,var(--school-paper),transparent 22%);
+}
+.school-hero-copy { z-index: 1; padding: clamp(2rem,4.8vw,5.5rem); }
+.school-hero-copy h1,.school-auth h1,.school-auth-image h2,[data-school-footer-cta] h2 {
+   font-family: Georgia, Cambria, serif; font-weight: 600; letter-spacing: -.045em;
+}
+.school-hero-copy h1 { font-size: clamp(3rem,5vw,6rem); line-height: .98; }
+.school-hero-copy p { margin-top: 1.4rem; font-size: 1.05rem; line-height: 1.65; max-width: 40ch; }
+.school-hero-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 2rem; }
+.school-hero-actions a { display: inline-flex; align-items: center; gap: .6rem; padding: .8rem 1.1rem; border: 1px solid var(--school-green); border-radius: .4rem; color: var(--school-green); font-weight: 600; }
+.school-hero-actions a:first-child { background: var(--school-green); color: var(--school-paper); }
+.school-auth-image { position: relative; flex: 1; min-height: 100svh; isolation: isolate; overflow: hidden; background: #092536; }
+.school-auth-image img { position:absolute; inset:0; z-index:-2; }
+.school-auth-image::after { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg,#071e32 2%,#071e3280 45%,transparent 80%); }
+.school-auth-image > div { position:absolute; bottom:9%; left:9%; right:7%; color:white; }
+.school-auth-image h2 { font-size: clamp(3rem,5vw,6rem); line-height:1.06; margin:1rem 0; }
+.school-auth-image p { font-weight:600; }
+.school-auth > div { background:var(--school-paper); color:var(--school-ink); }
+.school-auth h1 { font-size:2.65rem; line-height:1.1; }
+.school-auth button[type=submit] { background:var(--school-green); color:var(--school-paper); }
+#school-academics { scroll-margin-top:5rem; }
+@media (min-width:768px) and (min-height:600px) and (prefers-reduced-motion:no-preference) {
+   @supports (animation-timeline:view()) {
+      .school-scene,[data-school-footer-cta] { min-height:98vh; view-timeline-name:--school-scene; }
+      .school-hero,[data-school-footer-cta] > div { position:sticky; top:5rem; }
+      .school-hero-photo img,[data-school-footer-cta] img { animation:school-photo-zoom linear both; animation-timeline:--school-scene; animation-range:entry 55% exit 75%; }
+   }
+}
+@keyframes school-photo-zoom { from {transform:scale(1)} to {transform:scale(1.12)} }
+@media(max-width:767px) {
+   .school-hero { display:flex; flex-direction:column; align-items:stretch; min-height:0; }
+   .school-hero-photo { position:relative; inset:auto; height:clamp(13rem,50vw,22rem); }
+   .school-hero-photo::after { background:linear-gradient(0deg,var(--school-paper),transparent 22%); }
+   .school-hero-copy { padding:1rem 1.3rem 2rem; }
+   .school-hero-copy h1 { font-size:2.9rem; }
+   .school-auth { display:block; }
+   .school-auth-image { min-height:11rem; }
+   .school-auth-image > div { left:1.5rem; bottom:1rem; }
+   .school-auth-image h2 { font-size:2rem; margin:.25rem 0; }
+   .school-auth-image span { display:none; }
 }

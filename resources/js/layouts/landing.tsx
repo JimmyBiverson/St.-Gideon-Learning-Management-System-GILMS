@@ -22,14 +22,26 @@ const LandingLayout = ({
    const isPublicFrontend = publicFrontend && !language && !customize;
 
    useEffect(() => {
-      const className = 'public-frontend-scroll';
-
-      if (isPublicFrontend) {
-         document.documentElement.classList.add(className);
-      }
-
+      if (!isPublicFrontend) return;
+      const root = document.documentElement;
+      root.classList.add('public-frontend-scroll');
+      const media = matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)');
+      let instance: import('lenis').default | undefined;
+      let version = 0;
+      const sync = async () => {
+         const current = ++version;
+         instance?.destroy();
+         if (!media.matches) return;
+         const { default: Lenis } = await import('lenis');
+         if (current === version) instance = new Lenis({ autoRaf: true, anchors: true, allowNestedScroll: true });
+      };
+      void sync();
+      media.addEventListener('change', sync);
       return () => {
-         document.documentElement.classList.remove(className);
+         version++;
+         instance?.destroy();
+         media.removeEventListener('change', sync);
+         root.classList.remove('public-frontend-scroll');
       };
    }, [isPublicFrontend]);
 

@@ -11,12 +11,12 @@ const Main = ({ children }: PropsWithChildren) => {
    const { frontend, direction } = props;
 
    useEffect(() => {
-      if (props.flash.error) {
-         toast.error(props.flash.error);
+      if (props.flash?.error) {
+         toast.error(props.flash?.error);
       }
 
-      if (props.flash.success || props.flash.warning) {
-         toast.success(props.flash.success || props.flash.warning);
+      if (props.flash?.success || props.flash?.warning) {
+         toast.success(props.flash?.success || props.flash?.warning);
       }
    }, [props.flash]);
 
