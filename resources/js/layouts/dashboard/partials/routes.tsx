@@ -110,6 +110,17 @@ const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
                slug: 'school-academics',
                active: true,
                access: ['admin', 'collaborative', 'administrative'],
+               permission: 'finance.dashboard.view',
+               children: [],
+            },
+            {
+               Icon: Users,
+               name: 'Institution access',
+               path: '/dashboard/institution-access',
+               slug: 'institution-access',
+               active: true,
+               access: ['admin', 'collaborative', 'administrative'],
+               permission: 'institution.roles.manage',
                children: [],
             },
             {

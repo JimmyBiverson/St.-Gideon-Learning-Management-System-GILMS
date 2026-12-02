@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\DatabaseNotificationCollection;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Schema;
 use Modules\Course\Models\Course;
 use Modules\Course\Models\CourseEnrollment;
 use Spatie\MediaLibrary\HasMedia;
@@ -27,6 +28,35 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 class User extends Authenticatable implements HasMedia, MustVerifyEmail
 {
     use HasFactory, InteractsWithMedia, Notifiable;
+
+    protected static function booted(): void
+    {
+        static::created(function (User $user): void {
+            if (! Schema::hasTable('institutions') || ! Schema::hasTable('institution_memberships')) {
+                return;
+            }
+
+            if ($user->institutionMemberships()->exists()) {
+                return;
+            }
+
+            $institutions = Institution::query()
+                ->where('status', 'active')
+                ->limit(2)
+                ->get(['id']);
+
+            if ($institutions->count() !== 1) {
+                return;
+            }
+
+            InstitutionMembership::query()->create([
+                'institution_id' => $institutions->first()->id,
+                'user_id' => $user->id,
+                'status' => 'active',
+                'is_default' => true,
+            ]);
+        });
+    }
 
     /**
      * The attributes that are mass assignable.
@@ -81,6 +111,16 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         return $this->belongsToMany(Institution::class, 'institution_memberships')
             ->withPivot(['status', 'is_default'])
             ->withTimestamps();
+    }
+
+    public function institutionRoleAssignments(): HasMany
+    {
+        return $this->hasMany(InstitutionRoleAssignment::class);
+    }
+
+    public function platformRoleAssignments(): HasMany
+    {
+        return $this->hasMany(PlatformRoleAssignment::class);
     }
 
     public function instructorCourses(): HasManyThrough

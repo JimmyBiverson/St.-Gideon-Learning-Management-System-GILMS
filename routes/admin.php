@@ -1,14 +1,11 @@
 <?php
 
-use App\Http\Controllers\AcademicTerminologyController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InstructorController;
 use App\Http\Controllers\JobCircularController;
 use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\PluginController;
 use App\Http\Controllers\SettingController;
-use App\Http\Controllers\SchoolFinanceController;
-use App\Http\Controllers\SchoolReportController;
 use App\Http\Controllers\UsersController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,20 +21,6 @@ use Illuminate\Support\Facades\Route;
  */
 
 Route::prefix('dashboard')->group(function () {
-    Route::get('school-academics', [SchoolFinanceController::class, 'index'])->name('school-academics.index');
-    Route::post('school-academics/periods', [SchoolFinanceController::class, 'storePeriod'])->name('school-academics.periods.store');
-    Route::post('school-academics/charges', [SchoolFinanceController::class, 'storeCharge'])->name('school-academics.charges.store');
-    Route::post('school-academics/payments', [SchoolFinanceController::class, 'storePayment'])->name('school-academics.payments.store');
-    Route::post('school-academics/payments/{payment}/confirm', [SchoolFinanceController::class, 'confirmPayment'])->name('school-academics.payments.confirm');
-    Route::post('school-academics/payments/{payment}/reverse', [SchoolFinanceController::class, 'reversePayment'])->name('school-academics.payments.reverse');
-    Route::post('school-academics/reports', [SchoolReportController::class, 'store'])->name('school-academics.reports.store');
-    Route::post('school-academics/reports/{report}/submit', [SchoolReportController::class, 'submit'])->name('school-academics.reports.submit');
-    Route::post('school-academics/reports/{report}/approve', [SchoolReportController::class, 'approve'])->name('school-academics.reports.approve');
-    Route::post('school-academics/reports/{report}/publish', [SchoolReportController::class, 'publish'])->name('school-academics.reports.publish');
-    Route::post('school-academics/access-requests/{accessRequest}/decision', [SchoolReportController::class, 'decideAccessRequest'])->name('school-academics.access-requests.decision');
-    Route::put('settings/academic-terminology', [AcademicTerminologyController::class, 'update'])
-        ->name('academic-terminology.update');
-
     // users
     Route::resource('users', UsersController::class)->only(['index', 'update']);
 

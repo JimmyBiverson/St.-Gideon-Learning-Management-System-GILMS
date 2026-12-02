@@ -33,7 +33,7 @@ export function AppShell({ children, variant = 'header' }: AppShellProps) {
          open={isOpen}
          onOpenChange={handleSidebarChange}
          style={{ '--sidebar-width-icon': '5.5rem' } as React.CSSProperties}
-         className="h-svh"
+         className="gilms-dashboard h-svh bg-background text-foreground"
       >
          {children}
       </SidebarProvider>

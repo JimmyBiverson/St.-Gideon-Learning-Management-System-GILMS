@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import { School } from 'lucide-react';
 import Appearance from '@/components/appearance';
 import Language from '@/components/language';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -10,7 +11,7 @@ import { SettingsDrawer } from '@/layouts/dashboard/partials/settings-drawer';
 const DashboardHeader = () => {
    const { isAdmin } = useAuth();
    const { props } = usePage<SharedData>();
-   const { system } = props;
+   const { institutionContext, system } = props;
 
    return (
       <header className="absolute top-0 z-30 flex h-16 w-full shrink-0 items-center gap-2 px-4 backdrop-blur-md md:px-6">
@@ -21,6 +22,17 @@ const DashboardHeader = () => {
                   variant="ghost"
                   className="-ml-1 h-10 w-10 flex-shrink-0 rounded-full bg-transparent text-xl [&>svg]:!h-5 [&>svg]:!w-5"
                />
+               {institutionContext && (
+                  <div className="hidden min-w-0 items-center gap-2 sm:flex">
+                     <School className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                     <div className="min-w-0 leading-tight">
+                        <p className="truncate text-sm font-semibold">{institutionContext.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                           {institutionContext.activePeriod?.name ?? 'No current academic period'}
+                        </p>
+                     </div>
+                  </div>
+               )}
             </div>
 
             {/* Right: action buttons */}

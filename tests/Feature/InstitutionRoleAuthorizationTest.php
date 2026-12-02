@@ -1,0 +1,321 @@
+<?php
+
+use App\Http\Middleware\EnsureInstitutionPermission;
+use App\Models\AcademicPeriod;
+use App\Models\Institution;
+use App\Models\InstitutionMembership;
+use App\Models\InstitutionRole;
+use App\Models\InstitutionRoleAssignment;
+use App\Models\PlatformRoleAssignment;
+use App\Models\StudentFeeCharge;
+use App\Models\StudentFeePayment;
+use App\Models\User;
+use App\Services\InstitutionRoleAccess;
+use App\Services\InstitutionRoleCatalog;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    $this->institution = Institution::factory()->create(['academic_level' => 'secondary']);
+    $this->roles = app(InstitutionRoleCatalog::class)->provision($this->institution)->keyBy('key');
+    $this->access = app(InstitutionRoleAccess::class);
+});
+
+it('gives the bursar finance authority without report publication or role administration', function () {
+    $user = User::factory()->create();
+    InstitutionMembership::factory()->create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $user->id,
+    ]);
+    InstitutionRoleAssignment::create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $user->id,
+        'role_id' => $this->roles['bursar']->id,
+        'is_active' => true,
+    ]);
+
+    expect($this->access->hasPermission($user, 'finance.payments.verify', $this->institution))->toBeTrue()
+        ->and($this->access->hasPermission($user, 'finance.payments.reverse', $this->institution))->toBeTrue()
+        ->and($this->access->hasPermission($user, 'reports.publish', $this->institution))->toBeFalse()
+        ->and($this->access->hasPermission($user, 'institution.roles.manage', $this->institution))->toBeFalse();
+});
+
+it('denies a cashier payment verification and reversals', function () {
+    $user = User::factory()->create();
+    InstitutionMembership::factory()->create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $user->id,
+    ]);
+    InstitutionRoleAssignment::create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $user->id,
+        'role_id' => $this->roles['cashier']->id,
+        'is_active' => true,
+    ]);
+
+    expect($this->access->hasPermission($user, 'finance.payments.record', $this->institution))->toBeTrue()
+        ->and($this->access->hasPermission($user, 'finance.payments.verify', $this->institution))->toBeFalse()
+        ->and($this->access->hasPermission($user, 'finance.payments.reverse', $this->institution))->toBeFalse();
+});
+
+it('gives the bursar a scoped workspace and keeps cashier payments pending until verification', function () {
+    $bursar = User::factory()->create(['role' => 'instructor']);
+    $cashier = User::factory()->create(['role' => 'instructor']);
+    $student = User::factory()->create(['role' => 'student', 'status' => 1]);
+
+    foreach ([$bursar, $cashier, $student] as $user) {
+        InstitutionMembership::factory()->create([
+            'institution_id' => $this->institution->id,
+            'user_id' => $user->id,
+        ]);
+    }
+
+    foreach ([[$bursar, 'bursar'], [$cashier, 'cashier']] as [$user, $roleKey]) {
+        InstitutionRoleAssignment::create([
+            'institution_id' => $this->institution->id,
+            'user_id' => $user->id,
+            'role_id' => $this->roles[$roleKey]->id,
+            'is_active' => true,
+        ]);
+    }
+
+    $period = AcademicPeriod::factory()->create([
+        'institution_id' => $this->institution->id,
+    ]);
+    StudentFeeCharge::factory()->create([
+        'institution_id' => $this->institution->id,
+        'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+        'amount_ugx' => 120000,
+    ]);
+
+    $this->actingAs($bursar)
+        ->get(route('school-academics.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('dashboard/school/index')
+            ->where('permissions', fn ($permissions) => collect($permissions)->contains('finance.payments.verify'))
+            ->where('institutionContext.id', $this->institution->id)
+            ->where('institutionContext.activePeriod.name', $period->name)
+            ->has('students', 1));
+
+    $this->actingAs($cashier)
+        ->post(route('school-academics.payments.store'), [
+            'student_id' => $student->id,
+            'academic_period_id' => $period->id,
+            'amount_ugx' => 120000,
+            'method' => 'cash',
+            'reference' => 'CASHIER-POST-001',
+        ])
+        ->assertSessionHasNoErrors();
+
+    $payment = StudentFeePayment::query()->where('reference', 'CASHIER-POST-001')->firstOrFail();
+    expect($payment->status)->toBe('pending');
+
+    $this->post(route('school-academics.payments.confirm', $payment))->assertForbidden();
+    $this->post(route('school-academics.payments.reverse', $payment), [
+        'reason' => 'Cashier cannot reverse payments.',
+    ])->assertForbidden();
+
+    $this->actingAs($bursar)
+        ->post(route('school-academics.payments.confirm', $payment))
+        ->assertSessionHasNoErrors();
+
+    expect($payment->fresh()->status)->toBe('confirmed');
+});
+
+it('keeps role grants limited to the institution and its configured academic level', function () {
+    $user = User::factory()->create();
+    $otherInstitution = Institution::factory()->create(['academic_level' => 'primary']);
+    InstitutionMembership::factory()->create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $user->id,
+    ]);
+    InstitutionMembership::factory()->create([
+        'institution_id' => $otherInstitution->id,
+        'user_id' => $user->id,
+        'is_default' => false,
+    ]);
+    InstitutionRoleAssignment::create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $user->id,
+        'role_id' => $this->roles['bursar']->id,
+        'is_active' => true,
+    ]);
+    $primaryRoles = app(InstitutionRoleCatalog::class)->provision($otherInstitution)->keyBy('key');
+    InstitutionRoleAssignment::create([
+        'institution_id' => $otherInstitution->id,
+        'user_id' => $user->id,
+        'role_id' => $primaryRoles['headteacher']->id,
+        'is_active' => true,
+    ]);
+
+    expect($this->access->hasPermission($user, 'finance.payments.verify', $this->institution))->toBeTrue()
+        ->and($this->access->hasPermission($user, 'finance.payments.verify', $otherInstitution))->toBeFalse()
+        ->and($this->access->hasPermission($user, 'institution.roles.manage', $otherInstitution))->toBeFalse();
+});
+
+it('limits legacy administrators to their default institution membership', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $otherInstitution = Institution::factory()->create();
+    InstitutionMembership::factory()->create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $admin->id,
+        'is_default' => true,
+    ]);
+    InstitutionMembership::factory()->create([
+        'institution_id' => $otherInstitution->id,
+        'user_id' => $admin->id,
+        'is_default' => false,
+    ]);
+
+    expect($this->access->hasPermission($admin, 'institution.roles.manage', $this->institution))->toBeTrue()
+        ->and($this->access->hasPermission($admin, 'institution.roles.manage', $otherInstitution))->toBeFalse();
+});
+
+it('grants platform-wide authority only through an explicit platform role assignment', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    expect($this->access->hasPermission($admin, 'institution.roles.manage', $this->institution))->toBeFalse();
+
+    PlatformRoleAssignment::create([
+        'user_id' => $admin->id,
+        'role_key' => 'super_administrator',
+        'is_active' => true,
+    ]);
+
+    expect($this->access->hasPermission($admin, 'institution.roles.manage', $this->institution))->toBeTrue();
+});
+
+it('enforces institution permissions in middleware', function () {
+    $cashier = User::factory()->create();
+    InstitutionMembership::factory()->create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $cashier->id,
+    ]);
+    InstitutionRoleAssignment::create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $cashier->id,
+        'role_id' => $this->roles['cashier']->id,
+        'is_active' => true,
+    ]);
+
+    Route::middleware(['web', 'auth', EnsureInstitutionPermission::class.':finance.payments.verify'])
+        ->get('/__test/institution-finance-verification', fn () => response()->noContent());
+
+    $this->actingAs($cashier)->get('/__test/institution-finance-verification')->assertForbidden();
+});
+
+it('lists members and role templates only within the current institution', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $otherMember = User::factory()->create();
+    $otherInstitution = Institution::factory()->create();
+
+    InstitutionMembership::factory()->create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $admin->id,
+    ]);
+    InstitutionMembership::factory()->create([
+        'institution_id' => $otherInstitution->id,
+        'user_id' => $otherMember->id,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('institution-access.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('dashboard/institution-access/index')
+            ->where('institution.id', $this->institution->id)
+            ->where('institutionPermissions', fn ($permissions) => $permissions->contains('institution.roles.manage'))
+            ->where('membersCount', 1)
+            ->has('users.data', 1)
+            ->where('users.data.0.id', $admin->id));
+
+    expect($this->institution->roles()->where('key', 'bursar')->exists())->toBeTrue();
+});
+
+it('creates custom roles only from permissions held by the actor and audits the change', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    InstitutionMembership::factory()->create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $admin->id,
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('institution-access.roles.store'), [
+            'name' => 'Attendance Coordinator',
+            'category' => 'Academics',
+            'description' => 'Coordinates attendance records.',
+            'permissions' => ['institution.dashboard.view'],
+            'available_levels' => ['secondary'],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $role = $this->institution->roles()->where('key', 'custom_attendance_coordinator')->firstOrFail();
+    expect($role->is_system)->toBeFalse()
+        ->and($role->permissions)->toBe(['institution.dashboard.view'])
+        ->and($this->institution->auditLogs()->where('action', 'institution_role.created')->exists())->toBeTrue();
+});
+
+it('assigns institution roles without changing the legacy account role', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $bursar = User::factory()->create(['role' => 'student']);
+    InstitutionMembership::factory()->create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $admin->id,
+    ]);
+    InstitutionMembership::factory()->create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $bursar->id,
+    ]);
+
+    $response = $this->actingAs($admin)
+        ->put(route('institution-access.users.roles.update', $bursar), [
+            'role_ids' => [$this->roles['bursar']->id],
+        ]);
+
+    $response->assertRedirect()->assertSessionHasNoErrors();
+    expect($bursar->fresh()->role)->toBe('student')
+        ->and($this->access->hasPermission($bursar, 'finance.payments.verify', $this->institution))->toBeTrue()
+        ->and($this->institution->auditLogs()->where('action', 'institution_user.roles_updated')->exists())->toBeTrue();
+});
+
+it('rejects role grants that would exceed the assigning users permissions', function () {
+    $roleManager = User::factory()->create();
+    $target = User::factory()->create();
+    InstitutionMembership::factory()->create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $roleManager->id,
+    ]);
+    InstitutionMembership::factory()->create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $target->id,
+    ]);
+
+    $limitedRole = InstitutionRole::create([
+        'institution_id' => $this->institution->id,
+        'key' => 'custom_role_manager',
+        'name' => 'Role Manager',
+        'category' => 'Administration',
+        'permissions' => ['institution.roles.manage'],
+        'available_levels' => null,
+        'is_system' => false,
+    ]);
+    InstitutionRoleAssignment::create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $roleManager->id,
+        'role_id' => $limitedRole->id,
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($roleManager)
+        ->put(route('institution-access.users.roles.update', $target), [
+            'role_ids' => [$this->roles['bursar']->id],
+        ])
+        ->assertForbidden();
+
+    expect($target->institutionRoleAssignments()->exists())->toBeFalse();
+});

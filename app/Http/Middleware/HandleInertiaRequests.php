@@ -2,7 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
+use App\Services\AcademicTerminology;
 use App\Services\GoogleAnalyticsService;
+use App\Services\InstitutionRoleAccess;
 use App\Services\MetaPixelService;
 use App\Services\NotificationService;
 use App\Services\SettingsService;
@@ -121,8 +124,18 @@ class HandleInertiaRequests extends Middleware
             return [
                 ...parent::share($request),
                 'name' => config('app.name'),
+                'academicTerminology' => app(AcademicTerminology::class)->labels(),
+                'institutionLevel' => fn () => $user instanceof User
+                    ? app(InstitutionRoleAccess::class)->currentMembership($user, $request)?->institution?->academic_level ?? ''
+                    : app(AcademicTerminology::class)->institutionLevel(),
+                'institutionContext' => fn () => $user instanceof User
+                    ? $this->institutionContext($user, $request)
+                    : null,
                 'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
                 'auth' => ['user' => $user],
+                'institutionPermissions' => fn () => $user instanceof User
+                    ? app(InstitutionRoleAccess::class)->permissionsFor($user, request: $request)
+                    : [],
                 'system' => $system,
                 'frontend' => $frontend,
                 'customize' => $request->query('customize', false),
@@ -135,7 +148,7 @@ class HandleInertiaRequests extends Middleware
                 'langs' => $langs,
                 'locale' => $locale,
                 'direction' => $direction,
-                'translate' => [
+                'translate' => app(AcademicTerminology::class)->translations([
                     'auth' => trans('auth'),
                     'button' => trans('button'),
                     'common' => trans('common'),
@@ -144,7 +157,7 @@ class HandleInertiaRequests extends Middleware
                     'input' => trans('input'),
                     'settings' => trans('settings'),
                     'table' => trans('table'),
-                ],
+                ]),
                 'flash' => [
                     'error' => fn () => $request->session()->get('error'),
                     'warning' => fn () => $request->session()->get('warning'),
@@ -168,6 +181,7 @@ class HandleInertiaRequests extends Middleware
                 'name' => config('app.name'),
                 'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
                 'auth' => ['user' => Auth::user()],
+                'institutionPermissions' => [],
                 'system' => null,
                 'frontend' => null,
                 'customize' => $request->query('customize', false),
@@ -232,5 +246,36 @@ class HandleInertiaRequests extends Middleware
         }
 
         return $statuses;
+    }
+
+    /**
+     * @return array{id: int, name: string, level: string|null, activePeriod: array{id: int, name: string}|null}|null
+     */
+    private function institutionContext(User $user, Request $request): ?array
+    {
+        $institution = app(InstitutionRoleAccess::class)
+            ->currentMembership($user, $request)
+            ?->institution;
+
+        if (! $institution) {
+            return null;
+        }
+
+        $activePeriod = Schema::hasTable('academic_periods')
+            ? $institution->academicPeriods()
+                ->whereDate('starts_on', '<=', now()->toDateString())
+                ->whereDate('ends_on', '>=', now()->toDateString())
+                ->orderByDesc('starts_on')
+                ->first(['id', 'name'])
+            : null;
+
+        return [
+            'id' => $institution->id,
+            'name' => $institution->name,
+            'level' => $institution->academic_level,
+            'activePeriod' => $activePeriod
+                ? ['id' => $activePeriod->id, 'name' => $activePeriod->name]
+                : null,
+        ];
     }
 }

@@ -18,7 +18,7 @@ import getDashboardRoutes from './routes';
 
 export function NavMain() {
    const page = usePage<SharedData>();
-   const { auth, system } = page.props;
+   const { auth, institutionPermissions, system } = page.props;
    const { state } = useSidebar();
    const compact = state === 'collapsed';
    const segments = getRouteSegments(page.url);
@@ -50,11 +50,16 @@ export function NavMain() {
                      const role = page.access.includes(
                         auth.user.role || 'admin',
                      );
+                     const hasPermission = page.permission
+                        ? institutionPermissions?.includes(
+                             page.permission,
+                          )
+                        : false;
                      const subType = page.access.includes(
                         system.sub_type || 'collaborative',
                      );
 
-                     if (role && subType) {
+                     if ((page.permission ? hasPermission : role) && subType) {
                         return (
                            <SidebarMenuItem key={page.slug}>
                               <NavMainItem pageRoute={page} />

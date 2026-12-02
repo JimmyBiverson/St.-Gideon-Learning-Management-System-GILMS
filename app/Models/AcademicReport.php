@@ -12,6 +12,7 @@ class AcademicReport extends Model
     use HasFactory;
 
     protected $fillable = [
+        'institution_id',
         'academic_period_id',
         'student_id',
         'submitted_by',

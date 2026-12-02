@@ -4,6 +4,8 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Models\User;
+use App\Services\InstitutionRoleAccess;
 
 class UpdateAcademicTerminologyRequest extends FormRequest
 {
@@ -12,7 +14,14 @@ class UpdateAcademicTerminologyRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->role === 'admin';
+        $user = $this->user();
+
+        return $user instanceof User
+            && app(InstitutionRoleAccess::class)->hasPermission(
+                $user,
+                'institution.settings.manage',
+                request: $this,
+            );
     }
 
     /**

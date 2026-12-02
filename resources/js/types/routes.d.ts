@@ -3,6 +3,7 @@ interface PageChild {
    slug: string;
    path: string;
    access: string[];
+   permission?: string;
 }
 
 interface RoutePage {
@@ -13,6 +14,7 @@ interface RoutePage {
    active: boolean;
    children: PageChild[];
    access: string[];
+   permission?: string;
 }
 
 interface DashboardRoute {

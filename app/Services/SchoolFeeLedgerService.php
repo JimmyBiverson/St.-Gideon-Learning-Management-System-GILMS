@@ -4,18 +4,24 @@ namespace App\Services;
 
 use App\Models\AcademicPeriod;
 use App\Models\FeePaymentAllocation;
+use App\Models\Institution;
 use App\Models\StudentFeeCharge;
 use App\Models\StudentFeePayment;
 use App\Models\User;
+use App\Services\InstitutionRoleAccess;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class SchoolFeeLedgerService
 {
+    public function __construct(private InstitutionRoleAccess $institutionAccess) {}
+
     public function statement(User $student, ?int $periodId = null): array
     {
+        $institutionId = $this->institutionIdFor($student);
         $periods = AcademicPeriod::query()
+            ->where('institution_id', $institutionId)
             ->orderByDesc('starts_on')
             ->orderByDesc('id')
             ->get(['id', 'name', 'level', 'starts_on', 'ends_on']);
@@ -30,6 +36,7 @@ class SchoolFeeLedgerService
 
         $charges = $period
             ? StudentFeeCharge::query()
+                ->where('institution_id', $institutionId)
                 ->where('student_id', $student->id)
                 ->where('academic_period_id', $period->id)
                 ->orderBy('id')
@@ -62,6 +69,7 @@ class SchoolFeeLedgerService
 
         $payments = $period
             ? StudentFeePayment::query()
+                ->where('institution_id', $institutionId)
                 ->where('student_id', $student->id)
                 ->where('academic_period_id', $period->id)
                 ->latest('id')
@@ -115,9 +123,11 @@ class SchoolFeeLedgerService
         ?string $dueOn,
     ): StudentFeeCharge {
         return DB::transaction(function () use ($student, $period, $issuedBy, $description, $amountUgx, $dueOn): StudentFeeCharge {
+            $institutionId = $this->assertStudentPeriodInstitution($student, $period);
             User::query()->lockForUpdate()->findOrFail($student->id);
 
             return StudentFeeCharge::query()->create([
+                'institution_id' => $institutionId,
                 'academic_period_id' => $period->id,
                 'student_id' => $student->id,
                 'issued_by' => $issuedBy->id,
@@ -136,16 +146,36 @@ class SchoolFeeLedgerService
         int $amountUgx,
         string $reference,
     ): StudentFeePayment {
-        return DB::transaction(function () use ($student, $period, $amountUgx, $reference): StudentFeePayment {
+        return $this->recordPendingPayment(
+            $student,
+            $period,
+            $amountUgx,
+            'mobile_money',
+            $reference,
+        );
+    }
+
+    public function recordPendingPayment(
+        User $student,
+        AcademicPeriod $period,
+        int $amountUgx,
+        string $method,
+        string $reference,
+    ): StudentFeePayment {
+        return DB::transaction(function () use ($student, $period, $amountUgx, $method, $reference): StudentFeePayment {
+            $institutionId = $this->assertStudentPeriodInstitution($student, $period);
             User::query()->lockForUpdate()->findOrFail($student->id);
 
-            $existing = StudentFeePayment::query()->where('reference', $reference)->first();
+            $existing = StudentFeePayment::query()
+                ->where('institution_id', $institutionId)
+                ->where('reference', $reference)
+                ->first();
             if ($existing) {
                 if (
                     $existing->student_id === $student->id
                     && $existing->academic_period_id === $period->id
                     && $existing->amount_ugx === $amountUgx
-                    && $existing->method === 'mobile_money'
+                    && $existing->method === $method
                     && in_array($existing->status, ['pending', 'confirmed'], true)
                 ) {
                     return $existing;
@@ -158,6 +188,7 @@ class SchoolFeeLedgerService
 
             $statement = $this->statement($student, $period->id);
             $pending = (int) StudentFeePayment::query()
+                ->where('institution_id', $institutionId)
                 ->where('student_id', $student->id)
                 ->where('academic_period_id', $period->id)
                 ->where('status', 'pending')
@@ -171,10 +202,11 @@ class SchoolFeeLedgerService
             }
 
             return StudentFeePayment::query()->create([
+                'institution_id' => $institutionId,
                 'academic_period_id' => $period->id,
                 'student_id' => $student->id,
                 'reference' => $reference,
-                'method' => 'mobile_money',
+                'method' => $method,
                 'status' => 'pending',
                 'amount_ugx' => $amountUgx,
             ]);
@@ -190,9 +222,13 @@ class SchoolFeeLedgerService
         string $reference,
     ): StudentFeePayment {
         return DB::transaction(function () use ($student, $period, $confirmedBy, $amountUgx, $method, $reference): StudentFeePayment {
+            $institutionId = $this->assertStudentPeriodInstitution($student, $period);
             User::query()->lockForUpdate()->findOrFail($student->id);
 
-            $existing = StudentFeePayment::query()->where('reference', $reference)->first();
+            $existing = StudentFeePayment::query()
+                ->where('institution_id', $institutionId)
+                ->where('reference', $reference)
+                ->first();
             if ($existing) {
                 if (
                     $existing->student_id === $student->id
@@ -210,6 +246,7 @@ class SchoolFeeLedgerService
             }
 
             $payment = StudentFeePayment::query()->create([
+                'institution_id' => $institutionId,
                 'academic_period_id' => $period->id,
                 'student_id' => $student->id,
                 'reference' => $reference,
@@ -224,11 +261,17 @@ class SchoolFeeLedgerService
 
     public function confirmPayment(int $paymentId, User $confirmedBy): StudentFeePayment
     {
-        $payment = StudentFeePayment::query()->findOrFail($paymentId);
+        $institutionId = $this->institutionIdFor($confirmedBy);
+        $payment = StudentFeePayment::query()
+            ->where('institution_id', $institutionId)
+            ->findOrFail($paymentId);
 
         return DB::transaction(function () use ($payment, $confirmedBy): StudentFeePayment {
             User::query()->lockForUpdate()->findOrFail($payment->student_id);
-            $lockedPayment = StudentFeePayment::query()->lockForUpdate()->findOrFail($payment->id);
+            $lockedPayment = StudentFeePayment::query()
+                ->where('institution_id', $payment->institution_id)
+                ->lockForUpdate()
+                ->findOrFail($payment->id);
 
             return $this->confirmWithinTransaction($lockedPayment, $confirmedBy);
         });
@@ -236,11 +279,17 @@ class SchoolFeeLedgerService
 
     public function reversePayment(int $paymentId, User $reversedBy, string $reason): StudentFeePayment
     {
-        $payment = StudentFeePayment::query()->findOrFail($paymentId);
+        $institutionId = $this->institutionIdFor($reversedBy);
+        $payment = StudentFeePayment::query()
+            ->where('institution_id', $institutionId)
+            ->findOrFail($paymentId);
 
         return DB::transaction(function () use ($payment, $reversedBy, $reason): StudentFeePayment {
             User::query()->lockForUpdate()->findOrFail($payment->student_id);
-            $lockedPayment = StudentFeePayment::query()->lockForUpdate()->findOrFail($payment->id);
+            $lockedPayment = StudentFeePayment::query()
+                ->where('institution_id', $payment->institution_id)
+                ->lockForUpdate()
+                ->findOrFail($payment->id);
 
             if ($lockedPayment->status === 'reversed') {
                 return $lockedPayment;
@@ -294,6 +343,7 @@ class SchoolFeeLedgerService
 
         $remaining = $payment->amount_ugx;
         $charges = StudentFeeCharge::query()
+            ->where('institution_id', $payment->institution_id)
             ->where('student_id', $payment->student_id)
             ->where('academic_period_id', $payment->academic_period_id)
             ->orderBy('id')
@@ -313,6 +363,7 @@ class SchoolFeeLedgerService
 
             if ($allocation > 0) {
                 FeePaymentAllocation::query()->create([
+                    'institution_id' => $payment->institution_id,
                     'student_fee_payment_id' => $payment->id,
                     'student_fee_charge_id' => $charge->id,
                     'amount_ugx' => $allocation,
@@ -328,5 +379,21 @@ class SchoolFeeLedgerService
         }
 
         return $payment->refresh();
+    }
+
+    private function assertStudentPeriodInstitution(User $student, AcademicPeriod $period): int
+    {
+        $institutionId = $this->institutionIdFor($student);
+        abort_unless($period->institution_id === $institutionId, 404);
+
+        return $institutionId;
+    }
+
+    private function institutionIdFor(User $user): int
+    {
+        $membership = $this->institutionAccess->currentMembership($user, request());
+        abort_unless($membership?->institution instanceof Institution, 404);
+
+        return $membership->institution_id;
     }
 }

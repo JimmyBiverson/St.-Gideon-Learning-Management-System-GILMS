@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AcademicPeriod extends Model
@@ -12,12 +13,18 @@ class AcademicPeriod extends Model
     use HasFactory;
 
     protected $fillable = [
+        'institution_id',
         'name',
         'level',
         'starts_on',
         'ends_on',
         'grading_rules',
     ];
+
+    public function institution(): BelongsTo
+    {
+        return $this->belongsTo(Institution::class);
+    }
 
     protected $casts = [
         'starts_on' => 'date',

@@ -3,11 +3,12 @@
 use App\Models\AcademicPeriod;
 use App\Models\AcademicReport;
 use App\Models\FeePaymentAllocation;
+use App\Models\Institution;
+use App\Models\InstitutionMembership;
 use App\Models\ReportAccessRequest;
 use App\Models\StudentFeeCharge;
 use App\Models\StudentFeePayment;
 use App\Models\User;
-use App\Services\AcademicTerminology;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -28,6 +29,7 @@ function publishSchoolReport(TestCase $test, AcademicReport $report, User $admin
 function makeSchoolReport(User $student, AcademicPeriod $period): AcademicReport
 {
     return AcademicReport::factory()->create([
+        'institution_id' => $period->institution_id,
         'student_id' => $student->id,
         'academic_period_id' => $period->id,
         'period_name_snapshot' => $period->name,
@@ -41,6 +43,7 @@ function makeSchoolReport(User $student, AcademicPeriod $period): AcademicReport
 function issueSchoolCharge(User $student, AcademicPeriod $period, int $amount): StudentFeeCharge
 {
     return StudentFeeCharge::factory()->create([
+        'institution_id' => $period->institution_id,
         'student_id' => $student->id,
         'academic_period_id' => $period->id,
         'amount_ugx' => $amount,
@@ -137,11 +140,11 @@ it('requires an explicit institution level and snapshots it on new academic peri
 
     expect(AcademicPeriod::query()->count())->toBe(0);
 
-    app(AcademicTerminology::class)->save([
+    $this->put(route('academic-terminology.update'), [
         'singular' => 'Learning Area',
         'plural' => 'Learning Areas',
         'level' => 'tertiary',
-    ]);
+    ])->assertSessionHasNoErrors();
 
     $this->post(route('school-academics.periods.store'), $periodData)
         ->assertSessionHasNoErrors();
@@ -150,11 +153,11 @@ it('requires an explicit institution level and snapshots it on new academic peri
     expect($period->level)->toBe('tertiary')
         ->and($period->grading_rules)->toBe(['A' => 80, 'B' => 70]);
 
-    app(AcademicTerminology::class)->save([
+    $this->put(route('academic-terminology.update'), [
         'singular' => 'Learning Area',
         'plural' => 'Learning Areas',
         'level' => 'primary',
-    ]);
+    ])->assertSessionHasNoErrors();
 
     expect($period->fresh()->level)->toBe('tertiary');
 });
@@ -258,4 +261,61 @@ it('does not expose another student report or accept clearance without publicati
     $this->actingAs($admin)
         ->post(route('school-academics.reports.approve', $report))
         ->assertSessionHasErrors('report');
+});
+
+it('isolates finance periods and reports between institutions', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $student = User::factory()->create(['role' => 'student', 'status' => 1, 'email_verified_at' => now()]);
+    $otherInstitution = Institution::factory()->create(['academic_level' => 'primary']);
+    $otherStudent = User::factory()->create(['role' => 'student', 'status' => 1, 'email_verified_at' => now()]);
+    InstitutionMembership::factory()->create([
+        'institution_id' => $otherInstitution->id,
+        'user_id' => $otherStudent->id,
+        'is_default' => true,
+    ]);
+
+    $otherPeriod = AcademicPeriod::factory()->create([
+        'institution_id' => $otherInstitution->id,
+        'level' => 'primary',
+    ]);
+    $otherCharge = issueSchoolCharge($otherStudent, $otherPeriod, 100000);
+    $otherReport = makeSchoolReport($otherStudent, $otherPeriod);
+    $otherReport->update([
+        'status' => 'published',
+        'published_at' => now(),
+    ]);
+    $otherPayment = StudentFeePayment::factory()->create([
+        'institution_id' => $otherInstitution->id,
+        'student_id' => $otherStudent->id,
+        'academic_period_id' => $otherPeriod->id,
+        'reference' => 'OTHER-INSTITUTION-PENDING',
+    ]);
+
+    expect(fn () => app(App\Services\SchoolFeeLedgerService::class)
+        ->statement($student, $otherPeriod->id))
+        ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+
+    $this->actingAs($student)
+        ->get(route('student.reports.show', $otherReport))
+        ->assertNotFound();
+
+    $this->actingAs($admin)
+        ->post(route('school-academics.payments.confirm', $otherPayment))
+        ->assertNotFound();
+
+    $localPeriod = AcademicPeriod::factory()->create([
+        'institution_id' => $student->institutionMemberships()->firstOrFail()->institution_id,
+    ]);
+    $localCharge = issueSchoolCharge($student, $localPeriod, 100000);
+    $localPayment = StudentFeePayment::factory()->create([
+        'institution_id' => $localPeriod->institution_id,
+        'student_id' => $student->id,
+        'academic_period_id' => $localPeriod->id,
+    ]);
+
+    expect(fn () => FeePaymentAllocation::factory()->create([
+        'institution_id' => $localPeriod->institution_id,
+        'student_fee_payment_id' => $localPayment->id,
+        'student_fee_charge_id' => $otherCharge->id,
+    ]))->toThrow(\Illuminate\Database\QueryException::class);
 });

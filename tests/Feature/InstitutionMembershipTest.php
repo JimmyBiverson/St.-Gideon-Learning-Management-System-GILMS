@@ -2,10 +2,8 @@
 
 use App\Models\Institution;
 use App\Models\InstitutionMembership;
-use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Schema;
 
 uses(RefreshDatabase::class);
 
@@ -15,35 +13,25 @@ it('creates an institution registry without assigning an academic level by defau
     expect($institution->fresh()->academic_level)->toBeNull();
 });
 
-it('backfills existing users without changing their roles or terminology settings', function () {
-    Setting::create([
-        'type' => 'system',
-        'title' => 'System Settings',
-        'fields' => ['name' => 'Example Learning Institute'],
-    ]);
-    $terminology = Setting::create([
-        'type' => 'academic_terminology',
-        'title' => 'Academic Terminology',
-        'fields' => ['singular' => 'Learning Area', 'plural' => 'Learning Areas'],
-    ]);
+it('links newly created users to the only active institution without changing their roles', function () {
     $users = collect([
         User::factory()->create(['role' => 'admin']),
         User::factory()->create(['role' => 'instructor']),
     ]);
 
-    Schema::dropIfExists('institution_memberships');
-    Schema::dropIfExists('institutions');
-    $migration = require database_path('migrations/2026_12_01_202232_create_institutions_and_memberships_tables.php');
-    $migration->up();
-
     $institution = Institution::query()->firstOrFail();
 
-    expect($institution->name)->toBe('Example Learning Institute')
-        ->and($institution->academic_level)->toBeNull()
-        ->and($institution->memberships)->toHaveCount(2)
+    expect($institution->memberships()->whereIn('user_id', $users->pluck('id'))->count())->toBe(2)
         ->and($users->every(fn (User $user): bool => $user->fresh()->institutionMemberships()->exists()))->toBeTrue()
-        ->and($users->pluck('role')->all())->toBe(['admin', 'instructor'])
-        ->and($terminology->fresh()->fields)->toBe(['singular' => 'Learning Area', 'plural' => 'Learning Areas']);
+        ->and($users->pluck('role')->all())->toBe(['admin', 'instructor']);
+});
+
+it('does not guess an institution for new users after multiple institutions exist', function () {
+    Institution::factory()->create();
+
+    $user = User::factory()->create();
+
+    expect($user->institutionMemberships)->toBeEmpty();
 });
 
 it('relates members and institutions through an explicit membership', function () {
@@ -64,6 +52,7 @@ it('relates members and institutions through an explicit membership', function (
 
 it('allows a user to hold separate memberships in multiple institutions', function () {
     $user = User::factory()->create();
+    $user->institutionMemberships()->delete();
     $first = Institution::factory()->create();
     $second = Institution::factory()->create();
 

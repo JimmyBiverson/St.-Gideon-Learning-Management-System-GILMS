@@ -14,6 +14,7 @@ type PeriodOption = { id: number; name: string; level: string; starts_on: string
 
 interface SchoolWorkspaceProps extends SharedData {
    institutionLevel: string;
+   permissions: string[];
    studentSearch: string;
    students: StudentOption[];
    periods: PeriodOption[];
@@ -142,8 +143,12 @@ function PeriodPicker({
 
 function PaymentEntry({
    payment,
+   canVerify,
+   canReverse,
 }: {
    payment: SchoolWorkspaceProps['payments'][number];
+   canVerify: boolean;
+   canReverse: boolean;
 }) {
    const reverseForm = useForm({ reason: '' });
 
@@ -166,7 +171,7 @@ function PaymentEntry({
             }`}>
                {payment.status === 'confirmed' ? 'Confirmed' : payment.status === 'pending' ? 'Pending verification' : 'Reversed'}
             </span>
-            {payment.status === 'pending' && (
+            {payment.status === 'pending' && canVerify && (
                <Button
                   type="button"
                   size="sm"
@@ -175,7 +180,7 @@ function PaymentEntry({
                   Confirm and allocate
                </Button>
             )}
-            {payment.status === 'confirmed' && (
+            {payment.status === 'confirmed' && canReverse && (
                <details className="text-sm">
                   <summary className="cursor-pointer font-medium text-destructive">Reverse</summary>
                   <form
@@ -208,16 +213,26 @@ function PaymentEntry({
 
 function ReportWorkflow({
    report,
+   permissions,
 }: {
    report: SchoolWorkspaceProps['reports'][number];
+   permissions: string[];
 }) {
-   const action = report.status === 'draft'
+   const nextAction = report.status === 'draft'
       ? 'submit'
       : report.status === 'submitted'
         ? 'approve'
         : report.status === 'approved'
           ? 'publish'
           : null;
+   const permissionByAction = {
+      submit: 'reports.submit',
+      approve: 'reports.approve',
+      publish: 'reports.publish',
+   };
+   const action = nextAction && permissions.includes(permissionByAction[nextAction])
+      ? nextAction
+      : null;
 
    return (
       <div className="flex flex-col gap-3 border-t py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -239,11 +254,11 @@ function ReportWorkflow({
                >
                   {action === 'submit' ? 'Submit for approval' : action === 'approve' ? 'Approve report' : 'Publish report'}
                </Button>
-            ) : (
+            ) : report.status === 'published' ? (
                <span className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
                   Published to portal
                </span>
-            )}
+            ) : null}
          </div>
       </div>
    );
@@ -332,7 +347,8 @@ function AccessRequestDecision({
 }
 
 const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
-   const { institutionLevel, students, periods, studentSearch } = props;
+   const { institutionLevel, students, periods, studentSearch, permissions } = props;
+   const can = (permission: string) => permissions.includes(permission);
    const periodForm = useForm({
       name: '',
       starts_on: '',
@@ -378,14 +394,14 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                   Reconcile student-period tuition separately from course purchases. Publish approved reports independently from fee-clearance access.
                </p>
             </div>
-            {!institutionLevel && (
+            {!institutionLevel && can('institution.settings.manage') && (
                <Button asChild variant="outline">
                   <Link href="/dashboard/settings/system">Choose institution level</Link>
                </Button>
             )}
          </section>
 
-         <Card className="border border-border/70 p-5">
+         {can('finance.statements.view') && <Card className="border border-border/70 p-5">
             <form
                className="flex flex-col gap-3 sm:flex-row"
                method="get"
@@ -407,10 +423,10 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
             <p className="mt-2 text-xs text-muted-foreground">
                Student pickers show up to 50 active matches. Search first if the learner is not listed.
             </p>
-         </Card>
+         </Card>}
 
          <div className="grid gap-5 xl:grid-cols-2">
-            <Card className="gap-0 border border-border/70 p-5">
+            {can('institution.academics.manage') && <Card className="gap-0 border border-border/70 p-5">
                <div className="mb-5 flex items-center gap-3">
                   <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><ClipboardCheck className="h-5 w-5" aria-hidden="true" /></span>
                   <SectionHeading title="Academic period" description="New periods capture the institution level and grading rules at creation." />
@@ -450,9 +466,9 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                   </Button>
                   {!institutionLevel && <p className="text-sm text-amber-700 dark:text-amber-300">Set the institution level before creating periods.</p>}
                </form>
-            </Card>
+            </Card>}
 
-            <Card className="gap-0 border border-border/70 p-5">
+               {can('finance.charges.manage') && <Card className="gap-0 border border-border/70 p-5">
                <div className="mb-5 flex items-center gap-3">
                   <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><Coins className="h-5 w-5" aria-hidden="true" /></span>
                   <SectionHeading title="Issue a student charge" description="Each charge is recorded against one student and one academic period." />
@@ -488,9 +504,9 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                   </Button>
                   {periods.length === 0 && <p className="text-sm text-muted-foreground">Create an academic period first.</p>}
                </form>
-            </Card>
+            </Card>}
 
-            <Card className="gap-0 border border-border/70 p-5">
+            {can('finance.payments.record') && <Card className="gap-0 border border-border/70 p-5">
                <div className="mb-5 flex items-center gap-3">
                   <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><Wallet className="h-5 w-5" aria-hidden="true" /></span>
                   <SectionHeading title="Record a verified payment" description="Use this for cash, bank, or reconciled mobile-money receipts." />
@@ -528,9 +544,9 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                      {paymentForm.processing ? 'Posting…' : 'Post and allocate payment'}
                   </Button>
                </form>
-            </Card>
+            </Card>}
 
-            <Card className="gap-0 border border-border/70 p-5">
+            {can('reports.submit') && <Card className="gap-0 border border-border/70 p-5">
                <div className="mb-5 flex items-center gap-3">
                   <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><FileCheck2 className="h-5 w-5" aria-hidden="true" /></span>
                   <SectionHeading title="Prepare an academic report" description="Reports move through draft, submission, approval, then publication." />
@@ -588,18 +604,25 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                      {reportForm.processing ? 'Saving…' : 'Save as draft'}
                   </Button>
                </form>
-            </Card>
+            </Card>}
          </div>
 
-         <Card className="border border-border/70 p-5">
+         {can('finance.dashboard.view') && <Card className="border border-border/70 p-5">
             <SectionHeading title="Payment reconciliation" description="Repeated confirmation of the same reference does not credit the ledger twice." />
             <div className="mt-4 divide-y">
-               {props.payments.map((payment) => <PaymentEntry key={payment.id} payment={payment} />)}
+               {props.payments.map((payment) => (
+                  <PaymentEntry
+                     key={payment.id}
+                     payment={payment}
+                     canVerify={can('finance.payments.verify')}
+                     canReverse={can('finance.payments.reverse')}
+                  />
+               ))}
                {props.payments.length === 0 && <p className="border-t py-5 text-sm text-muted-foreground">No pending or confirmed payments yet.</p>}
             </div>
-         </Card>
+         </Card>}
 
-         <Card className="border border-border/70 p-5">
+         {can('finance.statements.view') && <Card className="border border-border/70 p-5">
             <SectionHeading title="Recent student charges" description="Every fee item remains attached to its original student and academic period." />
             <div className="mt-4 overflow-x-auto">
                <table className="w-full min-w-[560px] text-sm">
@@ -626,17 +649,19 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                   </tbody>
                </table>
             </div>
-         </Card>
+         </Card>}
 
-         <Card className="border border-border/70 p-5">
+         {can('reports.view') && <Card className="border border-border/70 p-5">
             <SectionHeading title="Report approval and publication" description="Publication is a separate step from student financial clearance." />
             <div className="mt-4 divide-y">
-               {props.reports.map((report) => <ReportWorkflow key={report.id} report={report} />)}
+               {props.reports.map((report) => (
+                  <ReportWorkflow key={report.id} report={report} permissions={permissions} />
+               ))}
                {props.reports.length === 0 && <p className="border-t py-5 text-sm text-muted-foreground">No academic reports have been prepared.</p>}
             </div>
-         </Card>
+         </Card>}
 
-         <Card className="border border-border/70 p-5">
+         {can('reports.access.override') && <Card className="border border-border/70 p-5">
             <SectionHeading title="Temporary clearance requests" description="Grants apply to one student and one period, require a reason, and always expire." />
             <div className="mt-4 divide-y">
                {props.accessRequests.map((accessRequest) => (
@@ -644,7 +669,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                ))}
                {props.accessRequests.length === 0 && <p className="border-t py-5 text-sm text-muted-foreground">No temporary-access requests are waiting for review.</p>}
             </div>
-         </Card>
+         </Card>}
       </div>
    );
 };

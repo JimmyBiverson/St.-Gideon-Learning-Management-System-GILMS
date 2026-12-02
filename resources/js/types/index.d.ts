@@ -1,5 +1,13 @@
 // global.d.ts
 interface SharedData {
+   academicTerminology?: { singular: string; plural: string };
+   institutionContext?: {
+      id: number;
+      name: string;
+      level: string | null;
+      activePeriod: { id: number; name: string } | null;
+   } | null;
+   institutionPermissions?: string[];
    // page: Page;
    auth: Auth;
    customize: boolean;

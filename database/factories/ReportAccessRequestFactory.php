@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\ReportAccessRequest;
 use App\Models\AcademicPeriod;
+use App\Models\Institution;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -20,6 +21,7 @@ class ReportAccessRequestFactory extends Factory
     public function definition(): array
     {
         return [
+            'institution_id' => Institution::query()->value('id') ?? Institution::factory(),
             'academic_period_id' => AcademicPeriod::factory(),
             'student_id' => User::factory(),
             'reason' => fake()->sentence(),

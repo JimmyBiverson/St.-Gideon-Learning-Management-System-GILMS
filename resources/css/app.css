@@ -4,8 +4,6 @@
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-/* Scan the editor safelist file for Tailwind classes without executing it as JS */
-@source '../../Modules/Frontend/resources/js/lib/tailwind-safelist.tsx';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -199,6 +197,82 @@ html.public-frontend-scroll {
       0 12px 24px -4px rgba(145 158 171 / 12%);
 }
 
+.gilms-dashboard {
+   --background: #f5f2ea;
+   --foreground: #132238;
+   --card: #fffdf8;
+   --card-foreground: #132238;
+   --popover: #fffdf8;
+   --popover-foreground: #132238;
+   --primary: #006b48;
+   --primary-foreground: #ffffff;
+   --primary-900: color-mix(in oklch, var(--primary) 90%, black);
+   --primary-800: color-mix(in oklch, var(--primary) 80%, black);
+   --primary-700: color-mix(in oklch, var(--primary) 70%, black);
+   --primary-600: color-mix(in oklch, var(--primary) 60%, black);
+   --primary-400: color-mix(in oklch, var(--primary) 90%, white);
+   --primary-300: color-mix(in oklch, var(--primary) 80%, white);
+   --primary-200: color-mix(in oklch, var(--primary) 70%, white);
+   --primary-100: color-mix(in oklch, var(--primary) 60%, white);
+   --primary-50: color-mix(in oklch, var(--primary) 50%, white);
+   --secondary: #e3f3eb;
+   --secondary-foreground: #075c43;
+   --muted: #eceee8;
+   --muted-light: #edf0eb;
+   --muted-foreground: #596574;
+   --accent: #e3f3eb;
+   --accent-foreground: #075c43;
+   --border: #deddd4;
+   --input: #d3d8d1;
+   --ring: #087c58;
+   --sidebar: #0d1726;
+   --sidebar-foreground: #f1f5f3;
+   --sidebar-primary: #72ddb5;
+   --sidebar-primary-foreground: #0d1726;
+   --sidebar-accent: #172638;
+   --sidebar-accent-foreground: #f1f5f3;
+   --sidebar-border: #28384b;
+   --sidebar-ring: #72ddb5;
+}
+
+.dark .gilms-dashboard {
+   --background: #0d1726;
+   --foreground: #f1f5f3;
+   --card: #172638;
+   --card-foreground: #f1f5f3;
+   --popover: #172638;
+   --popover-foreground: #f1f5f3;
+   --primary: #72ddb5;
+   --primary-foreground: #0d1726;
+   --primary-900: color-mix(in oklch, var(--primary) 90%, black);
+   --primary-800: color-mix(in oklch, var(--primary) 80%, black);
+   --primary-700: color-mix(in oklch, var(--primary) 70%, black);
+   --primary-600: color-mix(in oklch, var(--primary) 60%, black);
+   --primary-400: color-mix(in oklch, var(--primary) 90%, white);
+   --primary-300: color-mix(in oklch, var(--primary) 80%, white);
+   --primary-200: color-mix(in oklch, var(--primary) 70%, white);
+   --primary-100: color-mix(in oklch, var(--primary) 60%, white);
+   --primary-50: color-mix(in oklch, var(--primary) 50%, white);
+   --secondary: #1d3d37;
+   --secondary-foreground: #a8f0d2;
+   --muted: #1d2d40;
+   --muted-light: #22354a;
+   --muted-foreground: #a9b6c5;
+   --accent: #1d3d37;
+   --accent-foreground: #a8f0d2;
+   --border: #33465c;
+   --input: #40536a;
+   --ring: #72ddb5;
+   --sidebar: #0d1726;
+   --sidebar-foreground: #f1f5f3;
+   --sidebar-primary: #72ddb5;
+   --sidebar-primary-foreground: #0d1726;
+   --sidebar-accent: #172638;
+   --sidebar-accent-foreground: #f1f5f3;
+   --sidebar-border: #28384b;
+   --sidebar-ring: #72ddb5;
+}
+
 .dark {
    --background: oklch(0.145 0 0);
    --foreground: oklch(0.985 0 0);
@@ -274,6 +348,26 @@ html.public-frontend-scroll {
    --card-shadow-card-xs:
       0 0 2px 0 rgba(145 158 171 / 20%),
       0 12px 24px -4px rgba(145 158 171 / 12%);
+}
+
+@media print {
+   .gilms-dashboard,
+   .dark .gilms-dashboard {
+      --background: #ffffff;
+      --foreground: #132238;
+      --card: #ffffff;
+      --card-foreground: #132238;
+      --popover: #ffffff;
+      --popover-foreground: #132238;
+      --primary: #006b48;
+      --primary-foreground: #ffffff;
+      --muted: #f1f2ef;
+      --muted-foreground: #46515e;
+      --border: #d5d7d2;
+      --sidebar: #ffffff;
+      --sidebar-foreground: #132238;
+      color-scheme: light;
+   }
 }
 
 @layer base {

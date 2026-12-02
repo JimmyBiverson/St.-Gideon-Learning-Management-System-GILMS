@@ -32,4 +32,24 @@ class Institution extends Model
             ->withPivot(['status', 'is_default'])
             ->withTimestamps();
     }
+
+    public function roles(): HasMany
+    {
+        return $this->hasMany(InstitutionRole::class);
+    }
+
+    public function roleAssignments(): HasMany
+    {
+        return $this->hasMany(InstitutionRoleAssignment::class);
+    }
+
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(InstitutionAuditLog::class);
+    }
+
+    public function academicPeriods(): HasMany
+    {
+        return $this->hasMany(AcademicPeriod::class);
+    }
 }

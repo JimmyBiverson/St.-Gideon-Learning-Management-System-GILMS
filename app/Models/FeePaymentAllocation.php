@@ -12,6 +12,7 @@ class FeePaymentAllocation extends Model
     use HasFactory;
 
     protected $fillable = [
+        'institution_id',
         'student_fee_payment_id',
         'student_fee_charge_id',
         'amount_ugx',

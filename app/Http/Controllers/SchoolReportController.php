@@ -4,23 +4,29 @@ namespace App\Http\Controllers;
 
 use App\Models\AcademicPeriod;
 use App\Models\AcademicReport;
+use App\Models\Institution;
+use App\Models\InstitutionMembership;
 use App\Models\ReportAccessRequest;
 use App\Models\User;
 use App\Services\AcademicReportAccessService;
+use App\Services\InstitutionRoleAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class SchoolReportController extends Controller
 {
-    public function store(Request $request, AcademicReportAccessService $reports): RedirectResponse
+    public function store(
+        Request $request,
+        AcademicReportAccessService $reports,
+        InstitutionRoleAccess $access,
+    ): RedirectResponse
     {
         $data = $request->validate([
-            'student_id' => ['required', Rule::exists('users', 'id')->where('role', 'student')->where('status', 1)],
+            'student_id' => ['required', 'integer'],
             'academic_period_id' => [
                 'required',
                 'integer',
-                Rule::exists('academic_periods', 'id'),
                 Rule::unique('academic_reports', 'academic_period_id')
                     ->where('student_id', (int) $request->input('student_id')),
             ],
@@ -32,8 +38,15 @@ class SchoolReportController extends Controller
             'results.*.comment' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $student = User::students()->active()->findOrFail($data['student_id']);
-        $period = AcademicPeriod::query()->findOrFail($data['academic_period_id']);
+        $institution = $this->currentInstitution($request, $access);
+        $student = User::students()->active()
+            ->whereHas('institutionMemberships', fn ($query) => $query
+                ->where('institution_id', $institution->id)
+                ->where('status', 'active'))
+            ->findOrFail($data['student_id']);
+        $period = AcademicPeriod::query()
+            ->where('institution_id', $institution->id)
+            ->findOrFail($data['academic_period_id']);
 
         $reports->createReport(
             $student,
@@ -92,5 +105,16 @@ class SchoolReportController extends Controller
                 ? 'Temporary report access granted until the selected expiry.'
                 : 'Temporary report access request declined.',
         );
+    }
+
+    private function currentInstitution(Request $request, InstitutionRoleAccess $access): Institution
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        $membership = $access->currentMembership($user, $request);
+        abort_unless($membership instanceof InstitutionMembership && $membership->institution, 403);
+
+        return $membership->institution;
     }
 }

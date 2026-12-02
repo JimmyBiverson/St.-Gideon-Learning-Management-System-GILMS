@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\AcademicReport;
+use App\Models\InstitutionMembership;
 use App\Models\ReportAccessRequest;
 use App\Services\AcademicReportAccessService;
+use App\Services\InstitutionRoleAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,9 +18,12 @@ class StudentAcademicReportController extends Controller
         Request $request,
         AcademicReport $report,
         AcademicReportAccessService $reports,
+        InstitutionRoleAccess $access,
     ): Response {
         abort_unless(
-            $report->student_id === $request->user()->id && $report->status === 'published',
+            $report->student_id === $request->user()->id
+                && $report->status === 'published'
+                && $report->institution_id === $this->institutionId($request, $access),
             404,
         );
 
@@ -53,9 +58,12 @@ class StudentAcademicReportController extends Controller
         Request $request,
         AcademicReport $report,
         AcademicReportAccessService $reports,
+        InstitutionRoleAccess $access,
     ) {
         abort_unless(
-            $report->student_id === $request->user()->id && $report->status === 'published',
+            $report->student_id === $request->user()->id
+                && $report->status === 'published'
+                && $report->institution_id === $this->institutionId($request, $access),
             404,
         );
         abort_unless(
@@ -113,5 +121,13 @@ class StudentAcademicReportController extends Controller
         );
 
         return back()->with('success', 'Your temporary report-access request was sent for review.');
+    }
+
+    private function institutionId(Request $request, InstitutionRoleAccess $access): int
+    {
+        $membership = $access->currentMembership($request->user(), $request);
+        abort_unless($membership instanceof InstitutionMembership, 404);
+
+        return $membership->institution_id;
     }
 }
