@@ -8,12 +8,14 @@ use App\Models\Institution;
 use App\Models\InstitutionAcademicEnrollment;
 use App\Models\InstitutionAcademicMarkSubmission;
 use App\Models\InstitutionAuditLog;
+use App\Models\InstitutionOnlineExamMapping;
 use App\Models\InstitutionTeachingAssignment;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\Exam\Models\ExamAttempt;
 
 class AcademicMarkSubmissionService
 {
@@ -309,10 +311,18 @@ class AcademicMarkSubmissionService
                 ->orderBy('learning_area')
                 ->lockForUpdate()
                 ->get();
+            $onlineMappings = InstitutionOnlineExamMapping::query()
+                ->where('institution_id', $institutionId)
+                ->where('academic_period_id', $period->id)
+                ->where('academic_group_id', $enrollment->academic_group_id)
+                ->where('is_active', true)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-            if ($allAssignments->isEmpty()) {
+            if ($allAssignments->isEmpty() && $onlineMappings->isEmpty()) {
                 throw ValidationException::withMessages([
-                    'student_id' => 'No teaching assignments exist for this learner’s group and period.',
+                    'student_id' => 'No physical marks or mapped online exams exist for this learner’s group and period.',
                 ]);
             }
 
@@ -340,6 +350,7 @@ class AcademicMarkSubmissionService
                 $submission = $submissions->get($assignment->id);
 
                 return [
+                    'assessment_type' => 'physical',
                     'item' => $submission->learning_area_snapshot,
                     'course_code' => $submission->course_code_snapshot,
                     'score' => $submission->score === null ? null : (float) $submission->score,
@@ -347,6 +358,10 @@ class AcademicMarkSubmissionService
                     'comment' => $submission->comment,
                 ];
             })->all();
+            $results = array_merge(
+                $results,
+                $this->onlineExamResults($onlineMappings, $student->id, $period),
+            );
 
             $report = AcademicReport::query()->create([
                 'institution_id' => $institutionId,
@@ -373,6 +388,75 @@ class AcademicMarkSubmissionService
 
             return $report;
         });
+    }
+
+    /**
+     * @param  Collection<int, InstitutionOnlineExamMapping>  $mappings
+     * @return array<int, array<string, mixed>>
+     */
+    private function onlineExamResults(Collection $mappings, int $studentId, AcademicPeriod $period): array
+    {
+        if ($mappings->isEmpty()) {
+            return [];
+        }
+
+        $attempts = ExamAttempt::query()
+            ->where('user_id', $studentId)
+            ->whereIn('exam_id', $mappings->pluck('exam_id'))
+            ->whereIn('status', ['completed', 'submitted'])
+            ->whereDate('end_time', '>=', $period->starts_on)
+            ->whereDate('end_time', '<=', $period->ends_on)
+            ->orderBy('exam_id')
+            ->orderBy('attempt_number')
+            ->lockForUpdate()
+            ->get()
+            ->groupBy('exam_id');
+
+        if ($attempts->flatten(1)->contains(fn (ExamAttempt $attempt): bool => $attempt->status === 'submitted')) {
+            throw ValidationException::withMessages([
+                'student_id' => 'A mapped online exam attempt is awaiting grading. Complete its marking before compiling this report.',
+            ]);
+        }
+
+        $results = [];
+        foreach ($mappings as $mapping) {
+            $examAttempts = $attempts->get($mapping->exam_id, collect())
+                ->where('status', 'completed');
+
+            if ($examAttempts->isEmpty()) {
+                $results[] = [
+                    'assessment_type' => 'online_exam',
+                    'item' => $mapping->learning_area_snapshot,
+                    'assessment_name' => $mapping->exam_title_snapshot,
+                    'attempt_number' => null,
+                    'score' => null,
+                    'total_marks' => (float) $mapping->total_marks_snapshot,
+                    'grade' => null,
+                    'comment' => null,
+                    'status' => 'not_attempted',
+                    'completed_at' => null,
+                ];
+
+                continue;
+            }
+
+            foreach ($examAttempts as $attempt) {
+                $results[] = [
+                    'assessment_type' => 'online_exam',
+                    'item' => $mapping->learning_area_snapshot,
+                    'assessment_name' => $mapping->exam_title_snapshot,
+                    'attempt_number' => $attempt->attempt_number,
+                    'score' => (float) $attempt->obtained_marks,
+                    'total_marks' => (float) $attempt->total_marks,
+                    'grade' => null,
+                    'comment' => null,
+                    'status' => 'completed',
+                    'completed_at' => $attempt->end_time?->toIso8601String(),
+                ];
+            }
+        }
+
+        return $results;
     }
 
     private function institutionIdFor(User $user): int

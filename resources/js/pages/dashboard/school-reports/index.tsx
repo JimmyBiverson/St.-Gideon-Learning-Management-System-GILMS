@@ -1,6 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { BookOpenCheck, ClipboardCheck, FileCheck2, GraduationCap, ShieldCheck } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -48,6 +49,18 @@ type MarkSubmission = Mark & {
    teaching_assignment: { id: number; learning_area: string; course_code: string | null };
 };
 
+type OnlineExamMapping = {
+   id: number;
+   academic_period_id: number;
+   academic_period_name: string;
+   academic_group_id: number;
+   academic_group_name: string;
+   exam_id: number;
+   exam_title: string;
+   learning_area: string;
+   total_marks: string | number;
+};
+
 interface SchoolReportsProps extends SharedData {
    institution: { name: string; academic_level: string | null };
    permissions: string[];
@@ -62,9 +75,14 @@ interface SchoolReportsProps extends SharedData {
       group_name: string;
       required_marks: number;
       approved_marks: number;
+      mapped_online_exams: number;
       has_report: boolean;
    }>;
    reports: Report[];
+   onlineExamMappings: OnlineExamMapping[];
+   academicPeriods: Array<{ id: number; name: string; level: string }>;
+   academicGroups: Array<{ id: number; name: string; level_snapshot: string }>;
+   onlineExams: Array<{ id: number; title: string; total_marks: string | number }>;
 }
 
 const academicUrl = '/dashboard/school-academics';
@@ -215,9 +233,17 @@ const SchoolReports = (props: SchoolReportsProps) => {
       grade: '',
       comment: '',
    });
+   const mappingForm = useForm({
+      academic_period_id: '',
+      academic_group_id: '',
+      exam_id: '',
+      learning_area: '',
+   });
    const assignment = assignments.find((row) => row.id.toString() === assignmentId);
    const selectedLearner = assignment?.learners.find((learner) => learner.id.toString() === studentId);
    const selectedSubmission = selectedLearner?.submission;
+   const selectedPeriod = props.academicPeriods.find((period) => period.id.toString() === mappingForm.data.academic_period_id);
+   const mappingGroups = props.academicGroups.filter((group) => group.level_snapshot === selectedPeriod?.level);
 
    const selectAssignment = (value: string) => {
       setAssignmentId(value);
@@ -386,8 +412,8 @@ const SchoolReports = (props: SchoolReportsProps) => {
          {can('reports.publish') && (
             <Card className="border-border/70 p-5">
                <div className="mb-4">
-                  <h2 className="font-semibold">Compile approved marks into reports</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">A draft report is created only after every active learning area assigned to that learner’s group has an approved mark.</p>
+                  <h2 className="font-semibold">Compile period results into reports</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">A draft report snapshots approved physical marks and completed online attempts mapped to the learner’s group and period. Attempts awaiting manual grading must be finalized first.</p>
                </div>
                <div className="overflow-x-auto">
                   <table className="w-full min-w-[700px] text-sm">
@@ -396,14 +422,18 @@ const SchoolReports = (props: SchoolReportsProps) => {
                      </thead>
                      <tbody>
                         {props.compileTargets.map((target) => {
-                           const ready = target.required_marks > 0 && target.approved_marks === target.required_marks && !target.has_report;
+                           const physicalMarksReady = target.required_marks > 0 && target.approved_marks === target.required_marks;
+                           const onlineOnlyReady = target.required_marks === 0 && target.mapped_online_exams > 0;
+                           const ready = (physicalMarksReady || onlineOnlyReady) && !target.has_report;
 
                            return (
                               <tr key={`${target.academic_period_id}-${target.student_id}`} className="border-b last:border-0">
                                  <td className="px-3 py-3 font-medium">{target.student_name}</td>
                                  <td className="px-3 py-3">{target.group_name} · {target.period_name}</td>
                                  <td className="px-3 py-3">
-                                    {target.has_report ? 'Report already exists' : target.required_marks === 0 ? 'No active assignments' : `${target.approved_marks} / ${target.required_marks}`}
+                                    {target.has_report
+                                       ? 'Report already exists'
+                                       : `${target.approved_marks} / ${target.required_marks} physical marks · ${target.mapped_online_exams} mapped online exam(s)`}
                                  </td>
                                  <td className="px-3 py-3 text-right">
                                     {ready && (
@@ -425,6 +455,126 @@ const SchoolReports = (props: SchoolReportsProps) => {
                         {props.compileTargets.length === 0 && <tr><td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">No active period enrollments are ready for compilation.</td></tr>}
                      </tbody>
                   </table>
+               </div>
+            </Card>
+         )}
+
+         {can('institution.academics.manage') && (
+            <Card className="border-border/70 p-5">
+               <div className="mb-4">
+                  <h2 className="font-semibold">Map online exams to academic groups</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                     Explicitly associate a published online exam with the institution, period, and learner group. Exam difficulty level is not used as the institution level.
+                  </p>
+               </div>
+               <form
+                  className="grid gap-4 md:grid-cols-2 xl:grid-cols-4"
+                  onSubmit={(event) => {
+                     event.preventDefault();
+                     mappingForm.post(`${academicUrl}/online-exam-mappings`, {
+                        preserveScroll: true,
+                        onSuccess: () => mappingForm.reset(),
+                     });
+                  }}
+               >
+                  <div className="space-y-2">
+                     <Label htmlFor="online-exam-period">Academic period</Label>
+                     <select
+                        id="online-exam-period"
+                        className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                        value={mappingForm.data.academic_period_id}
+                        onChange={(event) => mappingForm.setData({
+                           ...mappingForm.data,
+                           academic_period_id: event.target.value,
+                           academic_group_id: '',
+                        })}
+                        required
+                     >
+                        <option value="">Choose a period</option>
+                        {props.academicPeriods.map((period) => (
+                           <option key={period.id} value={period.id}>{period.name} · {period.level}</option>
+                        ))}
+                     </select>
+                     <InputError message={mappingForm.errors.academic_period_id} />
+                  </div>
+                  <div className="space-y-2">
+                     <Label htmlFor="online-exam-group">Class, stream, programme or cohort</Label>
+                     <select
+                        id="online-exam-group"
+                        className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                        value={mappingForm.data.academic_group_id}
+                        onChange={(event) => mappingForm.setData('academic_group_id', event.target.value)}
+                        disabled={!selectedPeriod}
+                        required
+                     >
+                        <option value="">Choose a group</option>
+                        {mappingGroups.map((group) => (
+                           <option key={group.id} value={group.id}>{group.name}</option>
+                        ))}
+                     </select>
+                     <InputError message={mappingForm.errors.academic_group_id} />
+                  </div>
+                  <div className="space-y-2">
+                     <Label htmlFor="online-exam-select">Published online exam</Label>
+                     <select
+                        id="online-exam-select"
+                        className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                        value={mappingForm.data.exam_id}
+                        onChange={(event) => mappingForm.setData('exam_id', event.target.value)}
+                        required
+                     >
+                        <option value="">Choose an exam</option>
+                        {props.onlineExams.map((exam) => (
+                           <option key={exam.id} value={exam.id}>{exam.title} · {exam.total_marks} marks</option>
+                        ))}
+                     </select>
+                     <InputError message={mappingForm.errors.exam_id} />
+                  </div>
+                  <div className="space-y-2">
+                     <Label htmlFor="online-exam-area">Learning area</Label>
+                     <Input
+                        id="online-exam-area"
+                        maxLength={100}
+                        value={mappingForm.data.learning_area}
+                        onChange={(event) => mappingForm.setData('learning_area', event.target.value)}
+                        placeholder="e.g. Mathematics"
+                        required
+                     />
+                     <InputError message={mappingForm.errors.learning_area} />
+                  </div>
+                  <div className="flex items-end xl:col-span-4">
+                     <Button type="submit" disabled={mappingForm.processing || props.academicPeriods.length === 0 || props.academicGroups.length === 0 || props.onlineExams.length === 0}>
+                        {mappingForm.processing ? 'Saving mapping…' : 'Map exam'}
+                     </Button>
+                  </div>
+               </form>
+               {(props.academicPeriods.length === 0 || props.academicGroups.length === 0 || props.onlineExams.length === 0) && (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                     To map an exam, set up an academic period and group, and publish at least one online exam.
+                  </p>
+               )}
+               <div className="mt-6 divide-y">
+                  {props.onlineExamMappings.map((mapping) => (
+                     <div key={mapping.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                           <p className="font-medium">{mapping.exam_title} · {mapping.learning_area}</p>
+                           <p className="mt-1 text-sm text-muted-foreground">
+                              {mapping.academic_group_name} · {mapping.academic_period_name} · {mapping.total_marks} marks
+                           </p>
+                        </div>
+                        <Button
+                           type="button"
+                           size="sm"
+                           variant="outline"
+                           onClick={() => router.patch(`${academicUrl}/online-exam-mappings/${mapping.id}/deactivate`, {}, { preserveScroll: true })}
+                        >
+                           Deactivate
+                        </Button>
+                     </div>
+                  ))}
+                  {props.onlineExamMappings.length === 0 && (
+                     <p className="border-t py-5 text-sm text-muted-foreground">No online exams are mapped to a learner group and academic period.</p>
+                  )}
                </div>
             </Card>
          )}

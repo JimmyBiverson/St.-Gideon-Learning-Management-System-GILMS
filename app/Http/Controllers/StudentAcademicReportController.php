@@ -83,14 +83,41 @@ class StudentAcademicReportController extends Controller
             fputcsv($stream, ['Academic period', $report->period_name_snapshot], ',', '"', '\\');
             fputcsv($stream, ['Institution level', $report->level_snapshot], ',', '"', '\\');
             fputcsv($stream, [], ',', '"', '\\');
-            fputcsv($stream, ['Learning area', 'Score', 'Grade', 'Comment'], ',', '"', '\\');
 
-            foreach ($report->results as $result) {
+            $physicalResults = array_filter(
+                $report->results,
+                fn (array $result): bool => ($result['assessment_type'] ?? 'physical') === 'physical',
+            );
+            $onlineResults = array_filter(
+                $report->results,
+                fn (array $result): bool => ($result['assessment_type'] ?? 'physical') === 'online_exam',
+            );
+
+            fputcsv($stream, ['Physical examination marks (teacher assessed)'], ',', '"', '\\');
+            fputcsv($stream, ['Learning area', 'Score', 'Grade', 'Teacher comment'], ',', '"', '\\');
+
+            foreach ($physicalResults as $result) {
                 fputcsv($stream, [
                     $result['item'] ?? '',
                     $result['score'] ?? '',
                     $result['grade'] ?? '',
                     $result['comment'] ?? '',
+                ], ',', '"', '\\');
+            }
+
+            fputcsv($stream, [], ',', '"', '\\');
+            fputcsv($stream, ['Online examination results'], ',', '"', '\\');
+            fputcsv($stream, ['Exam', 'Learning area', 'Attempt', 'Score', 'Total marks', 'Status', 'Completed at'], ',', '"', '\\');
+
+            foreach ($onlineResults as $result) {
+                fputcsv($stream, [
+                    $result['assessment_name'] ?? '',
+                    $result['item'] ?? '',
+                    $result['attempt_number'] ?? '',
+                    $result['score'] ?? '',
+                    $result['total_marks'] ?? '',
+                    $result['status'] ?? '',
+                    $result['completed_at'] ?? '',
                 ], ',', '"', '\\');
             }
 

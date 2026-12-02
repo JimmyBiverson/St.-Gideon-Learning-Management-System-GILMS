@@ -9,10 +9,14 @@ use App\Models\InstitutionMembership;
 use App\Models\InstitutionRole;
 use App\Models\InstitutionRoleAssignment;
 use App\Models\InstitutionTeachingAssignment;
+use App\Models\Instructor;
 use App\Models\StudentFeeCharge;
 use App\Models\User;
 use App\Services\InstitutionRoleCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Exam\Models\Exam;
+use Modules\Exam\Models\ExamAttempt;
+use Modules\Exam\Models\ExamCategory;
 use Tests\TestCase;
 
 uses(RefreshDatabase::class);
@@ -238,6 +242,7 @@ it('limits mark entry to assigned learners and requires independent moderation b
     $report = AcademicReport::query()->firstOrFail();
     expect($report->status)->toBe('draft')
         ->and($report->results)->toHaveCount(2)
+        ->and($report->results[0]['assessment_type'])->toBe('physical')
         ->and($report->results[0]['item'])->toBe('English')
         ->and($report->results[1]['item'])->toBe('Mathematics')
         ->and($report->markSubmissions)->toHaveCount(2);
@@ -293,4 +298,168 @@ it('does not let a teacher use an assignment from another institution', function
         ->assertNotFound();
 
     expect(\App\Models\InstitutionAcademicMarkSubmission::query()->count())->toBe(0);
+});
+
+it('maps online exams explicitly and snapshots only finalized attempts into the learner report', function () {
+    $institution = Institution::factory()->create(['academic_level' => 'secondary']);
+    $otherInstitution = Institution::factory()->create(['academic_level' => 'secondary']);
+    $admin = createMarkWorkflowMember($institution, 'admin', true);
+    $student = createMarkWorkflowMember($institution, 'student');
+    $period = AcademicPeriod::factory()->create([
+        'institution_id' => $institution->id,
+        'name' => 'Term Three',
+        'level' => 'secondary',
+        'starts_on' => '2026-01-01',
+        'ends_on' => '2026-12-31',
+    ]);
+    $group = createMarkWorkflowGroup($institution);
+    createMarkWorkflowEnrollment($institution, $period, $group, $student);
+    $instructorUser = User::factory()->create(['role' => 'instructor', 'status' => 1]);
+    $instructor = Instructor::query()->create([
+        'user_id' => $instructorUser->id,
+        'skills' => [],
+        'biography' => 'Academic assessment instructor.',
+        'resume' => 'resume.pdf',
+        'designation' => 'Lecturer',
+        'status' => 'approved',
+        'payout_methods' => [],
+    ]);
+    $category = ExamCategory::query()->create([
+        'title' => 'Academic assessments',
+        'slug' => 'academic-assessments',
+        'icon' => 'book',
+        'status' => true,
+    ]);
+    $exam = Exam::query()->create([
+        'title' => 'Algebra assessment',
+        'slug' => 'algebra-assessment',
+        'instructor_id' => $instructor->id,
+        'exam_category_id' => $category->id,
+        'status' => 'published',
+        'total_marks' => 20,
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('school-academics.online-exam-mappings.store'), [
+            'academic_period_id' => $period->id,
+            'academic_group_id' => $group->id,
+            'exam_id' => $exam->id,
+            'learning_area' => 'Mathematics',
+        ])
+        ->assertSessionHasNoErrors();
+
+    $this->post(route('school-academics.online-exam-mappings.store'), [
+        'academic_period_id' => $period->id,
+        'academic_group_id' => $group->id,
+        'exam_id' => $exam->id,
+        'learning_area' => 'Mathematics',
+    ])->assertSessionHasErrors('exam_id');
+
+    $wrongLevelGroup = \App\Models\InstitutionAcademicGroup::factory()->create([
+        'institution_id' => $institution->id,
+        'name' => 'Primary class',
+        'group_type' => 'class',
+        'level_snapshot' => 'primary',
+    ]);
+    $this->post(route('school-academics.online-exam-mappings.store'), [
+        'academic_period_id' => $period->id,
+        'academic_group_id' => $wrongLevelGroup->id,
+        'exam_id' => $exam->id,
+        'learning_area' => 'Mathematics',
+    ])->assertSessionHasErrors('academic_group_id');
+
+    $this->post(route('school-academics.online-exam-mappings.store'), [
+        'academic_period_id' => $period->id,
+        'academic_group_id' => createMarkWorkflowGroup($otherInstitution)->id,
+        'exam_id' => $exam->id,
+        'learning_area' => 'Mathematics',
+    ])->assertNotFound();
+
+    $mapping = \App\Models\InstitutionOnlineExamMapping::query()->firstOrFail();
+    $exam->update(['title' => 'Renamed Algebra assessment']);
+    ExamAttempt::query()->create([
+        'user_id' => $student->id,
+        'exam_id' => $exam->id,
+        'attempt_number' => 1,
+        'start_time' => '2026-05-01 09:00:00',
+        'end_time' => '2026-05-01 09:30:00',
+        'total_marks' => 20,
+        'obtained_marks' => 15,
+        'status' => 'completed',
+    ]);
+    ExamAttempt::query()->create([
+        'user_id' => User::factory()->create(['role' => 'student', 'status' => 1])->id,
+        'exam_id' => $exam->id,
+        'attempt_number' => 1,
+        'start_time' => '2026-05-01 09:00:00',
+        'end_time' => '2026-05-01 09:30:00',
+        'total_marks' => 20,
+        'obtained_marks' => 20,
+        'status' => 'completed',
+    ]);
+    ExamAttempt::query()->create([
+        'user_id' => $student->id,
+        'exam_id' => $exam->id,
+        'attempt_number' => 3,
+        'start_time' => '2025-12-30 09:00:00',
+        'end_time' => '2025-12-30 09:30:00',
+        'total_marks' => 20,
+        'obtained_marks' => 19,
+        'status' => 'completed',
+    ]);
+    $pendingAttempt = ExamAttempt::query()->create([
+        'user_id' => $student->id,
+        'exam_id' => $exam->id,
+        'attempt_number' => 2,
+        'start_time' => '2026-05-02 09:00:00',
+        'end_time' => '2026-05-02 09:30:00',
+        'total_marks' => 20,
+        'obtained_marks' => 17,
+        'status' => 'submitted',
+    ]);
+
+    $this->post(route('school-academics.reports.compile'), [
+        'student_id' => $student->id,
+        'academic_period_id' => $period->id,
+    ])->assertSessionHasErrors('student_id');
+    expect(AcademicReport::query()->count())->toBe(0);
+
+    $pendingAttempt->update(['status' => 'completed']);
+    $this->post(route('school-academics.reports.compile'), [
+        'student_id' => $student->id,
+        'academic_period_id' => $period->id,
+    ])->assertSessionHasNoErrors();
+
+    $report = AcademicReport::query()->firstOrFail();
+    expect($report->results)->toHaveCount(2)
+        ->and($report->results[0])->toMatchArray([
+            'assessment_type' => 'online_exam',
+            'item' => 'Mathematics',
+            'assessment_name' => 'Algebra assessment',
+            'attempt_number' => 1,
+            'score' => 15.0,
+            'total_marks' => 20.0,
+        ])
+        ->and($report->results[1]['attempt_number'])->toBe(2);
+
+    $this->patch(route('school-academics.online-exam-mappings.deactivate', $mapping->id))
+        ->assertSessionHasNoErrors();
+    expect($report->fresh()->results)->toBe($report->results);
+
+    $this->post(route('school-academics.reports.submit', $report))->assertSessionHasNoErrors();
+    $this->post(route('school-academics.reports.approve', $report))->assertSessionHasNoErrors();
+    $this->post(route('school-academics.reports.publish', $report))->assertSessionHasNoErrors();
+
+    $this->actingAs($student)
+        ->get(route('student.reports.show', $report))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('report.results.0.assessment_type', 'online_exam')
+            ->where('report.results.0.assessment_name', 'Algebra assessment'));
+
+    $download = $this->get(route('student.reports.download', $report))->assertDownload("academic-report-{$report->id}.csv");
+    expect($download->streamedContent())
+        ->toContain('Physical examination marks (teacher assessed)')
+        ->toContain('Online examination results')
+        ->toContain('Algebra assessment');
 });
