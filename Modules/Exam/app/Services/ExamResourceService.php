@@ -27,17 +27,19 @@ class ExamResourceService
 
     public function resourceUpdate(ExamResource $resource, array $data): bool
     {
-        if ($data['type'] === 'link') {
-            $resource->update($data);
+        $oldUrl = $resource->resource;
+        $newUrl = $data['type'] === 'link' ? $data['resource'] : (($data['resource_url'] ?? null) ?: $oldUrl);
+        $wasUpload = $resource->type !== 'link';
+
+        if (! $resource->update(['type' => $data['type'], 'title' => $data['title'], 'resource' => $newUrl])) {
+            return false;
         }
 
-        if (empty($data['resource_url'])) {
-            $resource->update($data);
-        } else {
-            $chunkedUpload = ChunkedUpload::where('file_url', $data['resource'])->first();
-            $chunkedUpload && $this->uploaderService->deleteFile($chunkedUpload);
-
-            $resource->update([...$data, 'resource' => $data['resource_url']]);
+        if ($wasUpload && $oldUrl && $newUrl !== $oldUrl && ! ExamResource::where('resource', $oldUrl)->exists()) {
+            $upload = ChunkedUpload::where('file_url', $oldUrl)->first();
+            if ($upload) {
+                $this->uploaderService->deleteFile($upload);
+            }
         }
 
         return true;
