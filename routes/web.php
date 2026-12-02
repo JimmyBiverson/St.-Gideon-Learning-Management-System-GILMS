@@ -55,12 +55,6 @@ Route::middleware(['web'])->group(function () {
             Route::get('reports', [SchoolReportController::class, 'index'])
                 ->middleware('institution.permission:reports.view')
                 ->name('reports.index');
-            Route::post('online-exam-mappings', [SchoolReportController::class, 'storeOnlineExamMapping'])
-                ->middleware('institution.permission:institution.academics.manage')
-                ->name('online-exam-mappings.store');
-            Route::patch('online-exam-mappings/{mappingId}/deactivate', [SchoolReportController::class, 'deactivateOnlineExamMapping'])
-                ->middleware('institution.permission:institution.academics.manage')
-                ->name('online-exam-mappings.deactivate');
             Route::post('mark-submissions', [SchoolReportController::class, 'storeMarkSubmission'])
                 ->middleware('institution.permission:reports.submit')
                 ->name('mark-submissions.store');

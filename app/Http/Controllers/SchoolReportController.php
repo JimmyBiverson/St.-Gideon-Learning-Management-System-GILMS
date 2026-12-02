@@ -5,9 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AcademicPeriod;
 use App\Models\AcademicReport;
 use App\Models\InstitutionAcademicEnrollment;
-use App\Models\InstitutionAcademicGroup;
 use App\Models\InstitutionAcademicMarkSubmission;
-use App\Models\InstitutionOnlineExamMapping;
 use App\Models\InstitutionTeachingAssignment;
 use App\Models\Institution;
 use App\Models\InstitutionMembership;
@@ -15,14 +13,12 @@ use App\Models\ReportAccessRequest;
 use App\Models\User;
 use App\Services\AcademicMarkSubmissionService;
 use App\Services\AcademicReportAccessService;
-use App\Services\InstitutionOnlineExamMappingService;
 use App\Services\InstitutionRoleAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
-use Modules\Exam\Models\Exam;
 
 class SchoolReportController extends Controller
 {
@@ -39,7 +35,6 @@ class SchoolReportController extends Controller
         $permissions = $access->permissionsFor($actor, $institution, $request);
         $canReviewMarks = in_array('reports.approve', $permissions, true);
         $canCompileReports = in_array('reports.publish', $permissions, true);
-        $canManageAcademics = in_array('institution.academics.manage', $permissions, true);
 
         $activeAssignments = InstitutionTeachingAssignment::query()
             ->where('institution_id', $institution->id)
@@ -157,47 +152,6 @@ class SchoolReportController extends Controller
             ->latest('id')
             ->limit(100)
             ->get();
-        $onlineExamMappings = collect();
-        $academicPeriods = collect();
-        $academicGroups = collect();
-        $onlineExams = collect();
-
-        if ($canManageAcademics) {
-            $onlineExamMappings = InstitutionOnlineExamMapping::query()
-                ->where('institution_id', $institution->id)
-                ->where('is_active', true)
-                ->with(['academicPeriod:id,name', 'academicGroup:id,name', 'exam:id,title'])
-                ->orderByDesc('id')
-                ->get()
-                ->map(fn (InstitutionOnlineExamMapping $mapping): array => [
-                    'id' => $mapping->id,
-                    'academic_period_id' => $mapping->academic_period_id,
-                    'academic_period_name' => $mapping->academicPeriod?->name,
-                    'academic_group_id' => $mapping->academic_group_id,
-                    'academic_group_name' => $mapping->academicGroup?->name,
-                    'exam_id' => $mapping->exam_id,
-                    'exam_title' => $mapping->exam_title_snapshot,
-                    'learning_area' => $mapping->learning_area_snapshot,
-                    'total_marks' => $mapping->total_marks_snapshot,
-                ])
-                ->values();
-            $academicPeriods = AcademicPeriod::query()
-                ->where('institution_id', $institution->id)
-                ->orderByDesc('starts_on')
-                ->get(['id', 'name', 'level']);
-            $academicGroups = InstitutionAcademicGroup::query()
-                ->where('institution_id', $institution->id)
-                ->where('is_active', true)
-                ->whereDoesntHave('children', fn ($query) => $query
-                    ->where('institution_id', $institution->id)
-                    ->where('is_active', true))
-                ->orderBy('name')
-                ->get(['id', 'name', 'level_snapshot']);
-            $onlineExams = Exam::query()
-                ->published()
-                ->orderBy('title')
-                ->get(['id', 'title', 'total_marks']);
-        }
 
         if ($canCompileReports) {
             $approvedMarks = InstitutionAcademicMarkSubmission::query()
@@ -212,12 +166,6 @@ class SchoolReportController extends Controller
             $assignmentsByPeriodAndGroup = $allAssignments->groupBy(
                 fn (InstitutionTeachingAssignment $assignment): string => "{$assignment->academic_period_id}:{$assignment->academic_group_id}",
             );
-            $onlineExamsByPeriodAndGroup = InstitutionOnlineExamMapping::query()
-                ->where('institution_id', $institution->id)
-                ->where('is_active', true)
-                ->get(['academic_period_id', 'academic_group_id'])
-                ->groupBy(fn (InstitutionOnlineExamMapping $mapping): string => "{$mapping->academic_period_id}:{$mapping->academic_group_id}")
-                ->map(fn ($mappings): int => $mappings->count());
             $reportKeys = AcademicReport::query()
                 ->where('institution_id', $institution->id)
                 ->get(['academic_period_id', 'student_id'])
@@ -226,13 +174,11 @@ class SchoolReportController extends Controller
             $compileTargets = $enrollments->map(function (InstitutionAcademicEnrollment $enrollment) use (
                 $approvedMarks,
                 $assignmentsByPeriodAndGroup,
-                $onlineExamsByPeriodAndGroup,
                 $reportKeys,
                 $marks,
             ): array {
                 $key = "{$enrollment->academic_period_id}:{$enrollment->academic_group_id}";
                 $allGroupAssignments = $assignmentsByPeriodAndGroup->get($key, collect());
-                $mappedOnlineExams = $onlineExamsByPeriodAndGroup->get($key, 0);
                 $approvedAssignmentIds = $allGroupAssignments
                     ->filter(fn (InstitutionTeachingAssignment $assignment): bool => $approvedMarks->has("{$enrollment->academic_period_id}:{$enrollment->academic_group_id}:{$enrollment->student_id}:{$assignment->id}"))
                     ->pluck('id');
@@ -249,7 +195,6 @@ class SchoolReportController extends Controller
                     'group_name' => $enrollment->group_name_snapshot,
                     'required_marks' => $groupAssignments->count(),
                     'approved_marks' => $approvedCount,
-                    'mapped_online_exams' => $mappedOnlineExams,
                     'has_report' => $reportKeys->has("{$enrollment->academic_period_id}:{$enrollment->student_id}"),
                 ];
             })->unique(fn (array $target): string => "{$target['academic_period_id']}:{$target['student_id']}")
@@ -269,52 +214,7 @@ class SchoolReportController extends Controller
                 : collect(),
             'compileTargets' => $compileTargets,
             'reports' => $reports,
-            'onlineExamMappings' => $onlineExamMappings,
-            'academicPeriods' => $academicPeriods,
-            'academicGroups' => $academicGroups,
-            'onlineExams' => $onlineExams,
         ]);
-    }
-
-    public function storeOnlineExamMapping(
-        Request $request,
-        InstitutionRoleAccess $access,
-        InstitutionOnlineExamMappingService $mappings,
-    ): RedirectResponse {
-        $data = $request->validate([
-            'academic_period_id' => ['required', 'integer'],
-            'academic_group_id' => ['required', 'integer'],
-            'exam_id' => ['required', 'integer'],
-            'learning_area' => ['required', 'string', 'max:100'],
-        ]);
-        $institution = $this->currentInstitution($request, $access);
-        $actor = $request->user();
-        abort_unless($actor instanceof User, 401);
-
-        $mapping = $mappings->create(
-            $institution,
-            $actor,
-            (int) $data['academic_period_id'],
-            (int) $data['academic_group_id'],
-            (int) $data['exam_id'],
-            $data['learning_area'],
-        );
-
-        return back()->with('success', "{$mapping->exam_title_snapshot} is mapped to the selected group and period.");
-    }
-
-    public function deactivateOnlineExamMapping(
-        Request $request,
-        int $mappingId,
-        InstitutionRoleAccess $access,
-        InstitutionOnlineExamMappingService $mappings,
-    ): RedirectResponse {
-        $institution = $this->currentInstitution($request, $access);
-        $actor = $request->user();
-        abort_unless($actor instanceof User, 401);
-        $mappings->deactivate($institution, $actor, $mappingId);
-
-        return back()->with('success', 'Online exam mapping deactivated. Existing report snapshots are unchanged.');
     }
 
     public function store(
@@ -442,7 +342,7 @@ class SchoolReportController extends Controller
         abort_unless($actor instanceof User, 401);
         $report = $marks->compileReport((int) $data['student_id'], (int) $data['academic_period_id'], $actor);
 
-        return back()->with('success', "Physical marks and mapped online exam results compiled into report #{$report->id}. It still requires its separate publication workflow.");
+        return back()->with('success', "Approved marks compiled into report #{$report->id}. The report still requires its separate publication workflow.");
     }
 
     public function submit(

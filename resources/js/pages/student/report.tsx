@@ -16,16 +16,10 @@ interface ReportPageProps extends SharedData {
       level: string;
       summary: string | null;
       results: Array<{
-         assessment_type?: 'physical' | 'online_exam';
          item: string;
-         assessment_name?: string | null;
-         attempt_number?: number | null;
          score: string | number | null;
-         total_marks?: string | number | null;
          grade: string | null;
          comment: string | null;
-         status?: string;
-         completed_at?: string | null;
       }> | null;
       published_at: string | null;
    };
@@ -43,8 +37,6 @@ const formatUgx = (amount: number) =>
 
 const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
    const requestForm = useForm({ reason: '' });
-   const physicalResults = report.results?.filter((result) => (result.assessment_type ?? 'physical') === 'physical') ?? [];
-   const onlineResults = report.results?.filter((result) => result.assessment_type === 'online_exam') ?? [];
 
    return (
       <>
@@ -86,73 +78,28 @@ const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
 
                {access.accessible && report.results ? (
                   <>
-                     <section className="mt-5">
-                           <h2 className="font-semibold">Physical examination marks</h2>
-                           <p className="mt-1 text-sm text-muted-foreground print:text-black">Marks entered by your teacher or lecturer and approved for this report.</p>
-                           {physicalResults.length > 0 ? (
-                              <div className="overflow-x-auto">
-                              <table className="mt-3 w-full min-w-[520px] text-sm">
-                                 <thead className="border-b bg-muted/50 text-left print:bg-white print:text-black">
-                                    <tr>
-                                       <th className="px-4 py-3 font-semibold">Learning area</th>
-                                       <th className="px-4 py-3 text-right font-semibold">Score</th>
-                                       <th className="px-4 py-3 font-semibold">Grade</th>
-                                       <th className="px-4 py-3 font-semibold">Teacher comment</th>
-                                    </tr>
-                                 </thead>
-                                 <tbody>
-                                    {physicalResults.map((result, index) => (
-                                       <tr key={`${result.item}-${index}`} className="border-b">
-                                          <td className="px-4 py-3 font-medium">{result.item}</td>
-                                          <td className="px-4 py-3 text-right tabular-nums">{result.score ?? '—'}</td>
-                                          <td className="px-4 py-3">{result.grade ?? '—'}</td>
-                                          <td className="px-4 py-3">{result.comment ?? '—'}</td>
-                                       </tr>
-                                    ))}
-                                 </tbody>
-                              </table>
-                              </div>
-                           ) : (
-                              <p className="mt-3 text-sm text-muted-foreground print:text-black">No physical examination marks were recorded for this report.</p>
-                           )}
-                     </section>
-                     <section className="mt-6">
-                           <h2 className="font-semibold">Online examination results</h2>
-                           <p className="mt-1 text-sm text-muted-foreground print:text-black">Completed attempts for online exams mapped to your group and academic period.</p>
-                           {onlineResults.length > 0 ? (
-                              <div className="overflow-x-auto">
-                              <table className="mt-3 w-full min-w-[620px] text-sm">
-                                 <thead className="border-b bg-muted/50 text-left print:bg-white print:text-black">
-                                    <tr>
-                                       <th className="px-4 py-3 font-semibold">Exam / learning area</th>
-                                       <th className="px-4 py-3 text-right font-semibold">Score</th>
-                                       <th className="px-4 py-3 font-semibold">Attempt</th>
-                                       <th className="px-4 py-3 font-semibold">Status</th>
-                                       <th className="px-4 py-3 font-semibold">Completed</th>
-                                    </tr>
-                                 </thead>
-                                 <tbody>
-                                    {onlineResults.map((result, index) => (
-                                       <tr key={`${result.assessment_name}-${result.attempt_number}-${index}`} className="border-b">
-                                          <td className="px-4 py-3">
-                                             <p className="font-medium">{result.assessment_name}</p>
-                                             <p className="text-xs text-muted-foreground print:text-black">{result.item}</p>
-                                          </td>
-                                          <td className="px-4 py-3 text-right tabular-nums">
-                                             {result.score === null ? '—' : `${result.score} / ${result.total_marks ?? '—'}`}
-                                          </td>
-                                          <td className="px-4 py-3">{result.attempt_number ?? '—'}</td>
-                                          <td className="px-4 py-3 capitalize">{(result.status ?? 'completed').replaceAll('_', ' ')}</td>
-                                          <td className="px-4 py-3">{result.completed_at ? new Date(result.completed_at).toLocaleDateString() : '—'}</td>
-                                       </tr>
-                                    ))}
-                                 </tbody>
-                              </table>
-                              </div>
-                           ) : (
-                              <p className="mt-3 text-sm text-muted-foreground print:text-black">No online examination results were recorded for this report.</p>
-                           )}
-                     </section>
+                     <div className="overflow-x-auto">
+                        <table className="mt-5 w-full min-w-[520px] text-sm">
+                           <thead className="border-b bg-muted/50 text-left print:bg-white print:text-black">
+                              <tr>
+                                 <th className="px-4 py-3 font-semibold">Learning area</th>
+                                 <th className="px-4 py-3 text-right font-semibold">Score</th>
+                                 <th className="px-4 py-3 font-semibold">Grade</th>
+                                 <th className="px-4 py-3 font-semibold">Teacher comment</th>
+                              </tr>
+                           </thead>
+                           <tbody>
+                              {report.results.map((result, index) => (
+                                 <tr key={`${result.item}-${index}`} className="border-b">
+                                    <td className="px-4 py-3 font-medium">{result.item}</td>
+                                    <td className="px-4 py-3 text-right tabular-nums">{result.score ?? '—'}</td>
+                                    <td className="px-4 py-3">{result.grade ?? '—'}</td>
+                                    <td className="px-4 py-3">{result.comment ?? '—'}</td>
+                                 </tr>
+                              ))}
+                           </tbody>
+                        </table>
+                     </div>
                      {report.summary && (
                         <div className="mt-6 rounded-xl bg-muted/40 p-4 print:border print:bg-white print:text-black">
                            <h2 className="font-semibold">Report comment</h2>
