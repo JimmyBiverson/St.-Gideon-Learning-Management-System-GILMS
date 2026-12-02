@@ -90,47 +90,37 @@ const DocumentViewer = ({ src, fileName, className, ...props }: Props) => {
             );
 
          case 'office': {
-            // Use Microsoft Office Online Viewer for office documents
-            const officeViewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(src)}`;
-
             return (
-               <div className="relative h-full">
-                  <iframe
-                     src={officeViewerUrl}
-                     width="100%"
-                     height="100%"
-                     allowFullScreen
-                     title={`${documentInfo.extension.toUpperCase()} Document`}
-                     className={baseClassName}
-                     onError={() => {
-                        // Fallback to Google Docs Viewer if Office Online fails
-                        const googleViewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(src)}&embedded=true`;
-                        const iframe = document.querySelector(
-                           'iframe[src*="officeapps.live.com"]',
-                        ) as HTMLIFrameElement;
-
-                        if (iframe) {
-                           iframe.src = googleViewerUrl;
-                        }
-                     }}
-                  />
-                  <div className="absolute top-2 right-2 flex gap-2">
+               <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 p-6 text-center">
+                  <AlertCircle className="size-12 text-muted-foreground" />
+                  <div className="max-w-lg space-y-2">
+                     <h3 className="text-lg font-medium">
+                        {frontend.download_document}
+                     </h3>
+                     <p className="text-sm text-muted-foreground">
+                        {frontend.document_format_cannot_be_previewed.replace(
+                           '{extension}',
+                           documentInfo.extension,
+                        )}
+                     </p>
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-3">
+                     <a
+                        href={src}
+                        className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-primary-foreground transition-colors hover:bg-primary/90"
+                        download={fileName}
+                     >
+                        <Download className="size-4" />
+                        {frontend.download}
+                     </a>
                      <a
                         href={src}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="rounded-md bg-white/90 p-2 shadow-sm transition-colors hover:bg-white"
-                        title={frontend.open_in_new_tab}
+                        className="inline-flex items-center gap-2 rounded-md border px-4 py-2 transition-colors hover:bg-muted"
                      >
-                        <ExternalLink className="h-4 w-4 text-muted-foreground" />
-                     </a>
-                     <a
-                        href={src}
-                        download={fileName}
-                        className="rounded-md bg-white/90 p-2 shadow-sm transition-colors hover:bg-white"
-                        title={frontend.download_document}
-                     >
-                        <Download className="h-4 w-4 text-muted-foreground" />
+                        <ExternalLink className="size-4" />
+                        {frontend.open_in_new_tab_button}
                      </a>
                   </div>
                </div>

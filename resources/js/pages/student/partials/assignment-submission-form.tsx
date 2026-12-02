@@ -113,7 +113,7 @@ const AssignmentSubmissionForm = ({ assignment, setDialogOpen }: Props) => {
                            delayUpload={true}
                            onFileUploaded={(fileData) => {
                               flushSync(() => {
-                                 setUploadedFilePath(fileData.file_url ?? '');
+                                 setUploadedFilePath(fileData.file_url);
                               });
                               submitRef.current?.();
                            }}
@@ -126,7 +126,8 @@ const AssignmentSubmissionForm = ({ assignment, setDialogOpen }: Props) => {
                         />
                         <InputError message={errors.attachment_path} />
                         <p className="mt-1 text-xs text-muted-foreground">
-                           Formats: .JPEG, .PNG, .DOC, .PDF, .ZIP (Max: 10MB)
+                           Formats: PDF, DOC, DOCX, TXT, JPEG, PNG, GIF, WEBP,
+                           ZIP (Max: 20MB)
                         </p>
                      </div>
                   )}

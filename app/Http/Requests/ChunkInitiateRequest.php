@@ -2,8 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Rules\RejectsExecutableExtension;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 
@@ -33,26 +31,30 @@ class ChunkInitiateRequest extends FormRequest
             'audio' => ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/webm', 'audio/mp3', 'audio/x-wav'],
             'video' => ['video/mp4', 'video/avi', 'video/mpeg', 'video/ogg', 'video/webm', 'video/3gpp'],
             'lesson_video' => ['video/mp4', 'video/avi', 'video/mpeg', 'video/ogg', 'video/webm', 'video/3gpp'],
-            'document' => ['text/plain', 'application/pdf'],
+            'document' => [
+                'text/plain',
+                'application/pdf',
+                'application/msword',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'image/jpeg',
+                'image/png',
+                'image/gif',
+                'image/webp',
+                'application/zip',
+                'application/x-zip-compressed',
+            ],
             'image' => ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
             'zip' => ['application/zip', 'application/x-zip-compressed', 'application/x-rar-compressed'],
             'update' => ['application/zip', 'application/x-zip-compressed'],
             // 'assets' => ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/avi', 'video/mpeg', 'video/ogg', 'video/webm', 'video/3gpp', 'text/plain', 'application/pdf', 'application/zip', 'application/x-zip-compressed', 'application/x-rar-compressed'],
         ];
-        // The extension of the (attacker-controlled) `filename` field ends up
-        // in the stored file's path, so it must be constrained per filetype
-        // rather than trusted as-is — otherwise a request can declare
-        // filetype=document/mimetype=application/pdf while filename=shell.php
-        // and get a `.php` file written into public storage.
         $fileExtensions = [
-            'audio' => ['mp3', 'wav', 'ogg', 'weba', 'm4a'],
+            'audio' => ['mp3', 'wav', 'ogg', 'webm'],
             'video' => ['mp4', 'avi', 'mpeg', 'mpg', 'ogv', 'webm', '3gp'],
             'lesson_video' => ['mp4', 'avi', 'mpeg', 'mpg', 'ogv', 'webm', '3gp'],
-            'document' => ['txt', 'pdf'],
+            'document' => ['txt', 'pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'zip'],
             'image' => ['jpg', 'jpeg', 'png', 'gif', 'webp'],
             'zip' => ['zip', 'rar'],
-            // ZipArchive cannot read RAR, and an update package is extracted
-            // over the live application — so this bucket is .zip only.
             'update' => ['zip'],
         ];
 
@@ -63,15 +65,10 @@ class ChunkInitiateRequest extends FormRequest
 
     /**
      * Determine if the user is authorized to make this request.
-     *
-     * Application update packages are staged on the private disk and are only
-     * ever applied from the admin-gated maintenance area, so only an admin may
-     * start one — otherwise any authenticated student could park a 512MB file
-     * in the site's storage.
      */
     public function authorize(): bool
     {
-        if (request('filetype') === 'update') {
+        if ($this->input('filetype') === 'update') {
             return Auth::check() && isAdmin();
         }
 
@@ -81,7 +78,7 @@ class ChunkInitiateRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, ValidationRule|array<mixed>|string>
+     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -90,8 +87,7 @@ class ChunkInitiateRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
-                new RejectsExecutableExtension,
-                function (string $attribute, $value, \Closure $fail) {
+                function (string $attribute, mixed $value, \Closure $fail): void {
                     $extension = strtolower(pathinfo((string) $value, PATHINFO_EXTENSION));
 
                     if (! in_array($extension, $this->extensions, true)) {
