@@ -22,23 +22,29 @@ export default function ResumePdf({ src }: { src: string }) {
 
    useEffect(() => {
       let active = true;
+      const controller = new AbortController();
       let task: ReturnType<typeof import('pdfjs-dist').getDocument> | undefined;
       setError('');
       setPdf(null);
       setPage(1);
       setPainted(false);
       const open = async () => {
-         const renderer = await import('pdfjs-dist');
+         const [renderer, response] = await Promise.all([
+            import('pdfjs-dist'),
+            fetch(src, { signal: controller.signal, credentials: 'same-origin' }),
+         ]);
+         if (!response.ok) throw new Error('Document request failed');
+         const data = new Uint8Array(await response.arrayBuffer());
          if (!active) return;
          renderer.GlobalWorkerOptions.workerSrc = workerUrl;
-         task = renderer.getDocument({ url: src, isEvalSupported: false });
+         task = renderer.getDocument({ data, isEvalSupported: false });
          const document = await task.promise;
          if (active) setPdf(document);
       };
       void open().catch(() => {
          if (active) setError('This résumé could not be opened. Check the original file or ask the applicant to upload a replacement.');
       });
-      return () => { active = false; void task?.destroy(); };
+      return () => { active = false; controller.abort(); void task?.destroy(); };
    }, [src]);
 
    useEffect(() => {
