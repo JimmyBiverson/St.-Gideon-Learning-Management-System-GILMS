@@ -33,6 +33,7 @@ class AcademicPeriod extends Model
         'starts_on' => 'date',
         'ends_on' => 'date',
         'grading_rules' => 'array',
+        'report_comment_rules' => 'array',
         'fee_clearance_percentage' => 'integer',
         'online_exam_allowance' => 'integer',
         'physical_results_locked' => 'boolean',

@@ -97,7 +97,10 @@ class AcademicReportAccessService
         $period = AcademicPeriod::query()
             ->where('institution_id', $institutionId)
             ->findOrFail($periodId);
-        $clearancePercentage = $period->fee_clearance_percentage;
+        $individual = DB::table('individual_result_policies')
+            ->where('academic_period_id', $periodId)->where('student_id', $student->id)->first();
+        $clearancePercentage = (int) ($individual->target ?? $period->fee_clearance_percentage);
+        $individualHold = (bool) ($individual->held ?? false);
         $paidPercentage = $charged > 0 ? (int) floor(($paid * 100) / $charged) : 100;
         $financiallyCleared = $charged === 0 || ($paid * 100) >= ($charged * $clearancePercentage);
         $eligibleGrants = ReportAccessRequest::query()
@@ -112,7 +115,7 @@ class AcademicReportAccessService
         $activeException = $individualRelease ?? $eligibleGrants->first();
         $physicalLocked = $period->physical_results_locked && ! $individualRelease;
 
-        $digitalAccessible = $financiallyCleared || $activeException !== null;
+        $digitalAccessible = ! $individualHold && ($financiallyCleared || $activeException !== null);
 
         return [
             'balance_ugx' => $balance,
@@ -121,7 +124,8 @@ class AcademicReportAccessService
             'paid_ugx' => $paid,
             'paid_percentage' => $paidPercentage,
             'clearance_percentage' => $clearancePercentage,
-            'online_exam_allowance' => $period->online_exam_allowance,
+            'online_exam_allowance' => $individualHold ? 0 : $period->online_exam_allowance,
+            'individual_hold' => $individualHold,
             'financially_cleared' => $financiallyCleared,
             'digital_accessible' => $digitalAccessible,
             'physical_results_locked' => $physicalLocked,
@@ -302,6 +306,24 @@ class AcademicReportAccessService
                 ]);
             }
 
+            if ($to === 'published') {
+                $comments = $report->staff_comments ?? [];
+                $scores = collect($report->results)->pluck('score')->filter(fn ($score) => is_numeric($score));
+                if ($scores->isNotEmpty()) {
+                    $maximum = (float) ($report->grading_rules_snapshot['maximum_score'] ?? $report->grading_rules_snapshot['max_score'] ?? 100);
+                    $percentage = $scores->avg() * 100 / ($maximum > 0 ? $maximum : 100);
+                    foreach ($report->academicPeriod->report_comment_rules ?? [] as $section => $rules) {
+                        if (isset($comments[$section])) {
+                            continue;
+                        }
+                        $match = collect($rules)->sortByDesc('minimum', SORT_NUMERIC)->first(fn ($rule) => $percentage >= $rule['minimum']);
+                        if ($match) {
+                            $comments[$section] = $match['comment'];
+                        }
+                    }
+                }
+                $metadata['staff_comments'] = $comments;
+            }
             $report->update([...$metadata, 'status' => $to]);
 
             return $report->refresh();

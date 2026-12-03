@@ -55,7 +55,7 @@ class OnlineExamAccessService
         }
 
         return $this->attemptedExamIds($student, $period)
-            ->take($period->online_exam_allowance)
+            ->take($decision['online_exam_allowance'])
             ->contains($exam->id);
     }
 
@@ -67,10 +67,13 @@ class OnlineExamAccessService
         $period = AcademicPeriod::query()->findOrFail($periodId);
         $this->assertStudentBelongsToPeriod($student, $period);
         $decision = $this->reportAccess->accessDecision($student, $period->id);
+        if ($decision['individual_hold']) {
+            return [];
+        }
         $results = $snapshot ?? $this->snapshotResults($student, $period->id);
         if (! $decision['digital_accessible']) {
             $allowedExamIds = $this->attemptedExamIds($student, $period)
-                ->take($period->online_exam_allowance)
+                ->take($decision['online_exam_allowance'])
                 ->all();
             $results = array_filter(
                 $results,

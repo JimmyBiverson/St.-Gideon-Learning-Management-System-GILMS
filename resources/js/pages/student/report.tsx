@@ -15,6 +15,7 @@ interface ReportPageProps extends SharedData {
       period_name: string;
       level: string;
       summary: string | null;
+      staff_comments: { leadership?: string; academics?: string } | null;
       results: Array<{
          item: string;
          score: string | number | null;
@@ -38,6 +39,7 @@ interface ReportPageProps extends SharedData {
       clearance_percentage: number;
       financially_cleared: boolean;
       physical_results_locked: boolean;
+      individual_hold: boolean;
       exception_expires_at: string | null;
    };
    pendingRequest: { id: number; reason: string; requested_at: string | null } | null;
@@ -144,6 +146,12 @@ const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
                            </tbody>
                         </table>
                      </div>
+                     {Object.entries(report.staff_comments ?? {}).map(([section, comment]) => (
+                        <div key={section} className="mt-4 break-inside-avoid rounded-lg border p-4">
+                           <h3 className="font-semibold">{section === 'leadership' ? 'School leadership' : 'Academic office'}</h3>
+                           <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{comment}</p>
+                        </div>
+                     ))}
                      {report.summary && (
                         <div className="mt-6 rounded-xl bg-muted/40 p-4 print:border print:bg-white print:text-black">
                            <h2 className="font-semibold">Report comment</h2>
@@ -163,7 +171,7 @@ const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
                         <div>
                            <h2 className="font-semibold">Published result on hold</h2>
                            <p className="mt-1 text-sm">
-                              {access.physical_results_locked
+                              {access.individual_hold ? 'The finance office has placed your results on hold for this period.' : access.physical_results_locked
                                  ? 'Physical exam results are currently hidden by the bursar. This control is separate from your fee balance.'
                                  : `The report is published, but viewing it requires at least ${access.clearance_percentage}% of period fees to be verified as paid.`}
                            </p>
@@ -189,7 +197,7 @@ const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
                         </div>
                      </div>
 
-                     {!access.physical_results_locked && !access.financially_cleared && (
+                     {!access.individual_hold && !access.physical_results_locked && !access.financially_cleared && (
                         pendingRequest ? (
                            <p className="mt-5 rounded-lg border border-amber-300 p-3 text-sm font-medium dark:border-amber-800 print:hidden">
                               Temporary access request is awaiting review.

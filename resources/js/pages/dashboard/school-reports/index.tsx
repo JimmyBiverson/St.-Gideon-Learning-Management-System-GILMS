@@ -2,6 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { BookOpenCheck, ClipboardCheck, FileCheck2, GraduationCap, ShieldCheck } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
+import WorkspaceSummary from '@/components/workspace-summary';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -32,6 +33,7 @@ type Assignment = {
 };
 
 type Report = {
+   staff_comments?: Partial<Record<CommentSection, string>>;
    id: number;
    status: string;
    period_name_snapshot: string;
@@ -49,6 +51,8 @@ type MarkSubmission = Mark & {
 };
 
 interface SchoolReportsProps extends SharedData {
+   reportTotals: Partial<Record<string, number>>;
+   commentPeriods: CommentPeriod[];
    institution: { name: string; academic_level: string | null };
    permissions: string[];
    assignments: Assignment[];
@@ -68,6 +72,52 @@ interface SchoolReportsProps extends SharedData {
 }
 
 const academicUrl = '/dashboard/school-academics';
+const commentLabels = { leadership: 'School leadership', academics: 'Academic office' };
+type CommentSection = keyof typeof commentLabels;
+type CommentRule = { minimum: number | string; comment: string };
+type CommentPeriod = { id: number; name: string; report_comment_rules: Partial<Record<CommentSection, CommentRule[]>> | null };
+const commentSections = (permissions: string[]) => (Object.keys(commentLabels) as CommentSection[])
+   .filter(section => permissions.includes(`reports.comments.${section}`));
+
+function CommentRules({ period, section }: { period: CommentPeriod; section: CommentSection }) {
+   const form = useForm({ rules: period.report_comment_rules?.[section] ?? [] as CommentRule[] });
+   return <details className="rounded-lg border p-3">
+      <summary className="cursor-pointer font-medium">{period.name} · {commentLabels[section]}</summary>
+      <form className="mt-3 space-y-3" onSubmit={event => {
+         event.preventDefault();
+         form.put(`${academicUrl}/periods/${period.id}/comment-rules/${section}`, { preserveScroll: true });
+      }}>
+         {form.data.rules.map((rule, index) => <div key={index} className="grid items-end gap-2 sm:grid-cols-[8rem_1fr_auto]">
+            <label>Minimum score (%)
+               <Input required type="number" min={0} max={100} value={rule.minimum} onChange={event => form.setData('rules', form.data.rules.map((row, i) => i === index ? { ...row, minimum: event.target.value } : row))} />
+            </label>
+            <label>Comment
+               <Input required maxLength={1000} value={rule.comment} onChange={event => form.setData('rules', form.data.rules.map((row, i) => i === index ? { ...row, comment: event.target.value } : row))} />
+            </label>
+            <Button type="button" variant="outline" onClick={() => form.setData('rules', form.data.rules.filter((_, i) => i !== index))}>Remove</Button>
+         </div>)}
+         {Object.entries(form.errors).map(([key, message]) => <InputError key={key} message={message} />)}
+         <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" disabled={form.data.rules.length >= 10} onClick={() => form.setData('rules', [...form.data.rules, { minimum: '', comment: '' }])}>Add score range</Button>
+            <Button type="submit" disabled={form.processing}>Save ranges</Button>
+         </div>
+      </form>
+   </details>;
+}
+
+function StaffComment({ report, section }: { report: Report; section: CommentSection }) {
+   const form = useForm({ comment: report.staff_comments?.[section] ?? '' });
+   return <form className="space-y-2 border-t pt-3" onSubmit={event => {
+      event.preventDefault();
+      form.put(`${academicUrl}/reports/${report.id}/comments/${section}`, { preserveScroll: true });
+   }}>
+      <label className="block text-sm font-medium">{commentLabels[section]} comment
+         <Textarea maxLength={1000} value={form.data.comment} placeholder="Leave blank to use the score range at publication" onChange={event => form.setData('comment', event.target.value)} />
+      </label>
+      <InputError message={form.errors.comment} />
+      <Button type="submit" size="sm" variant="outline" disabled={form.processing}>Save learner comment</Button>
+   </form>;
+}
 
 function MarkEntry({
    learner,
@@ -264,6 +314,14 @@ const SchoolReports = (props: SchoolReportsProps) => {
             </div>
          </section>
 
+         <WorkspaceSummary title="Report cards by status" entries={['Draft', 'Submitted', 'Approved', 'Published'].map(label => ({
+            label, value: Number(props.reportTotals[label.toLowerCase()] ?? 0),
+         }))} />
+         {commentSections(permissions).length > 0 && <Card className="space-y-3 p-5">
+            <h2 className="font-semibold">Report card comment ranges</h2>
+            <p className="text-sm text-muted-foreground">At publication, each section uses its highest matching minimum based on the learner’s average physical exam score. A personal comment takes priority.</p>
+            {props.commentPeriods.flatMap(period => commentSections(permissions).map(section => <CommentRules key={`${period.id}-${section}`} period={period} section={section} />))}
+         </Card>}
          {can('reports.submit') && (
             <Card className="border-border/70 p-5">
                <div className="mb-5">
@@ -438,7 +496,10 @@ const SchoolReports = (props: SchoolReportsProps) => {
                   <p className="mt-1 text-sm text-muted-foreground">Published status does not override the student-period financial access decision.</p>
                </div>
                <div className="divide-y">
-                  {props.reports.map((report) => <ReportWorkflow key={report.id} report={report} permissions={permissions} />)}
+                  {props.reports.map(report => <div key={report.id} className="space-y-3">
+                     <ReportWorkflow report={report} permissions={permissions} />
+                     {report.status !== 'published' && commentSections(permissions).map(section => <StaffComment key={section} report={report} section={section} />)}
+                  </div>)}
                   {props.reports.length === 0 && <p className="border-t py-5 text-sm text-muted-foreground">No academic reports have been prepared.</p>}
                </div>
             </Card>

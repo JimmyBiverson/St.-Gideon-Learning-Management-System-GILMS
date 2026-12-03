@@ -2,6 +2,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ClipboardCheck, Coins, FileCheck2, Wallet } from 'lucide-react';
 import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
+import WorkspaceSummary from '@/components/workspace-summary';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -28,6 +29,8 @@ type PublishedReportOption = {
 };
 
 interface SchoolWorkspaceProps extends SharedData {
+   paymentTotals: Partial<Record<'pending' | 'confirmed' | 'reversed', string | number>>;
+   individualPolicies: { student_id: number; academic_period_id: number; student_name: string; period_name: string; target: number; held: boolean }[];
    institutionLevel: string;
    permissions: string[];
    studentSearch: string;
@@ -496,6 +499,53 @@ function DirectAccessGrant({ reports }: { reports: PublishedReportOption[] }) {
    );
 }
 
+function IndividualResultPolicies({ students, periods, individualPolicies }: Pick<SchoolWorkspaceProps, 'students' | 'periods' | 'individualPolicies'>) {
+   const form = useForm({ student_id: '', period_id: '', target: '100', held: false, reset: false, reason: '' });
+   return (
+      <Card className="p-5">
+         <SectionHeading title="Individual result access" description="Set a verified fee percentage for one learner, place results on hold, or restore the period rule. Holds take precedence over temporary grants." />
+         <form className="mt-4 grid gap-3 md:grid-cols-3" onSubmit={event => {
+            event.preventDefault();
+            form.put(`/dashboard/school-academics/periods/${form.data.period_id}/individual-policy`, { preserveScroll: true, onSuccess: () => form.reset('reason') });
+         }}>
+            <label className="space-y-1">Learner
+               <select required className="block w-full rounded-md border bg-background p-2" value={form.data.student_id} onChange={e => form.setData('student_id', e.target.value)}>
+                  <option value="">Select learner</option>
+                  {students.map(student => <option key={student.id} value={student.id}>{student.name}</option>)}
+               </select>
+            </label>
+            <label className="space-y-1">Period
+               <select required className="block w-full rounded-md border bg-background p-2" value={form.data.period_id} onChange={e => form.setData('period_id', e.target.value)}>
+                  <option value="">Select period</option>
+                  {periods.map(period => <option key={period.id} value={period.id}>{period.name}</option>)}
+               </select>
+            </label>
+            <label className="space-y-1">Verified fee target (%)
+               <Input type="number" min={0} max={100} required={!form.data.reset} disabled={form.data.reset} value={form.data.target} onChange={e => form.setData('target', e.target.value)} />
+               <InputError message={form.errors.target} />
+            </label>
+            <label className="space-y-1">Reason
+               <Input required maxLength={500} value={form.data.reason} onChange={e => form.setData('reason', e.target.value)} />
+               <InputError message={form.errors.reason} />
+            </label>
+            <div className="grid gap-2">
+               <label><input type="checkbox" className="me-2" disabled={form.data.reset} checked={form.data.held && !form.data.reset} onChange={e => form.setData('held', e.target.checked)} />Hold this learner’s results</label>
+               <label><input type="checkbox" className="me-2" checked={form.data.reset} onChange={e => form.setData('reset', e.target.checked)} />Restore period policy</label>
+            </div>
+            <Button type="submit" disabled={form.processing || !form.data.period_id || !form.data.student_id}>Save learner policy</Button>
+         </form>
+         {individualPolicies.length > 0 && <ul className="mt-4 divide-y rounded-lg border">
+            {individualPolicies.map(policy => <li key={`${policy.academic_period_id}-${policy.student_id}`} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+               <span>{policy.student_name} · {policy.period_name}</span>
+               <Button type="button" variant="outline" size="sm" onClick={() => form.setData({ student_id: String(policy.student_id), period_id: String(policy.academic_period_id), target: String(policy.target), held: Boolean(policy.held), reset: false, reason: '' })}>
+                  {policy.held ? 'On hold' : `${policy.target}% target`} · Edit
+               </Button>
+            </li>)}
+         </ul>}
+      </Card>
+   );
+}
+
 const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
    const { institutionLevel, students, periods, studentSearch, permissions } = props;
    const can = (permission: string) => permissions.includes(permission);
@@ -551,6 +601,11 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
             )}
          </section>
 
+         {can('finance.statements.view') && <WorkspaceSummary title="Payment totals across academic periods" money entries={[
+            { label: 'Confirmed', value: Number(props.paymentTotals.confirmed ?? 0) },
+            { label: 'Pending', value: Number(props.paymentTotals.pending ?? 0) },
+            { label: 'Reversed', value: Number(props.paymentTotals.reversed ?? 0) },
+         ]} />}
          {can('finance.statements.view') && <Card className="border border-border/70 p-5">
             <form
                className="flex flex-col gap-3 sm:flex-row"
@@ -575,6 +630,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
             </p>
          </Card>}
 
+         {can('finance.access-policy.manage') && <IndividualResultPolicies {...props} />}
          {can('finance.access-policy.manage') && <Card className="border border-border/70 p-5">
             <SectionHeading
                title="Result access policy"

@@ -26,6 +26,30 @@ use Tests\TestCase;
 
 uses(RefreshDatabase::class);
 
+it('snapshots automatic and individual staff remarks on a report and hides them until financially accessible', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $student = User::factory()->create(['role' => 'student', 'email_verified_at' => now()]);
+    $period = AcademicPeriod::factory()->create(['physical_results_locked' => false]);
+    $report = makeSchoolReport($student, $period);
+    issueSchoolCharge($student, $period, 100000);
+    $this->actingAs($admin)->put(route('school-academics.periods.comment-rules.update', [$period, 'leadership']), [
+        'rules' => [['minimum' => 0, 'comment' => 'Keep practising.'], ['minimum' => 80, 'comment' => 'Excellent progress.']],
+    ])->assertSessionHasNoErrors();
+    $this->put(route('school-academics.reports.comments.update', [$report, 'academics']), [
+        'comment' => 'Continue with the advanced assignments.',
+    ])->assertSessionHasNoErrors();
+    publishSchoolReport($this, $report, $admin);
+    expect($report->fresh()->staff_comments)->toMatchArray([
+        'leadership' => 'Excellent progress.',
+        'academics' => 'Continue with the advanced assignments.',
+    ]);
+    $this->actingAs($student)->get(route('student.reports.show', $report))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->where('report.staff_comments', null));
+    app(SchoolFeeLedgerService::class)->recordConfirmedPayment($student, $period, $admin, 100000, 'cash', 'COMMENT-RELEASE-01');
+    $this->get(route('student.reports.show', $report))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->where('report.staff_comments.leadership', 'Excellent progress.'));
+});
+
 function publishSchoolReport(TestCase $test, AcademicReport $report, User $admin): void
 {
     $test->actingAs($admin)

@@ -37,6 +37,8 @@ class InstitutionRoleCatalog
             'reports.approve' => ['name' => 'Approve academic reports', 'category' => 'Reports'],
             'reports.publish' => ['name' => 'Publish academic reports', 'category' => 'Reports'],
             'reports.access.override' => ['name' => 'Grant temporary result access', 'category' => 'Reports'],
+            'reports.comments.leadership' => ['name' => 'Write school leadership report comments', 'category' => 'Reports'],
+            'reports.comments.academics' => ['name' => 'Write academic office report comments', 'category' => 'Reports'],
         ];
     }
 
@@ -80,6 +82,7 @@ class InstitutionRoleCatalog
             'reports.approve',
             'reports.publish',
             'reports.access.override',
+            'reports.comments.leadership',
         ];
         $financeManager = [
             'finance.dashboard.view',
@@ -125,6 +128,7 @@ class InstitutionRoleCatalog
                 'reports.approve',
             ], ['secondary', 'tertiary']),
             'academic_registrar' => $role('Academic Registrar', 'Academics', 'Manages academic periods, assessment records, and approved publication.', [
+                'reports.comments.academics',
                 'institution.dashboard.view',
                 'institution.academics.manage',
                 'institution.classes.manage',
@@ -153,6 +157,7 @@ class InstitutionRoleCatalog
                 'reports.approve',
             ], ['secondary', 'tertiary']),
             'exams_officer' => $role('Exams Officer', 'Academics', 'Coordinates assessment, moderation, and approved report publication.', [
+                'reports.comments.academics',
                 'institution.dashboard.view',
                 'institution.academics.manage',
                 'reports.view',

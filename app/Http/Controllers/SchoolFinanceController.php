@@ -30,6 +30,20 @@ class SchoolFinanceController extends Controller
         return Inertia::render('dashboard/school/index', [
             'institutionLevel' => $institution->academic_level,
             'permissions' => $permissions,
+            'paymentTotals' => in_array('finance.statements.view', $permissions, true)
+                ? StudentFeePayment::where('institution_id', $institution->id)
+                    ->selectRaw('status, SUM(amount_ugx) as total')->groupBy('status')->pluck('total', 'status')
+                : [],
+            'individualPolicies' => in_array('finance.access-policy.manage', $permissions, true)
+                ? \DB::table('individual_result_policies as policy')
+                    ->join('academic_periods as period', 'period.id', '=', 'policy.academic_period_id')
+                    ->join('users as student', 'student.id', '=', 'policy.student_id')
+                    ->where('period.institution_id', $institution->id)
+                    ->when($studentSearch !== '', fn ($query) => $query->where(fn ($q) => $q
+                        ->where('student.name', 'like', "%{$studentSearch}%")->orWhere('student.email', 'like', "%{$studentSearch}%")))
+                    ->orderBy('student.name')->limit(100)
+                    ->get(['policy.*', 'period.name as period_name', 'student.name as student_name'])
+                : [],
             'studentSearch' => $studentSearch,
             'students' => User::students()
                 ->active()
@@ -162,6 +176,43 @@ class SchoolFinanceController extends Controller
         ]);
 
         return back()->with('success', 'Academic result access policy updated.');
+    }
+
+    public function updateIndividualPolicy(Request $request, AcademicPeriod $period, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $data = $request->validate([
+            'student_id' => ['required', 'integer'],
+            'target' => ['required_unless:reset,true', 'nullable', 'integer', 'min:0', 'max:100'],
+            'held' => ['required', 'boolean'],
+            'reset' => ['required', 'boolean'],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+        $institution = $this->currentInstitution($request, $access);
+        abort_unless($period->institution_id === $institution->id, 404);
+        abort_unless($institution->memberships()->where('user_id', $data['student_id'])->where('status', 'active')
+            ->whereHas('user', fn ($query) => $query->students())->exists(), 404);
+
+        \DB::transaction(function () use ($request, $period, $data, $institution): void {
+            $key = ['academic_period_id' => $period->id, 'student_id' => $data['student_id']];
+            if ($data['reset']) {
+                \DB::table('individual_result_policies')->where($key)->delete();
+            } else {
+                \DB::table('individual_result_policies')->upsert(
+                    [$key + ['target' => $data['target'], 'held' => $data['held']]],
+                    array_keys($key), ['target', 'held'],
+                );
+            }
+            \App\Models\InstitutionAuditLog::create([
+                'institution_id' => $institution->id,
+                'actor_user_id' => $request->user()->id,
+                'subject_user_id' => $data['student_id'],
+                'action' => 'individual_result_policy.updated',
+                'details' => $data + $key,
+                'created_at' => now(),
+            ]);
+        });
+
+        return back()->with('success', 'Learner result access policy saved.');
     }
 
     public function grantTemporaryAccess(

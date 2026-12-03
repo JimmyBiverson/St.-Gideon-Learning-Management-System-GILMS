@@ -50,6 +50,8 @@ Route::middleware(['web'])->group(function () {
         ->name('school-academics.')
         ->middleware('auth')
         ->group(function () {
+            Route::get('workspace', [\App\Http\Controllers\InstitutionWorkspaceController::class, 'show'])
+                ->middleware('institution.permission:institution.dashboard.view')->name('workspace');
             Route::get('/', [SchoolFinanceController::class, 'index'])
                 ->middleware('institution.permission:finance.dashboard.view')
                 ->name('index');
@@ -59,6 +61,12 @@ Route::middleware(['web'])->group(function () {
             Route::put('periods/{period}/access-policy', [SchoolFinanceController::class, 'updateAccessPolicy'])
                 ->middleware('institution.permission:finance.access-policy.manage')
                 ->name('periods.access-policy.update');
+            Route::put('periods/{period}/individual-policy', [SchoolFinanceController::class, 'updateIndividualPolicy'])
+                ->middleware('institution.permission:finance.access-policy.manage')->name('periods.individual-policy.update');
+            Route::put('periods/{period}/comment-rules/{section}', [SchoolReportController::class, 'saveCommentRules'])
+                ->name('periods.comment-rules.update');
+            Route::put('reports/{report}/comments/{section}', [SchoolReportController::class, 'saveComment'])
+                ->name('reports.comments.update');
             Route::post('access-grants', [SchoolFinanceController::class, 'grantTemporaryAccess'])
                 ->middleware('institution.permission:reports.access.override')
                 ->name('access-grants.store');

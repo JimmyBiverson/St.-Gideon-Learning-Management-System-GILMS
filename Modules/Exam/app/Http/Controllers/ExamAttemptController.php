@@ -83,8 +83,13 @@ class ExamAttemptController extends Controller
     {
         $user = Auth::user();
         abort_unless($user instanceof User && $attempt->user_id === $user->id, 404);
-        abort_unless($access->canViewResults($user, $attempt->exam), 403);
+        abort_unless($attempt->status === 'in_progress' || $access->canViewResults($user, $attempt->exam), 403);
         $attempt->load(['exam.questions.question_options']);
+        if ($attempt->status === 'in_progress') {
+            foreach ($attempt->exam->questions as $question) {
+                $question->question_options->makeHidden('is_correct');
+            }
+        }
 
         return Inertia::render('student/exam/attempt', [
             'attempt' => $attempt,

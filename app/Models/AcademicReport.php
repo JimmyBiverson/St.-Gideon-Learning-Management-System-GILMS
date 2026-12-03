@@ -25,6 +25,7 @@ class AcademicReport extends Model
         'results',
         'online_results',
         'summary',
+        'staff_comments',
         'status',
         'submitted_at',
         'approved_at',
@@ -34,6 +35,7 @@ class AcademicReport extends Model
     protected $casts = [
         'grading_rules_snapshot' => 'array',
         'results' => 'array',
+        'staff_comments' => 'array',
         'online_results' => 'array',
         'submitted_at' => 'datetime',
         'approved_at' => 'datetime',

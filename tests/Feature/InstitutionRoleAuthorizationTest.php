@@ -23,6 +23,30 @@ beforeEach(function (): void {
     $this->access = app(InstitutionRoleAccess::class);
 });
 
+it('keeps individual fee policies and leadership comments separate at every institution level', function (string $level, string $leaderKey) {
+    $this->institution->update(['academic_level' => $level]);
+    foreach (['bursar', $leaderKey] as $key) {
+        $user = User::factory()->create();
+        InstitutionMembership::factory()->create(['user_id' => $user->id, 'institution_id' => $this->institution->id]);
+        InstitutionRoleAssignment::create([
+            'institution_id' => $this->institution->id, 'user_id' => $user->id,
+            'role_id' => $this->roles[$key]->id, 'is_active' => true,
+        ]);
+        $permissions = $this->access->permissionsFor($user, $this->institution);
+        if ($key === 'bursar') {
+            expect($permissions)->toContain('finance.access-policy.manage')
+                ->not->toContain('reports.comments.leadership', 'reports.publish');
+        } else {
+            expect($permissions)->toContain('reports.comments.leadership')
+                ->not->toContain('finance.access-policy.manage');
+        }
+    }
+})->with([
+    ['primary', 'headteacher'],
+    ['secondary', 'principal'],
+    ['tertiary', 'vice_chancellor'],
+]);
+
 it('gives the bursar finance authority without report publication or role administration', function () {
     $user = User::factory()->create();
     InstitutionMembership::factory()->create([
@@ -40,6 +64,23 @@ it('gives the bursar finance authority without report publication or role admini
         ->and($this->access->hasPermission($user, 'finance.payments.reverse', $this->institution))->toBeTrue()
         ->and($this->access->hasPermission($user, 'reports.publish', $this->institution))->toBeFalse()
         ->and($this->access->hasPermission($user, 'institution.roles.manage', $this->institution))->toBeFalse();
+});
+
+it('lands a librarian in the institution workspace without exposing finance or report operations', function () {
+    $user = User::factory()->create(['role' => 'student']);
+    InstitutionMembership::factory()->create(['user_id' => $user->id, 'institution_id' => $this->institution->id]);
+    InstitutionRoleAssignment::create([
+        'institution_id' => $this->institution->id, 'user_id' => $user->id,
+        'role_id' => $this->roles['librarian']->id, 'is_active' => true,
+    ]);
+    $this->actingAs($user);
+    expect(roleLandingUrl($user))->toBe(route('school-academics.workspace'));
+    $this->get(route('school-academics.workspace'))
+        ->assertOk()->assertInertia(fn ($page) => $page
+            ->component('dashboard/institution-workspace')
+            ->where('institutionContext.roles.0', 'Librarian')
+            ->has('shortcuts', 0));
+    $this->get(route('school-academics.index'))->assertForbidden();
 });
 
 it('denies a cashier payment verification and reversals', function () {
@@ -84,6 +125,15 @@ it('gives the bursar a scoped workspace and keeps cashier payments pending until
     $period = AcademicPeriod::factory()->create([
         'institution_id' => $this->institution->id,
     ]);
+    $individualPolicy = route('school-academics.periods.individual-policy.update', $period);
+    $policyData = ['student_id' => $student->id, 'target' => 50, 'held' => true, 'reset' => false, 'reason' => 'Agreed payment arrangement'];
+    $this->actingAs($cashier)->put($individualPolicy, $policyData)->assertForbidden();
+    $this->actingAs($bursar)->put($individualPolicy, $policyData)->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('individual_result_policies', ['student_id' => $student->id, 'target' => 50, 'held' => true]);
+    $decision = app(\App\Services\AcademicReportAccessService::class)->accessDecision($student, $period->id);
+    expect($decision['individual_hold'])->toBeTrue()->and($decision['accessible'])->toBeFalse();
+    $this->put($individualPolicy, [...$policyData, 'reset' => true, 'target' => null])->assertSessionHasNoErrors();
+    $this->assertDatabaseMissing('individual_result_policies', ['student_id' => $student->id]);
     StudentFeeCharge::factory()->create([
         'institution_id' => $this->institution->id,
         'academic_period_id' => $period->id,

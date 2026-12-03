@@ -214,7 +214,61 @@ class SchoolReportController extends Controller
                 : collect(),
             'compileTargets' => $compileTargets,
             'reports' => $reports,
+            'reportTotals' => AcademicReport::where('institution_id', $institution->id)
+                ->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'commentPeriods' => array_intersect(['reports.comments.leadership', 'reports.comments.academics'], $permissions)
+                ? \App\Models\AcademicPeriod::where('institution_id', $institution->id)->latest('starts_on')
+                    ->get(['id', 'name', 'report_comment_rules'])
+                : [],
         ]);
+    }
+
+    public function saveCommentRules(Request $request, \App\Models\AcademicPeriod $period, string $section, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $institution = $this->commentInstitution($request, $section, $access);
+        abort_unless($period->institution_id === $institution->id, 404);
+        $data = $request->validate([
+            'rules' => ['present', 'array', 'max:10'],
+            'rules.*.minimum' => ['required', 'integer', 'between:0,100', 'distinct'],
+            'rules.*.comment' => ['required', 'string', 'max:1000'],
+        ]);
+
+        \DB::transaction(function () use ($period, $section, $data): void {
+            $locked = $period->newQuery()->lockForUpdate()->findOrFail($period->id);
+            $rules = $locked->report_comment_rules ?? [];
+            $rules[$section] = $data['rules'];
+            $locked->report_comment_rules = $rules;
+            $locked->save();
+        });
+        return back()->with('success', 'Report comment ranges saved.');
+    }
+
+    public function saveComment(Request $request, AcademicReport $report, string $section, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $institution = $this->commentInstitution($request, $section, $access);
+        abort_unless($report->institution_id === $institution->id, 404);
+        $data = $request->validate(['comment' => ['nullable', 'string', 'max:1000']]);
+        \DB::transaction(function () use ($report, $section, $data): void {
+            $locked = $report->newQuery()->lockForUpdate()->findOrFail($report->id);
+            abort_if($locked->status === 'published', 409, 'This report is already published.');
+            $comments = $locked->staff_comments ?? [];
+            if (filled($data['comment'] ?? null)) {
+                $comments[$section] = $data['comment'];
+            } else {
+                unset($comments[$section]);
+            }
+            $locked->update(['staff_comments' => $comments]);
+        });
+        return back()->with('success', 'Learner report comment saved.');
+    }
+
+    private function commentInstitution(Request $request, string $section, InstitutionRoleAccess $access): Institution
+    {
+        abort_unless(in_array($section, ['leadership', 'academics'], true), 404);
+        $institution = $this->currentInstitution($request, $access);
+        abort_unless($access->hasPermission($request->user(), 'reports.comments.'.$section, $institution, $request), 403);
+
+        return $institution;
     }
 
     public function store(

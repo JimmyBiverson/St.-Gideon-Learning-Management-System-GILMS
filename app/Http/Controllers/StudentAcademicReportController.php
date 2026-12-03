@@ -49,6 +49,7 @@ class StudentAcademicReportController extends Controller
                 'period_name' => $report->period_name_snapshot,
                 'level' => $report->level_snapshot,
                 'summary' => $access['accessible'] ? $report->summary : null,
+                'staff_comments' => $access['accessible'] ? ($report->staff_comments ?? []) : null,
                 'results' => $access['accessible'] ? $report->results : null,
                 'online_results' => $onlineResults,
                 'published_at' => $report->published_at?->toIso8601String(),
@@ -127,6 +128,11 @@ class StudentAcademicReportController extends Controller
             if ($accessDecision['accessible'] && $report->summary) {
                 fputcsv($stream, [], ',', '"', '\\');
                 fputcsv($stream, ['Report comment', $report->summary], ',', '"', '\\');
+            }
+            if ($accessDecision['accessible']) {
+                foreach ($report->staff_comments ?? [] as $section => $comment) {
+                    fputcsv($stream, [$section === 'leadership' ? 'School leadership comment' : 'Academic office comment', $comment], ',', '"', '\\');
+                }
             }
 
             fclose($stream);
