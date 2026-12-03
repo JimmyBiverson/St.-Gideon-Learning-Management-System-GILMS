@@ -30,6 +30,9 @@ Route::prefix('dashboard')->group(function () {
         Route::get('instructors/{instructor}/resume.{extension}', [InstructorController::class, 'resume'])
             ->withoutMiddleware(\App\Http\Middleware\HandleInertiaRequests::class)
             ->whereIn('extension', ['pdf', 'doc', 'docx'])->name('instructors.resume');
+        Route::get('instructors/{instructor}/resume-preview', [InstructorController::class, 'resume'])
+            ->withoutMiddleware(\App\Http\Middleware\HandleInertiaRequests::class)
+            ->defaults('extension', 'pdf')->name('instructors.resume-preview');
         Route::put('instructors/status/{id}', [InstructorController::class, 'status'])->name('instructors.status')->middleware('smtpConfig');
         Route::resource('instructors', InstructorController::class)->except(['show', 'update']);
     });

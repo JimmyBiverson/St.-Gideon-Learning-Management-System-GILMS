@@ -28,7 +28,8 @@ it('serves an uploaded résumé to an administrator and reports a missing file c
 
     $this->actingAs($student)->get($url)->assertRedirect();
     $this->actingAs($admin)->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
-    $this->getJson($url)->assertOk()->assertJsonPath('pdf', base64_encode("%PDF-1.4\n%%EOF"));
+    $this->getJson(route('instructors.resume-preview', $application))
+        ->assertOk()->assertJsonPath('pdf', base64_encode("%PDF-1.4\n%%EOF"));
 
     Storage::disk('public')->delete($media->getPathRelativeToRoot());
     $this->get($url)->assertGone()->assertSee('Ask the applicant to upload it again');

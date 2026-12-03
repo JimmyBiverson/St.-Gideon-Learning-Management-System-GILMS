@@ -31,15 +31,16 @@ export default function ResumePdf({ src }: { src: string }) {
       const open = async () => {
          const [renderer, response] = await Promise.all([
             import('pdfjs-dist'),
-            fetch(src, {
+            fetch(src.startsWith('/') ? src.replace(/\/resume\.pdf$/, '/resume-preview') : src, {
                signal: controller.signal,
                credentials: 'same-origin',
                headers: { Accept: 'application/json' },
             }),
          ]);
          if (!response.ok) throw new Error('Document request failed');
-         const { pdf: encoded } = await response.json();
-         const data = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+         const data = response.headers.get('content-type')?.includes('application/json')
+            ? Uint8Array.from(atob((await response.json()).pdf), character => character.charCodeAt(0))
+            : new Uint8Array(await response.arrayBuffer());
          if (!active) return;
          renderer.GlobalWorkerOptions.workerSrc = workerUrl;
          task = renderer.getDocument({ data, isEvalSupported: false });
