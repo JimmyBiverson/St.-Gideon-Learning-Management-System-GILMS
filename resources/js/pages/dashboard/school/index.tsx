@@ -427,7 +427,7 @@ function PeriodAccessPolicy({ period }: { period: PeriodOption }) {
 }
 
 function DirectAccessGrant({ reports }: { reports: PublishedReportOption[] }) {
-   const form = useForm({ report_id: '', reason: '', expires_at: '' });
+   const form = useForm({ report_id: '', reason: '', expires_at: '', balance_ceiling_ugx: '' });
 
    return (
       <form
@@ -456,6 +456,11 @@ function DirectAccessGrant({ reports }: { reports: PublishedReportOption[] }) {
             <InputError message={form.errors.report_id} />
          </div>
          <div className="space-y-2">
+            <Label htmlFor="grant-balance">Individual release balance (UGX)</Label>
+            <Input id="grant-balance" type="number" min="0" step="1" value={form.data.balance_ceiling_ugx}
+               onChange={(event) => form.setData('balance_ceiling_ugx', event.target.value)} />
+            <InputError message={form.errors.balance_ceiling_ugx} />
+            <p className="text-sm text-muted-foreground">Enter the highest outstanding balance allowed to release this student's published physical and online results during this grant. Leave blank for a digital-access exception.</p>
             <Label htmlFor="grant-expiry">Access expires</Label>
             <Input
                id="grant-expiry"
@@ -481,7 +486,7 @@ function DirectAccessGrant({ reports }: { reports: PublishedReportOption[] }) {
          </div>
          <div className="lg:col-span-2">
             <Button type="submit" disabled={form.processing || reports.length === 0}>
-               {form.processing ? 'Granting…' : 'Grant temporary digital access'}
+               {form.processing ? 'Saving…' : 'Save report access grant'}
             </Button>
             {reports.length === 0 && (
                <p className="mt-2 text-sm text-muted-foreground">A published report is required before access can be granted.</p>

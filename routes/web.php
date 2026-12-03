@@ -1,20 +1,25 @@
 <?php
 
+use App\Http\Controllers\AcademicTerminologyController;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\InstitutionAccessController;
 use App\Http\Controllers\InstitutionAcademicRosterController;
+use App\Http\Controllers\InstitutionAccessController;
 use App\Http\Controllers\InstructorController;
 use App\Http\Controllers\JobCircularController;
-use App\Http\Controllers\SitemapController;
-use App\Http\Controllers\SubscribeController;
-use App\Http\Controllers\AcademicTerminologyController;
 use App\Http\Controllers\SchoolFinanceController;
 use App\Http\Controllers\SchoolReportController;
+use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SubscribeController;
 use Illuminate\Support\Facades\Route;
 use Modules\Store\Http\Controllers\ProductController;
 
 // Web Routes - Apply global web middleware
 Route::middleware(['web'])->group(function () {
+    Route::post('dashboard/institutions', [InstitutionAccessController::class, 'storeInstitution'])
+        ->middleware('auth')->name('institutions.store');
+    Route::post('dashboard/institutions/{institution}/select', [InstitutionAccessController::class, 'selectInstitution'])
+        ->middleware('auth')->whereNumber('institution')->name('institutions.select');
+
     // Public routes (web.php)
     Route::get('/', [HomeController::class, 'index'])->name('home')->middleware('customize');
     Route::get('sitemap.xml', SitemapController::class)->name('sitemap');

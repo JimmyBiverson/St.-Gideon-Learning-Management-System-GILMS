@@ -4,14 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\AcademicPeriod;
 use App\Models\AcademicReport;
+use App\Models\Institution;
+use App\Models\InstitutionMembership;
 use App\Models\ReportAccessRequest;
 use App\Models\StudentFeeCharge;
 use App\Models\StudentFeePayment;
-use App\Models\Institution;
-use App\Models\InstitutionMembership;
 use App\Models\User;
-use App\Services\InstitutionRoleAccess;
 use App\Services\AcademicReportAccessService;
+use App\Services\InstitutionRoleAccess;
 use App\Services\SchoolFeeLedgerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -171,6 +171,7 @@ class SchoolFinanceController extends Controller
     ): RedirectResponse {
         $data = $request->validate([
             'report_id' => ['required', 'integer'],
+            'balance_ceiling_ugx' => ['nullable', 'integer', 'min:0', 'max:999999999999'],
             'reason' => ['required', 'string', 'min:10', 'max:1000'],
             'expires_at' => ['required', 'date', 'after:now'],
         ]);
@@ -191,17 +192,17 @@ class SchoolFinanceController extends Controller
             $actor,
             $data['reason'],
             $data['expires_at'],
+            isset($data['balance_ceiling_ugx']) ? (int) $data['balance_ceiling_ugx'] : null,
         );
 
-        return back()->with('success', 'Temporary digital report access granted for the selected student and period.');
+        return back()->with('success', 'Report access grant saved for the selected student and period.');
     }
 
     public function storeCharge(
         Request $request,
         SchoolFeeLedgerService $ledger,
         InstitutionRoleAccess $access,
-    ): RedirectResponse
-    {
+    ): RedirectResponse {
         $data = $request->validate([
             'student_id' => ['required', 'integer'],
             'academic_period_id' => ['required', 'integer'],
@@ -236,8 +237,7 @@ class SchoolFinanceController extends Controller
         Request $request,
         SchoolFeeLedgerService $ledger,
         InstitutionRoleAccess $access,
-    ): RedirectResponse
-    {
+    ): RedirectResponse {
         $data = $request->validate([
             'student_id' => ['required', 'integer'],
             'academic_period_id' => ['required', 'integer'],

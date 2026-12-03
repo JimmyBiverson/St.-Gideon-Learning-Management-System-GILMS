@@ -70,3 +70,25 @@ it('allows a user to hold separate memberships in multiple institutions', functi
     expect($user->institutions)->toHaveCount(2)
         ->and($user->institutionMemberships->pluck('institution_id')->all())->toContain($first->id, $second->id);
 });
+
+it('switches only to an active school that the signed-in administrator belongs to', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $secondary = Institution::factory()->create(['academic_level' => 'secondary']);
+    $outside = Institution::factory()->create();
+    InstitutionMembership::factory()->create(['institution_id' => $secondary->id, 'user_id' => $admin->id, 'status' => 'active']);
+    $this->actingAs($admin)->post(route('institutions.select', $secondary))->assertRedirect(route('dashboard'))
+        ->assertSessionHas('active_institution_id', $secondary->id);
+    $this->post(route('institutions.select', $outside))->assertForbidden()
+        ->assertSessionHas('active_institution_id', $secondary->id);
+});
+
+it('creates an independent tertiary school for an administrator and selects it', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $this->actingAs($admin)->post(route('institutions.store'), ['name' => 'New College', 'academic_level' => 'tertiary'])
+        ->assertRedirect(route('institution-access.index'));
+    $school = Institution::where('name', 'New College')->sole();
+    expect($school->academic_level)->toBe('tertiary')
+        ->and($admin->institutionRoleAssignments()->where('institution_id', $school->id)->exists())->toBeTrue()
+        ->and(session('active_institution_id'))->toBe($school->id);
+    $this->actingAs(User::factory()->create(['role' => 'student']))->post(route('institutions.store'), ['name' => 'Blocked', 'academic_level' => 'primary'])->assertForbidden();
+});

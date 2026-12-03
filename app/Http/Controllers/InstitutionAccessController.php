@@ -21,6 +21,42 @@ use Inertia\Response;
 
 class InstitutionAccessController extends Controller
 {
+    public function storeInstitution(Request $request, InstitutionRoleCatalog $catalog): RedirectResponse
+    {
+        $actor = $this->authenticatedUser($request);
+        abort_unless($actor->role === 'admin', 403);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:160'],
+            'academic_level' => ['required', 'in:primary,secondary,tertiary'],
+        ]);
+        $institution = DB::transaction(function () use ($data, $actor, $catalog): Institution {
+            $institution = Institution::create($data + ['slug' => Str::slug($data['name']).'-'.Str::lower((string) Str::ulid()), 'status' => 'active']);
+            $institution->memberships()->create(['user_id' => $actor->id, 'status' => 'active', 'is_default' => false]);
+            $role = $catalog->provision($institution)->firstWhere('key', 'institution_administrator');
+            $actor->institutionRoleAssignments()->create(['institution_id' => $institution->id, 'role_id' => $role->id, 'assigned_by' => $actor->id, 'is_active' => true]);
+
+            return $institution;
+        });
+
+        $request->session()->put('active_institution_id', $institution->id);
+
+        return redirect()->route('institution-access.index')->with('success', 'School created and selected.');
+    }
+
+    public function selectInstitution(Request $request, int $institution): RedirectResponse
+    {
+        $authorized = $request->user()->institutionMemberships()
+            ->where('institution_id', $institution)
+            ->where('status', 'active')
+            ->whereHas('institution', fn ($query) => $query->where('status', 'active'))
+            ->exists();
+        abort_unless($authorized, 403);
+
+        $request->session()->put('active_institution_id', $institution);
+
+        return redirect()->route('dashboard');
+    }
+
     public function index(
         Request $request,
         InstitutionRoleAccess $access,

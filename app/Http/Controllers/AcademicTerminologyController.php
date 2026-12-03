@@ -24,7 +24,7 @@ class AcademicTerminologyController extends Controller
         $data = $request->validated();
 
         DB::transaction(function () use ($data, $membership, $terminology): void {
-            $terminology->save($data);
+            $terminology->forInstitution($membership->institution)->save($data);
 
             if (array_key_exists('level', $data)) {
                 $membership->institution->update(['academic_level' => $data['level']]);

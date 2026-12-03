@@ -100,16 +100,17 @@ class AcademicReportAccessService
         $clearancePercentage = $period->fee_clearance_percentage;
         $paidPercentage = $charged > 0 ? (int) floor(($paid * 100) / $charged) : 100;
         $financiallyCleared = $charged === 0 || ($paid * 100) >= ($charged * $clearancePercentage);
-        $activeException = ! $financiallyCleared
-            ? ReportAccessRequest::query()
-                ->where('institution_id', $institutionId)
-                ->where('student_id', $student->id)
-                ->where('academic_period_id', $periodId)
-                ->where('status', 'approved')
-                ->where('expires_at', '>', now())
-                ->latest('decided_at')
-                ->first()
-            : null;
+        $eligibleGrants = ReportAccessRequest::query()
+            ->where('institution_id', $institutionId)
+            ->where('student_id', $student->id)
+            ->where('academic_period_id', $periodId)
+            ->where('status', 'approved')
+            ->where('expires_at', '>', now())
+            ->where(fn ($query) => $query->whereNull('balance_ceiling_ugx')->orWhere('balance_ceiling_ugx', '>=', $balance))
+            ->latest('decided_at')->get();
+        $individualRelease = $eligibleGrants->firstWhere('balance_ceiling_ugx', '!==', null);
+        $activeException = $individualRelease ?? $eligibleGrants->first();
+        $physicalLocked = $period->physical_results_locked && ! $individualRelease;
 
         $digitalAccessible = $financiallyCleared || $activeException !== null;
 
@@ -123,8 +124,8 @@ class AcademicReportAccessService
             'online_exam_allowance' => $period->online_exam_allowance,
             'financially_cleared' => $financiallyCleared,
             'digital_accessible' => $digitalAccessible,
-            'physical_results_locked' => $period->physical_results_locked,
-            'accessible' => $digitalAccessible && ! $period->physical_results_locked,
+            'physical_results_locked' => $physicalLocked,
+            'accessible' => $digitalAccessible && ! $physicalLocked,
             'exception_expires_at' => $activeException?->expires_at?->toIso8601String(),
         ];
     }
@@ -135,8 +136,9 @@ class AcademicReportAccessService
         User $grantor,
         string $reason,
         string $expiresAt,
+        ?int $balanceCeiling = null,
     ): ReportAccessRequest {
-        return DB::transaction(function () use ($student, $periodId, $grantor, $reason, $expiresAt): ReportAccessRequest {
+        return DB::transaction(function () use ($student, $periodId, $grantor, $reason, $expiresAt, $balanceCeiling): ReportAccessRequest {
             $institutionId = $this->institutionIdFor($grantor);
             $institution = Institution::query()->findOrFail($institutionId);
             abort_unless(
@@ -168,6 +170,17 @@ class AcademicReportAccessService
                 ]);
             }
 
+            if ($balanceCeiling !== null) {
+                ReportAccessRequest::query()
+                    ->where('institution_id', $institutionId)
+                    ->where('student_id', $student->id)
+                    ->where('academic_period_id', $period->id)
+                    ->where('status', 'approved')
+                    ->whereNotNull('balance_ceiling_ugx')
+                    ->where('expires_at', '>', now())
+                    ->update(['expires_at' => now()]);
+            }
+
             return ReportAccessRequest::query()->create([
                 'institution_id' => $institutionId,
                 'academic_period_id' => $period->id,
@@ -177,6 +190,7 @@ class AcademicReportAccessService
                 'decision_reason' => $reason,
                 'status' => 'approved',
                 'expires_at' => $expiresAt,
+                'balance_ceiling_ugx' => $balanceCeiling,
                 'decided_at' => now(),
             ]);
         });

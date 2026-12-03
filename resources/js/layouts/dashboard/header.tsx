@@ -1,4 +1,5 @@
-import { usePage } from '@inertiajs/react';
+import { select as selectInstitution } from '@/routes/institutions';
+import { router, usePage } from '@inertiajs/react';
 import { School } from 'lucide-react';
 import Appearance from '@/components/appearance';
 import Language from '@/components/language';
@@ -22,6 +23,13 @@ const DashboardHeader = () => {
                   variant="ghost"
                   className="-ml-1 h-10 w-10 flex-shrink-0 rounded-full bg-transparent text-xl [&>svg]:!h-5 [&>svg]:!w-5"
                />
+               {(props.institutionChoices?.length ?? 0) > 1 && (
+                  <select aria-label="Active school" className="max-w-44 rounded-md border bg-background px-2 py-1 text-sm" value={institutionContext?.id ?? ''}
+                     onChange={(event) => router.post(selectInstitution.url(Number(event.target.value)), {}, { preserveState: false })}>
+                     {!institutionContext && <option value="">Select school</option>}
+                     {props.institutionChoices?.map((school) => <option key={school.id} value={school.id}>{school.name}{school.academic_level && ' · ' + school.academic_level}</option>)}
+                  </select>
+               )}
                {institutionContext && (
                   <div className="hidden min-w-0 items-center gap-2 sm:flex">
                      <School className="size-4 shrink-0 text-primary" aria-hidden="true" />

@@ -2,13 +2,32 @@
 
 namespace App\Services;
 
+use App\Models\Institution;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class AcademicTerminology
 {
-    private const CACHE_KEY = 'academic_terminology';
+    private string $settingsKey = 'academic_terminology';
+
+    private ?string $level = null;
+
+    public function forInstitution(?Institution $institution): self
+    {
+        // The original school owns the pre-existing public website settings.
+        $key = 'academic_terminology';
+        if ($institution && $institution->id !== (int) Institution::min('id')) {
+            $key .= '_'.$institution->id;
+        }
+        if ($this->settingsKey !== $key || $this->level !== $institution?->academic_level) {
+            $this->resolvedLabels = null;
+        }
+        $this->settingsKey = $key;
+        $this->level = $institution?->academic_level;
+
+        return $this;
+    }
 
     /** @var array{singular: string, plural: string}|null */
     private ?array $resolvedLabels = null;
@@ -16,12 +35,12 @@ class AcademicTerminology
     /** @return array{singular: string, plural: string} */
     public function labels(): array
     {
-        return $this->resolvedLabels ??= Cache::rememberForever(self::CACHE_KEY, function (): array {
-            $fields = Setting::where('type', 'academic_terminology')->first()?->fields ?? [];
+        return $this->resolvedLabels ??= Cache::rememberForever($this->settingsKey, function (): array {
+            $fields = Setting::where('type', $this->settingsKey)->first()?->fields ?? [];
 
             return [
-                'singular' => $fields['singular'] ?? 'Subject',
-                'plural' => $fields['plural'] ?? 'Subjects',
+                'singular' => $fields['singular'] ?? ($this->level === 'tertiary' ? 'Course' : 'Subject'),
+                'plural' => $fields['plural'] ?? ($this->level === 'tertiary' ? 'Courses' : 'Subjects'),
             ];
         });
     }
@@ -29,20 +48,20 @@ class AcademicTerminology
     /** @param array{singular: string, plural: string, level?: string} $labels */
     public function save(array $labels): void
     {
-        $setting = Setting::firstOrNew(['type' => 'academic_terminology']);
+        $setting = Setting::firstOrNew(['type' => $this->settingsKey]);
         $setting->fill([
             'title' => 'Academic Terminology Settings',
             'fields' => array_merge($setting->fields ?? [], $labels),
         ])->save();
-        Cache::forget('institution_level');
+        Cache::forget($this->settingsKey.'.level');
 
-        Cache::forget(self::CACHE_KEY);
+        Cache::forget($this->settingsKey);
         $this->resolvedLabels = null;
     }
 
     public function institutionLevel(): string
     {
-        return Cache::rememberForever('institution_level', fn (): string => Setting::where('type', 'academic_terminology')->first()?->fields['level'] ?? '');
+        return Cache::rememberForever($this->settingsKey.'.level', fn (): string => Setting::where('type', $this->settingsKey)->first()?->fields['level'] ?? $this->level ?? '');
     }
 
     public function label(bool $plural = false, bool $lowercase = false): string

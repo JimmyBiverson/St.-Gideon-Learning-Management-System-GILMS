@@ -115,6 +115,9 @@ class HandleInertiaRequests extends Middleware
                 }
             }
 
+            $activeSchool = $user instanceof User ? app(InstitutionRoleAccess::class)->currentMembership($user, $request)?->institution : null;
+            app(AcademicTerminology::class)->forInstitution($activeSchool);
+
             // Get the frontend
             $frontend = null;
             if ($system && array_key_exists('frontend', $system->fields) && ! empty($system->fields['frontend'])) {
@@ -126,8 +129,14 @@ class HandleInertiaRequests extends Middleware
                 'name' => config('app.name'),
                 'academicTerminology' => app(AcademicTerminology::class)->labels(),
                 'institutionLevel' => fn () => $user instanceof User
-                    ? app(InstitutionRoleAccess::class)->currentMembership($user, $request)?->institution?->academic_level ?? ''
+                    ? $activeSchool?->academic_level ?? ''
                     : app(AcademicTerminology::class)->institutionLevel(),
+                'institutionChoices' => fn () => $user instanceof User && Schema::hasTable('institution_memberships')
+                    ? $user->institutionMemberships()->where('status', 'active')
+                        ->whereHas('institution', fn ($query) => $query->where('status', 'active'))
+                        ->with('institution:id,name,academic_level')->get()
+                        ->pluck('institution')->sortBy('name')->values()
+                    : [],
                 'institutionContext' => fn () => $user instanceof User
                     ? $this->institutionContext($user, $request)
                     : null,

@@ -10,13 +10,18 @@ use App\Models\ReportAccessRequest;
 use App\Models\StudentFeeCharge;
 use App\Models\StudentFeePayment;
 use App\Models\User;
+use App\Services\AcademicReportAccessService;
+use App\Services\OnlineExamAccessService;
+use App\Services\SchoolFeeLedgerService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia as Assert;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Exam\Models\Exam;
 use Modules\Exam\Models\ExamAttempt;
 use Modules\Exam\Models\ExamCategory;
 use Modules\Exam\Services\ExamAttemptService;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 uses(RefreshDatabase::class);
@@ -128,7 +133,7 @@ it('holds a published report while fees remain and releases it after verified pa
 
     $pendingPayment = StudentFeePayment::query()->where('reference', 'MOMO-UG-001')->firstOrFail();
     expect($pendingPayment->status)->toBe('pending');
-    $statement = app(App\Services\SchoolFeeLedgerService::class)->statement($student, $period->id);
+    $statement = app(SchoolFeeLedgerService::class)->statement($student, $period->id);
     expect($statement['student_name'])->toBe($student->name)
         ->and($statement['totals'])
         ->toMatchArray(['paid_ugx' => 0, 'balance_ugx' => 600000, 'pending_ugx' => 250000]);
@@ -326,7 +331,7 @@ it('limits period-mapped online exams below the fee target and reports them sepa
         'end_time' => now(),
     ]);
 
-    $onlineResults = app(App\Services\OnlineExamAccessService::class)->reportResults($student, $period->id);
+    $onlineResults = app(OnlineExamAccessService::class)->reportResults($student, $period->id);
     expect($onlineResults)->toHaveCount(1)
         ->and($onlineResults[0])->toMatchArray([
             'exam' => 'Mathematics Online Assessment',
@@ -336,7 +341,7 @@ it('limits period-mapped online exams below the fee target and reports them sepa
 
     $report = makeSchoolReport($student, $period);
     $report->update([
-        'online_results' => app(App\Services\OnlineExamAccessService::class)
+        'online_results' => app(OnlineExamAccessService::class)
             ->snapshotResults($student, $period->id),
     ]);
     publishSchoolReport($this, $report, $admin);
@@ -360,7 +365,7 @@ it('limits period-mapped online exams below the fee target and reports them sepa
         ->toContain('Online exam results', 'Mathematics Online Assessment')
         ->not->toContain('Strong progress');
 
-    app(App\Services\SchoolFeeLedgerService::class)->recordConfirmedPayment(
+    app(SchoolFeeLedgerService::class)->recordConfirmedPayment(
         $student,
         $period,
         $admin,
@@ -399,7 +404,7 @@ it('re-holds a published report after a payment reversal', function () {
     ])->assertSessionHasNoErrors();
 
     expect($payment->fresh()->status)->toBe('reversed')
-        ->and(app(App\Services\SchoolFeeLedgerService::class)->statement($student, $period->id)['totals']['balance_ugx'])->toBe(600000);
+        ->and(app(SchoolFeeLedgerService::class)->statement($student, $period->id)['totals']['balance_ugx'])->toBe(600000);
 
     $this->actingAs($student)
         ->get(route('student.reports.show', $report))
@@ -459,9 +464,9 @@ it('isolates finance periods and reports between institutions', function () {
         'reference' => 'OTHER-INSTITUTION-PENDING',
     ]);
 
-    expect(fn () => app(App\Services\SchoolFeeLedgerService::class)
+    expect(fn () => app(SchoolFeeLedgerService::class)
         ->statement($student, $otherPeriod->id))
-        ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        ->toThrow(HttpException::class);
 
     $this->actingAs($student)
         ->get(route('student.reports.show', $otherReport))
@@ -485,5 +490,26 @@ it('isolates finance periods and reports between institutions', function () {
         'institution_id' => $localPeriod->institution_id,
         'student_fee_payment_id' => $localPayment->id,
         'student_fee_charge_id' => $otherCharge->id,
-    ]))->toThrow(\Illuminate\Database\QueryException::class);
+    ]))->toThrow(QueryException::class);
+});
+
+it('releases a held physical report only within the individual bursar balance allowance', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $student = User::factory()->create();
+    $period = AcademicPeriod::factory()->create(['physical_results_locked' => true, 'fee_clearance_percentage' => 100]);
+    issueSchoolCharge($student, $period, 250000);
+    $report = makeSchoolReport($student, $period);
+    publishSchoolReport($this, $report, $admin);
+    $this->actingAs($admin)->post(route('school-academics.access-grants.store'), [
+        'report_id' => $report->id, 'reason' => 'Approved payment arrangement', 'expires_at' => now()->addDay()->toDateTimeString(),
+        'balance_ceiling_ugx' => 250000,
+    ])->assertSessionHasNoErrors();
+    $service = app(AcademicReportAccessService::class);
+    expect($service->accessDecision($student, $period->id)['accessible'])->toBeTrue();
+    issueSchoolCharge($student, $period, 1);
+    expect($service->accessDecision($student, $period->id)['accessible'])->toBeFalse();
+    $service->grantTemporaryAccess($student, $period->id, $admin, 'Revised payment arrangement', now()->addDay()->toDateTimeString(), 260000);
+    expect($service->accessDecision($student, $period->id)['accessible'])->toBeTrue();
+    $service->grantTemporaryAccess($student, $period->id, $admin, 'Revised individual balance limit', now()->addDay()->toDateTimeString(), 100000);
+    expect($service->accessDecision($student, $period->id)['accessible'])->toBeFalse();
 });

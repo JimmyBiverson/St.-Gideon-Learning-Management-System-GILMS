@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use Database\Factories\ReportAccessRequestFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ReportAccessRequest extends Model
 {
-    /** @use HasFactory<\Database\Factories\ReportAccessRequestFactory> */
+    /** @use HasFactory<ReportAccessRequestFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -20,6 +21,7 @@ class ReportAccessRequest extends Model
         'decision_reason',
         'status',
         'expires_at',
+        'balance_ceiling_ugx',
         'decided_at',
     ];
 

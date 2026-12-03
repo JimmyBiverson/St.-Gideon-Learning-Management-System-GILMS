@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Institution;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\AcademicTerminology;
@@ -76,4 +77,15 @@ it('preserves custom academic labels when changing the institution level', funct
 
     expect($service->labels())->toBe(['singular' => 'Learning Area', 'plural' => 'Learning Areas'])
         ->and($service->institutionLevel())->toBe('primary');
+});
+
+it('keeps a university vocabulary separate from the original school', function () {
+    $school = Institution::firstOrFail();
+    $university = Institution::factory()->create(['academic_level' => 'tertiary']);
+    $service = app(AcademicTerminology::class);
+    $service->forInstitution($school)->save(['singular' => 'Subject', 'plural' => 'Subjects']);
+    expect($service->forInstitution($university)->label(true))->toBe('Courses');
+    $service->save(['singular' => 'Course Unit', 'plural' => 'Course Units']);
+    expect($service->forInstitution($school)->label(true))->toBe('Subjects')
+        ->and($service->forInstitution($university)->label(true))->toBe('Course Units');
 });

@@ -1,3 +1,4 @@
+import { store as storeInstitution } from '@/routes/institutions';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
@@ -67,6 +68,7 @@ const levels = [
 
 const InstitutionAccess = () => {
    const { props } = usePage<InstitutionAccessPageProps>();
+   const school = useForm({ name: '', academic_level: 'primary' });
    const { institution, users, membersCount, memberSearch, roles, permission_catalog, assignable_permissions } = props;
 
    return (
@@ -81,6 +83,16 @@ const InstitutionAccess = () => {
          />
 
          <div className="space-y-6">
+            {props.auth.user?.role === 'admin' && (
+               <details className="rounded-xl border bg-card p-4">
+                  <summary className="cursor-pointer font-semibold">Add a school</summary>
+                  <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); school.post(storeInstitution.url()); }}>
+                     <label className="grid gap-2">School name<input required maxLength={160} className="rounded-md border bg-background p-2" value={school.data.name} onChange={e => school.setData('name', e.target.value)} /><InputError message={school.errors.name} /></label>
+                     <label className="grid gap-2">School level<select className="rounded-md border bg-background p-2" value={school.data.academic_level} onChange={e => school.setData('academic_level', e.target.value)}><option value="primary">Primary</option><option value="secondary">Secondary</option><option value="tertiary">Tertiary / University</option></select><InputError message={school.errors.academic_level} /></label>
+                     <Button type="submit" disabled={school.processing}>Create and open school</Button>
+                  </form>
+               </details>
+            )}
             <Card className="overflow-hidden border-border">
                <CardHeader className="gap-3 border-b border-border bg-muted/40 py-5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="space-y-1">
