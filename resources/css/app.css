@@ -504,8 +504,8 @@ button.rte-button.rte-button--primary.\!mt-3.\!w-full.cursor-pointer {
 @media(max-width:767px) {
    .school-hero { display:flex; flex-direction:column; align-items:stretch; min-height:0; }
    .school-hero-photo { position:relative; inset:auto; height:clamp(13rem,50vw,22rem); }
-   .school-hero-photo::after { background:linear-gradient(0deg,var(--school-paper),transparent 22%); }
-   .school-hero-copy { padding:1rem 1.3rem 2rem; }
+   .school-hero-photo::after { background:linear-gradient(180deg,var(--school-paper),transparent 16%); }
+   .school-hero-copy { order:-1; padding:2rem 1.3rem 1.5rem; }
    .school-hero-copy h1 { font-size:2.9rem; }
    .school-auth { display:block; }
    .school-auth-image { min-height:11rem; }

@@ -230,6 +230,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
+            // A failed page load must end the navigation. Redirecting an
+            // authenticated GET back to login can bounce it to the same dashboard.
+            if ($request->isMethod('GET') || $request->isMethod('HEAD')) {
+                return null;
+            }
+
             if (canReturnToPreviousPage($request)) {
                 return back()->with('error', $e->getMessage());
             }
