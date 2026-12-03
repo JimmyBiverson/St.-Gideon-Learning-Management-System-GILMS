@@ -124,15 +124,21 @@ class InstructorController extends Controller
         $applications = $this->instructorService->getInstructors(array_merge($request->all(), [
             'paginate' => true,
             'status' => ['pending', 'rejected'],
-            'relations' => ['user:id,name,email,photo'],
+            'relations' => ['user:id,name,email,photo', 'user.media'],
             'select' => 'id,user_id,status,resume',
         ]));
 
         $applications->through(function (Instructor $application) {
             $path = parse_url($application->resume ?? '', PHP_URL_PATH) ?: '';
-            if (preg_match('~/storage/\d+/[^/]+\.(pdf|docx?)$~i', $path, $match)) {
-                $application->resume = route('instructors.resume', [$application, strtolower($match[1])], false);
+            $media = $application->user?->getMedia('*', ['name' => 'resume'])->last();
+            $extension = strtolower(pathinfo($media?->file_name ?? '', PATHINFO_EXTENSION));
+            if (! $media && preg_match('~/storage/\d+/[^/]+\.(pdf|docx?)$~i', $path, $match)) {
+                $extension = strtolower($match[1]);
             }
+            if (in_array($extension, ['pdf', 'doc', 'docx'], true)) {
+                $application->resume = route('instructors.resume', [$application, $extension], false);
+            }
+            $application->user?->unsetRelation('media');
 
             return $application;
         });

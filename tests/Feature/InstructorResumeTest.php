@@ -19,7 +19,7 @@ it('serves an uploaded résumé to an administrator and reports a missing file c
         'designation' => 'Teacher',
         'biography' => 'Application for a teaching role.',
         'status' => 'pending',
-        'resume' => '/storage/1/resume.pdf',
+        'resume' => 'https://old-storage.example.test/files/1/resume.pdf',
     ]);
     $media = $student->addMedia(UploadedFile::fake()->createWithContent('resume.pdf', "%PDF-1.4\n%%EOF"))
         ->withCustomProperties(['name' => 'resume'])
@@ -28,6 +28,10 @@ it('serves an uploaded résumé to an administrator and reports a missing file c
 
     $this->actingAs($student)->get($url)->assertRedirect();
     $this->actingAs($admin)->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    $this->get(route('instructors.applications'))
+        ->assertOk()->assertInertia(fn ($page) => $page
+            ->where('applications.data.0.resume', route('instructors.resume', [$application, 'pdf'], false))
+            ->missing('applications.data.0.user.media'));
     $this->getJson(route('instructors.resume-preview', $application))
         ->assertOk()->assertJsonPath('pdf', base64_encode("%PDF-1.4\n%%EOF"));
 
