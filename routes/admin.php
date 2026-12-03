@@ -28,6 +28,7 @@ Route::prefix('dashboard')->group(function () {
     Route::middleware('collaborative')->group(function () {
         Route::get('instructors/applications', [InstructorController::class, 'applications'])->name('instructors.applications');
         Route::get('instructors/{instructor}/resume.{extension}', [InstructorController::class, 'resume'])
+            ->withoutMiddleware(\App\Http\Middleware\HandleInertiaRequests::class)
             ->whereIn('extension', ['pdf', 'doc', 'docx'])->name('instructors.resume');
         Route::put('instructors/status/{id}', [InstructorController::class, 'status'])->name('instructors.status')->middleware('smtpConfig');
         Route::resource('instructors', InstructorController::class)->except(['show', 'update']);

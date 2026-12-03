@@ -140,7 +140,7 @@ class InstructorController extends Controller
         return Inertia::render('dashboard/instructors/applications', compact('applications'));
     }
 
-    public function resume(Instructor $instructor, string $extension)
+    public function resume(Request $request, Instructor $instructor, string $extension)
     {
         $media = $instructor->user->getMedia('*', ['name' => 'resume'])->last();
         if ($media && strtolower(pathinfo($media->file_name, PATHINFO_EXTENSION)) === $extension) {
@@ -148,11 +148,19 @@ class InstructorController extends Controller
             $disk = Storage::disk($media->disk);
             $headers = ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
             if ($disk->exists($path)) {
-                return $disk->response($path, $media->file_name, $headers);
+                if ($extension === 'pdf' && $request->expectsJson()) {
+                    return response()->json(['pdf' => base64_encode($disk->get($path))], 200, $headers);
+                }
+                return response($disk->get($path), 200, $headers + [
+                    'Content-Type' => $disk->mimeType($path) ?: 'application/octet-stream',
+                ]);
             }
 
             // Older installations copied the public disk into the web root.
             if ($media->disk === 'public' && is_file(public_path('storage/'.$path))) {
+                if ($extension === 'pdf' && $request->expectsJson()) {
+                    return response()->json(['pdf' => base64_encode(file_get_contents(public_path('storage/'.$path)))], 200, $headers);
+                }
                 return response()->file(public_path('storage/'.$path), $headers);
             }
         }
