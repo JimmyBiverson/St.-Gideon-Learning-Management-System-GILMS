@@ -1,3 +1,4 @@
+import { resolveLearningResourceUrl } from '@/lib/media-url';
 import ActionsDropdown from '@/components/actions-dropdown';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -40,7 +41,7 @@ const ResourceList = ({ lesson, setOpen }: Props) => {
                         <div className="w-full px-1">
                            <a
                               target="_blank"
-                              href={resource.resource}
+                              href={resource.type === 'link' ? resource.resource : resolveLearningResourceUrl(resource.resource)}
                               className="cursor-pointer text-sm hover:underline"
                            >
                               {resource.title.slice(0, 50) +
@@ -67,7 +68,7 @@ const ResourceList = ({ lesson, setOpen }: Props) => {
                                     size="sm"
                                     className="w-full justify-start has-[svg]:!px-2"
                                  >
-                                    <a target="_blank" href={resource.resource}>
+                                    <a target="_blank" href={resource.type === 'link' ? resource.resource : resolveLearningResourceUrl(resource.resource)} download={resource.type !== 'link' || undefined}>
                                        {resource.type === 'link' ? (
                                           <Eye size={15} />
                                        ) : (

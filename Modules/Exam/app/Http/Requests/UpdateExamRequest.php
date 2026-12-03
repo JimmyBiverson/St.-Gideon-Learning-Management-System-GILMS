@@ -115,7 +115,7 @@ class UpdateExamRequest extends FormRequest
     private function mediaTabRules(): array
     {
         return [
-            'thumbnail' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048',
+            'thumbnail' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:8192',
         ];
     }
 

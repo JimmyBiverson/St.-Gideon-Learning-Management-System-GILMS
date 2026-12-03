@@ -65,6 +65,17 @@ beforeEach(function () {
     $this->teacher = $teacherUser;
 });
 
+it('scopes the teaching dashboard and its enrollment graph to the assigned instructor', function () {
+    $dashboard = app(\App\Services\DashboardService::class);
+    $owned = $dashboard->getDashboard($this->teacher, now()->year);
+    $unassigned = $dashboard->getDashboard(User::factory()->create(['role' => 'instructor']), now()->year);
+
+    expect($owned['statistics']['enrollments'])->toBe(1)
+        ->and(collect($owned['enrollmentActivity'])->sum('value'))->toBe(1)
+        ->and($unassigned['statistics']['courses'])->toBe(0)
+        ->and(collect($unassigned['enrollmentActivity'])->sum('value'))->toBe(0);
+});
+
 it('creates a subject with an optional teaching document and serves it to an enrolled student', function () {
     $this->actingAs($this->teacher);
     $course = app(\Modules\Course\Services\CourseService::class)->createCourse([
@@ -81,6 +92,19 @@ it('creates a subject with an optional teaching document and serves it to an enr
     $this->actingAs($this->student)->get($lesson->lesson_src)->assertForbidden();
     CourseEnrollment::create(['course_id' => $course->id, 'user_id' => $this->student->id, 'enrollment_type' => 'free', 'entry_date' => now()]);
     $this->get($lesson->lesson_src)->assertOk();
+    $this->get($lesson->lesson_src.'?download=1')->assertDownload('Term-work.pdf');
+});
+
+it('accepts and serves a profile photo above the old upload limit', function () {
+    Storage::fake('public');
+    $this->actingAs($this->student)->post(route('student.profile.update'), [
+        'name' => $this->student->name,
+        'photo' => UploadedFile::fake()->image('profile.png')->size(5500),
+    ])->assertSessionHasNoErrors();
+
+    $photo = $this->student->refresh()->getMedia('*', ['name' => 'profile'])->firstOrFail();
+    Storage::disk('public')->assertExists($photo->getPathRelativeToRoot());
+    $this->get('/storage/'.$photo->id.'/'.$photo->file_name)->assertOk()->assertHeader('Content-Type', 'image/png');
 });
 
 it('grades a partial quiz against all questions and enforces its retake limit', function () {
@@ -156,6 +180,9 @@ it('stores an uploaded assignment file and lets its student and course instructo
     $this->actingAs($this->teacher)
         ->get(route('assignment-submissions.download', $submission->id))
         ->assertDownload('student-work.pdf');
+    $this->get(route('assignment-submissions.download', [$submission, 'preview' => 1]))
+        ->assertOk()->assertHeader('Content-Type', 'application/pdf')
+        ->assertHeader('Content-Disposition', 'inline; filename=student-work.pdf');
 
     $this->actingAs($this->otherStudent)
         ->get(route('assignment-submissions.download', $submission->id))

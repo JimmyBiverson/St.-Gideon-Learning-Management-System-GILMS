@@ -155,17 +155,24 @@ class CourseController extends Controller
     {
         $user = $request->user();
         abort_unless($user->role === 'admin'
-            || ($user->role === 'instructor' && $user->instructor_id === $lesson->course->instructor_id)
+            || ($user->role === 'instructor' && $user->instructor_id && (int) $user->instructor_id === (int) $lesson->course->instructor_id)
             || CourseEnrollment::ofUser($user->id)->ofCourse($lesson->course_id)->active()->exists(), 403);
 
         $media = $lesson->getFirstMedia('learning_document');
         abort_unless($media && $media->file_name === $filename, 404);
 
-        return response()->file($media->getPath(), [
+        $headers = [
             'Cache-Control' => 'private, no-store',
-            'Content-Security-Policy' => "sandbox; default-src 'none'",
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+        ];
+        $inlineType = match (strtolower(pathinfo($filename, PATHINFO_EXTENSION))) {
+            'pdf' => 'application/pdf',
+            'txt', 'csv' => 'text/plain; charset=UTF-8',
+            default => null,
+        };
+        return $request->boolean('download') || $inlineType === null
+            ? response()->download($media->getPath(), $filename, $headers)
+            : response()->file($media->getPath(), $headers + ['Content-Type' => $inlineType]);
     }
 
     public function show(Request $request, $slug, $id)

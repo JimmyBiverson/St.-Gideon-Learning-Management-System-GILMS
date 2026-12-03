@@ -1,3 +1,4 @@
+import { resolveLearningResourceUrl } from '@/lib/media-url';
 import { Button } from '@/components/ui/button';
 import { usePage } from '@inertiajs/react';
 import { Download, Eye } from 'lucide-react';
@@ -14,7 +15,7 @@ const Resource = () => {
                   <div className="w-full px-1">
                      <a
                         target="_blank"
-                        href={resource.resource}
+                        href={resource.type === 'link' ? resource.resource : resolveLearningResourceUrl(resource.resource)}
                         className="cursor-pointer text-sm hover:underline"
                      >
                         {resource.title.slice(0, 50) +
@@ -28,7 +29,7 @@ const Resource = () => {
                      variant="secondary"
                      className="h-7 w-7"
                   >
-                     <a target="_blank" href={resource.resource}>
+                     <a target="_blank" href={resource.type === 'link' ? resource.resource : resolveLearningResourceUrl(resource.resource)} download={resource.type !== 'link' || undefined}>
                         {resource.type === 'link' ? (
                            <Eye className="h-3 w-3" />
                         ) : (

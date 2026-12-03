@@ -37,7 +37,7 @@ const Media = () => {
                      />
                      <InputError message={errors.thumbnail} />
                      <p className="mt-1 text-xs text-gray-500">
-                        Recommended size: 400x300px. Max size: 2MB
+                        Recommended dimensions 400 × 300 px. Up to 8 MB.
                      </p>
 
                      {previewThumbnail && (

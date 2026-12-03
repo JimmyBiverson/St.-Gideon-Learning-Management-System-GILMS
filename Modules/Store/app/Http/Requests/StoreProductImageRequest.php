@@ -25,7 +25,7 @@ class StoreProductImageRequest extends FormRequest
         return [
             'product_id' => 'required|exists:products,id',
             'images' => 'required|array|min:1|max:8',
-            'images.*' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
+            'images.*' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:8192',
         ];
     }
 }

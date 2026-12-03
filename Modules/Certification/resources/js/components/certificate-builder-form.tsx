@@ -156,7 +156,7 @@ const CertificateBuilderForm = ({
                               </div>
                            </div>
                            <p className="text-xs text-muted-foreground">
-                              Recommended: PNG or SVG, max 1MB
+                              PNG or SVG, up to 8 MB
                            </p>
                            <InputError message={errors.logo as string} />
                         </div>

@@ -130,7 +130,7 @@ const UpdateProfile = ({ instructor }: { instructor: Instructor }) => {
                      </div>
 
                      <small className="text-xs text-gray-500">
-                        Allowed: JPG, JPEG, PNG, SVG File, Maximum 2MB
+                        JPG, JPEG or PNG, up to 8 MB
                      </small>
 
                      {errors.photo && (

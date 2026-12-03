@@ -26,9 +26,9 @@ class UpdatePageSectionRequest extends FormRequest
             'title' => 'nullable|string|max:255',
             'sub_title' => 'nullable|string|max:255',
             'description' => 'nullable|string',
-            'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg|max:8192',
             'video_url' => 'nullable|string|max:255',
-            'background_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'background_image' => 'nullable|image|mimes:jpeg,png,jpg|max:8192',
             'background_color' => 'nullable|string|max:255',
             'properties' => 'array',
         ];

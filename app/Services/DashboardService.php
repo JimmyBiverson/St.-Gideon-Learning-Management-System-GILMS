@@ -21,8 +21,8 @@ class DashboardService extends MediaService
         // Fetch only IDs — no need for full model hydration
         $courses_ids = Course::withoutGlobalScopes()
             ->select('id')
-            ->when($isInstructor && $user->instructor_id, function ($query) use ($user) {
-                return $query->where('instructor_id', $user->instructor_id);
+            ->when($isInstructor, function ($query) use ($user) {
+                return $query->where('instructor_id', $user->instructor_id ?? 0);
             })
             ->pluck('id')
             ->toArray();
@@ -46,13 +46,14 @@ class DashboardService extends MediaService
         // Revenue for current year (monthly breakdown)
         // groupByRaw is used instead of groupBy('month') to avoid ONLY_FULL_GROUP_BY
         // strict mode failures on shared hosting MySQL servers.
+        $monthExpression = DB::getDriverName() === 'sqlite' ? "CAST(strftime('%m', created_at) AS INTEGER)" : 'MONTH(created_at)';
         $yearlyRevenue = PaymentHistory::query()
-            ->selectRaw("MONTH(created_at) as month, SUM({$revenueColumn}) as revenue")
+            ->selectRaw("{$monthExpression} as month, SUM({$revenueColumn}) as revenue")
             ->whereYear('created_at', $currentYear)
             ->where('purchase_type', Course::class)
             ->whereIn('purchase_id', $courses_ids)
-            ->groupByRaw('MONTH(created_at)')
-            ->orderByRaw('MONTH(created_at)')
+            ->groupByRaw($monthExpression)
+            ->orderByRaw($monthExpression)
             ->get()
             ->keyBy('month')
             ->map(fn ($item) => $item->revenue)
@@ -76,10 +77,19 @@ class DashboardService extends MediaService
             ->orderBy('created_at', 'desc')
             ->limit(5)
             ->get();
+        $today = now()->startOfDay();
+        $dailyEnrollments = CourseEnrollment::withoutGlobalScope('order')->whereIn('course_id', $courses_ids)
+            ->whereBetween('entry_date', [$today->copy()->subDays(6), $today->copy()->endOfDay()])
+            ->selectRaw('DATE(entry_date) as day, COUNT(*) as total')->groupByRaw('DATE(entry_date)')
+            ->pluck('total', 'day');
 
         return [
             'statistics' => $statistics,
             'revenueData' => $revenueData,
+            'enrollmentActivity' => array_map(function (int $daysAgo) use ($today, $dailyEnrollments): array {
+                $date = $today->copy()->subDays($daysAgo);
+                return ['label' => $date->format('D'), 'value' => (int) $dailyEnrollments->get($date->toDateString(), 0)];
+            }, range(6, 0)),
             'courseStatusDistribution' => $courseStatusDistribution,
             'pendingWithdrawals' => $pendingWithdrawals,
         ];

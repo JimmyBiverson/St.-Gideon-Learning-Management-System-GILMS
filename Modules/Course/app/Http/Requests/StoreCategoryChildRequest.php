@@ -28,7 +28,7 @@ class StoreCategoryChildRequest extends FormRequest
             'status' => 'required',
             'keywords' => 'nullable|string|max:50',
             'description' => 'nullable|string|max:500',
-            'logo' => 'nullable|image|mimes:jpg,png,jpeg,svg|max:512',
+            'logo' => 'nullable|image|mimes:jpg,png,jpeg,svg|max:8192',
             'course_category_id' => 'required',
         ];
     }

@@ -46,7 +46,7 @@ class StoreProductRequest extends FormRequest
             'price' => "nullable|numeric|min:1|required_if:pricing_type,$paid",
             'discount' => 'boolean',
             'discount_price' => 'nullable|numeric|min:1|lt:price|required_if:discount,true',
-            'thumbnail' => 'nullable|image|max:2048',
+            'thumbnail' => 'nullable|image|max:8192',
             'instructor_id' => 'required|exists:instructors,id',
             'product_category_id' => 'required|exists:product_categories,id',
             'product_category_child_id' => 'nullable|exists:product_category_children,id',

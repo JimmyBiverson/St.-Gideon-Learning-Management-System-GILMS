@@ -66,7 +66,7 @@ class ExamRequest extends FormRequest
             'level' => 'nullable|string|in:beginner,intermediate,advanced',
 
             // Media
-            'thumbnail' => 'nullable|file|image|mimes:jpeg,jpg,png,webp|max:2048',
+            'thumbnail' => 'nullable|file|image|mimes:jpeg,jpg,png,webp|max:8192',
 
             // SEO
             'meta_title' => 'nullable|string|max:255',

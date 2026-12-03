@@ -133,7 +133,7 @@ class AssignmentSubmissionService extends CourseSectionService
 
         abort_unless(
             $user->role === 'admin'
-            || ($user->role === 'instructor' && (int) $user->instructor_id === (int) $course->instructor_id),
+            || ($user->role === 'instructor' && $user->instructor_id && (int) $user->instructor_id === (int) $course->instructor_id),
             403,
         );
 

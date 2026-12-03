@@ -53,7 +53,7 @@ function uploadSingleChunkFile(User $user, string $filetype, string $filename, s
     $init = test()->actingAs($user)
         ->postJson(route('chunked.upload.initialize'), [
             'filename' => $filename,
-            'filesize' => strlen($content),
+            'filesize' => strlen($content) / 1024,
             'mimetype' => $mimetype,
             'filetype' => $filetype,
             'total_chunks' => 1,
@@ -63,22 +63,19 @@ function uploadSingleChunkFile(User $user, string $filetype, string $filename, s
 
     $uploadId = $init->json('upload_id');
 
-    $uri = route('chunked.upload.chunk', $uploadId).'?'.http_build_query([
+    test()->actingAs($user)->postJson(route('chunked.upload.chunk', $uploadId), [
+        'chunk_data' => 'data:'.$mimetype.';base64,'.base64_encode($content),
         'part_number' => 1,
         'filename' => $filename,
         'mimetype' => $mimetype,
-    ]);
-
-    test()->actingAs($user)
-        ->call('POST', $uri, [], [], [], ['HTTP_ACCEPT' => 'application/json'], $content)
-        ->assertOk();
+    ])->assertOk();
 
     $complete = test()->actingAs($user)
         ->postJson(route('chunked.upload.complete', $uploadId))
         ->assertOk()
         ->assertJson(['success' => true]);
 
-    return $complete->json();
+    return ['upload_id' => $uploadId] + $complete->json();
 }
 
 it('stores an uploaded lesson video on the private local disk with no public url', function () {

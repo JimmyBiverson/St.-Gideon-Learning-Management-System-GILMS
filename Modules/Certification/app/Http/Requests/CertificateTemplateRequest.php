@@ -14,7 +14,7 @@ class CertificateTemplateRequest extends FormRequest
         return [
             'type' => 'required|string|in:course,exam',
             'name' => 'required|string|max:255',
-            'logo' => 'nullable|image|mimes:png,svg,webp|max:1024',
+            'logo' => 'nullable|image|mimes:png,svg,webp|max:8192',
             'template_data' => 'required|array',
         ];
     }

@@ -28,8 +28,8 @@ class StoreCourseCategoryRequest extends FormRequest
             'status' => 'required',
             'keywords' => 'nullable|string|max:50',
             'description' => 'nullable|string|max:500',
-            'thumbnail' => 'nullable|image|mimes:jpg,png,jpeg,svg|max:1024',
-            'logo' => 'nullable|image|mimes:jpg,png,jpeg,svg|max:512',
+            'thumbnail' => 'nullable|image|mimes:jpg,png,jpeg,svg|max:8192',
+            'logo' => 'nullable|image|mimes:jpg,png,jpeg,svg|max:8192',
         ];
     }
 }

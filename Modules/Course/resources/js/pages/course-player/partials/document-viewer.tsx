@@ -3,6 +3,7 @@ import { AlertCircle, Download, ExternalLink } from 'lucide-react';
 import type { HTMLAttributes } from 'react';
 import { useMemo } from 'react';
 import WordPreview from './word-preview';
+import { resolveLearningResourceUrl } from '@/lib/media-url';
 
 interface Props extends HTMLAttributes<HTMLDivElement> {
    src: string;
@@ -12,7 +13,7 @@ interface Props extends HTMLAttributes<HTMLDivElement> {
 type DocumentType = 'pdf' | 'office' | 'image' | 'text' | 'unsupported';
 
 const DocumentViewer = ({ src, fileName, className, ...props }: Props) => {
-   src = src.replace(/^https?:\/\/(?:www\.)?gilms\.ac\.ug(?=\/storage\/lessons\/)/i, '');
+   src = resolveLearningResourceUrl(src);
    const { props: pageProps } = usePage<SharedData>();
    const { translate } = pageProps;
    const { frontend } = translate;
@@ -68,11 +69,11 @@ const DocumentViewer = ({ src, fileName, className, ...props }: Props) => {
          return 'unsupported';
       };
 
-      const extension = getFileExtension(src);
+      const extension = getFileExtension(fileName || src);
       const type = getDocumentType(extension);
 
       return { extension, type };
-   }, [src]);
+   }, [src, fileName]);
 
    const renderDocument = () => {
       const baseClassName =
@@ -191,6 +192,14 @@ const DocumentViewer = ({ src, fileName, className, ...props }: Props) => {
 
    return (
       <div className={`h-full ${className || ''}`} {...props}>
+         {src && <div className="flex flex-wrap gap-4 border-b bg-background px-4 py-2 text-sm">
+            <a href={src} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline">
+               <ExternalLink className="size-4" /> {frontend.open_in_new_tab_button}
+            </a>
+            <a href={src.startsWith('/lessons/') ? `${src}?download=1` : src} download={fileName || true} className="inline-flex items-center gap-1 underline">
+               <Download className="size-4" /> {frontend.download}
+            </a>
+         </div>}
          {renderDocument()}
       </div>
    );

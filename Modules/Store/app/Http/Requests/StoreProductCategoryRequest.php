@@ -27,7 +27,7 @@ class StoreProductCategoryRequest extends FormRequest
             'icon' => 'required|string',
             'status' => 'required',
             'description' => 'nullable|string|max:500',
-            'thumbnail' => 'nullable|image|mimes:jpg,png,jpeg,svg|max:1024',
+            'thumbnail' => 'nullable|image|mimes:jpg,png,jpeg,svg|max:8192',
         ];
     }
 }

@@ -18,3 +18,9 @@ export function resolveMediaUrl(value: string | null | undefined): string {
 
    return `/storage/${mediaUrl.replace(/^storage\/+/, '')}`;
 }
+
+export function resolveLearningResourceUrl(value: string): string {
+   // Imported course and exam resources can still point at the hosted copy
+   // of the same installation when testers are signed in to the LAN copy.
+   return value.replace(/^https?:\/\/(?:www\.)?gilms\.ac\.ug(?=\/storage\/lessons\/)/i, '');
+}

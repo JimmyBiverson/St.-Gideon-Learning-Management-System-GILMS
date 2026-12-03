@@ -37,7 +37,7 @@ class MarksheetTemplateController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'logo' => 'nullable|image|mimes:jpeg,png,jpg,svg|max:2048',
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,svg|max:8192',
             'template_data' => 'required|array',
             'is_active' => 'boolean',
         ]);
@@ -78,7 +78,7 @@ class MarksheetTemplateController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'logo' => 'nullable|image|mimes:jpeg,png,jpg,svg|max:2048',
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,svg|max:8192',
             'template_data' => 'required|array',
             'is_active' => 'boolean',
         ]);

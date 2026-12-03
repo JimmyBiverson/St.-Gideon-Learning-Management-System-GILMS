@@ -26,8 +26,8 @@ class BlogRequest extends FormRequest
             'blog_category_id' => 'required|exists:blog_categories,id',
             'title' => 'required|string|max:255',
             'description' => 'required|string',
-            'thumbnail' => 'nullable|image|mimes:jpg,png,webp|max:1024',
-            'banner' => 'nullable|image|mimes:jpg,png,webp|max:1024',
+            'thumbnail' => 'nullable|image|mimes:jpg,png,webp|max:8192',
+            'banner' => 'nullable|image|mimes:jpg,png,webp|max:8192',
             'keywords' => 'required|string|max:255',
             'status' => 'required|string|in:draft,published,archived',
         ];

@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import AssignmentGradeForm from './forms/assignment-grade-form';
+import DocumentViewer from '../../course-player/partials/document-viewer';
 
 interface Props {
    submission: AssignmentSubmission;
@@ -28,6 +29,7 @@ interface Props {
 
 const GradeSubmissionDialog = ({ submission }: Props) => {
    const [open, setOpen] = useState(false);
+   const [preview, setPreview] = useState(false);
    const isLate = submission.is_late;
    const isGraded = submission.status === 'graded';
    const totalMarks = isLate
@@ -161,7 +163,8 @@ const GradeSubmissionDialog = ({ submission }: Props) => {
                                  <ExternalLink className="h-4 w-4" />
                                  {submission.attachment_path}
                               </a>
-                           ) : (
+                           ) : submission.attachment_path ? (
+                              <div className="space-y-3">
                               <Button
                                  variant="outline"
                                  size="sm"
@@ -175,7 +178,15 @@ const GradeSubmissionDialog = ({ submission }: Props) => {
                                     Download Submission File
                                  </a>
                               </Button>
-                           )}
+                              {/(?:\.pdf|\.docx|\.txt|\.jpe?g|\.png)$/i.test(submission.attachment_name ?? submission.attachment_path) && <>
+                                 <Button type="button" size="sm" variant="ghost" onClick={() => setPreview(!preview)}>{preview ? 'Hide preview' : 'Preview submission'}</Button>
+                                 {preview && <DocumentViewer
+                                    src={`/assignment/submission/${submission.id}/download?preview=1`}
+                                    fileName={submission.attachment_name ?? submission.attachment_path.split('/').pop()}
+                                 />}
+                              </>}
+                              </div>
+                           ) : <p className="text-sm text-muted-foreground">No attachment was submitted.</p>}
                         </div>
 
                         {/* Comment */}

@@ -25,7 +25,7 @@ class StoreImageRequest extends FormRequest
         return [
             'project_id' => ['required', 'exists:projects,id'],
             'images' => ['required', 'array', 'min:1', 'max:4'],
-            'images.*' => ['required', 'image', 'mimes:jpeg,png,jpg,gif,svg,webp', 'max:2048'],
+            'images.*' => ['required', 'image', 'mimes:jpeg,png,jpg,gif,svg,webp', 'max:8192'],
         ];
     }
 

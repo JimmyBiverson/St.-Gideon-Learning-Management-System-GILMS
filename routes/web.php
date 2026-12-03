@@ -15,6 +15,17 @@ use Modules\Store\Http\Controllers\ProductController;
 
 // Web Routes - Apply global web middleware
 Route::middleware(['web'])->group(function () {
+    Route::get('storage/{mediaId}/{filename}', function (int $mediaId, string $filename) {
+        $media = \Spatie\MediaLibrary\MediaCollections\Models\Media::query()
+            ->where('disk', 'public')->where('file_name', $filename)->findOrFail($mediaId);
+        $imageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
+        abort_unless(in_array($media->mime_type, $imageTypes, true), 404);
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        $path = $media->getPathRelativeToRoot();
+        abort_unless($disk->exists($path), 404);
+
+        return $disk->response($path, $filename, ['Content-Type' => $media->mime_type, 'X-Content-Type-Options' => 'nosniff']);
+    })->whereNumber('mediaId')->where('filename', '(?i:[^/]+\.(?:jpe?g|png|webp|gif|avif))');
     // Existing static files resolve first on installations with a public storage link.
     Route::get('storage/lessons/{filename}', function (string $filename) {
         $disk = \Illuminate\Support\Facades\Storage::disk('public');

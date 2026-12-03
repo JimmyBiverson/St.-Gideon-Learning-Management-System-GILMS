@@ -96,7 +96,7 @@ class UpdateProductRequest extends FormRequest
     private function mediaTabRules(): array
     {
         return [
-            'thumbnail' => 'nullable|image|max:2048',
+            'thumbnail' => 'nullable|image|max:8192',
         ];
     }
 

@@ -1,3 +1,4 @@
+import { resolveLearningResourceUrl } from '@/lib/media-url';
 import { usePage } from '@inertiajs/react';
 import { Download, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -60,8 +61,8 @@ const ExamResources = () => {
                                     >
                                        <a
                                           target="_blank"
-                                          href={resource.resource}
-                                       >
+                                          href={resource.type === 'link' ? resource.resource : resolveLearningResourceUrl(resource.resource)}
+                                        download={resource.type !== 'link' || undefined}>
                                           {resource.type === 'link' ? (
                                              <>
                                                 {' '}

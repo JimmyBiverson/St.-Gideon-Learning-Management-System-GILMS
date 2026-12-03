@@ -31,7 +31,7 @@ class ExamCategoryRequest extends FormRequest
             'icon' => 'required|string',
             'description' => 'nullable|string|max:500',
             'status' => 'required|boolean',
-            'thumbnail' => 'nullable|image|mimes:jpg,png,jpeg,svg|max:1024',
+            'thumbnail' => 'nullable|image|mimes:jpg,png,jpeg,svg|max:8192',
         ];
     }
 

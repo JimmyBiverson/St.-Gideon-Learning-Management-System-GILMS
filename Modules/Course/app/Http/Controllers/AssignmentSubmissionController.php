@@ -3,6 +3,7 @@
 namespace Modules\Course\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Modules\Course\Models\AssignmentSubmission;
@@ -26,7 +27,7 @@ class AssignmentSubmissionController extends Controller
         return back()->with('success', 'Assignment submitted successfully.');
     }
 
-    public function download(string $id)
+    public function download(Request $request, string $id)
     {
         $submission = AssignmentSubmission::with('assignment.course')->findOrFail($id);
         abort_unless($this->canViewSubmission($submission), 403);
@@ -46,12 +47,25 @@ class AssignmentSubmissionController extends Controller
         }
 
         abort_if(str_contains($path, '..'), 404);
-        abort_unless(Storage::disk($disk)->exists($path), 404);
+        $storage = Storage::disk($disk);
+        $name = $submission->attachment_name ?: basename($path);
+        $headers = ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
+        $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+        $inlineTypes = ['pdf' => 'application/pdf', 'txt' => 'text/plain; charset=UTF-8',
+            'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png'];
+        $inline = $request->boolean('preview') && isset($inlineTypes[$extension]);
 
-        return Storage::disk($disk)->download(
-            $path,
-            $submission->attachment_name ?: basename($path),
-        );
+        if ($inline) {
+            $headers['Content-Type'] = $inlineTypes[$extension];
+        }
+        if ($storage->exists($path)) {
+            return $storage->response($path, $name, $headers, $inline ? 'inline' : 'attachment');
+        }
+        // Some older installs populated the public directory without linking the disk.
+        $legacyPath = public_path('storage/'.$path);
+        abort_unless($disk === 'public' && is_file($legacyPath), 404);
+
+        return $inline ? response()->file($legacyPath, $headers) : response()->download($legacyPath, $name, $headers);
     }
 
     /**
@@ -92,7 +106,7 @@ class AssignmentSubmissionController extends Controller
         $course = $submission->assignment->course;
 
         return $user->role === 'admin'
-            || ($user->role === 'instructor' && (int) $user->instructor_id === (int) $course->instructor_id)
+            || ($user->role === 'instructor' && $user->instructor_id && (int) $user->instructor_id === (int) $course->instructor_id)
             || ($user->role === 'student' && (int) $submission->user_id === (int) $user->id);
     }
 }

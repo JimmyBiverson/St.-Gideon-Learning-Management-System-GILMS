@@ -18,7 +18,7 @@ trait ChecksCourseAccess
             return true;
         }
 
-        if ($user->role === 'instructor' && $user->instructor_id === $course->instructor_id) {
+        if ($user->role === 'instructor' && $user->instructor_id && (int) $user->instructor_id === (int) $course->instructor_id) {
             return true;
         }
 

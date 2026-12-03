@@ -168,7 +168,7 @@ const MediaTab = () => {
                         Select maximum 4 images at a time.
                      </span>
                      <span className="mt-1 text-xs text-muted-foreground">
-                        Max 2MB per image to Upload.
+                        Up to 8 MB per image.
                      </span>
                   </label>
                   <input
