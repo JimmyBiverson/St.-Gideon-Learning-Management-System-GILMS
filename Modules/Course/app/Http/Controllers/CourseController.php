@@ -62,7 +62,9 @@ class CourseController extends Controller
             ]
         );
 
-        return Inertia::render('Course/dashboard/index', compact('courses', 'statuses'));
+        $view = $request->query('view') === 'lessons' ? 'lessons' : 'courses';
+
+        return Inertia::render('Course/dashboard/index', compact('courses', 'statuses', 'view'));
     }
 
     public function category_courses(Request $request, string $categoryId, ?string $categoryChildId = null)

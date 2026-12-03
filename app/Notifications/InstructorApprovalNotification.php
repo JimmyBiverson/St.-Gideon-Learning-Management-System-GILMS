@@ -34,6 +34,12 @@ class InstructorApprovalNotification extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
+        if ($this->data['reviewer'] ?? false) {
+            return (new MailMessage)
+                ->subject('Instructor application '.$this->data['status'])
+                ->line($this->data['applicant_name'].' — '.ucfirst($this->data['status']))
+                ->action('View instructor applications', route('instructors.applications'));
+        }
         return (new MailMessage)
             ->subject('Instructor Application Status Update')
             ->view('mail.instructor-approval', [
@@ -56,9 +62,9 @@ class InstructorApprovalNotification extends Notification
                 : route('student.index', ['tab' => 'instructor']))
             : route('instructors.applications');
 
-        $feedback = $notifiable->role === 'student' || $notifiable->role === 'instructor'
-            ? ($this->data['feedback'] ?? '')
-            : 'Instructor application is submitted for admin approval';
+        $feedback = ($this->data['reviewer'] ?? false)
+            ? $this->data['applicant_name'].' — '.ucfirst($this->data['status'])
+            : (($this->data['feedback'] ?? '') ?: 'Application status: '.ucfirst($this->data['status']));
 
         return [
             'title' => 'Instructor Application is '.$this->data['status'],

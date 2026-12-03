@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 class InstructorService extends MediaService
 {
@@ -160,10 +161,7 @@ class InstructorService extends MediaService
         $user->update(['instructor_id' => $instructor->id]);
 
         if (Auth::user()->role !== 'admin') {
-            $admin = User::where('role', 'admin')->first();
-            $admin->notify(new InstructorApprovalNotification([
-                'status' => 'pending',
-            ]));
+            $this->notifyApplication($user, User::where('role', 'admin')->first(), ['status' => 'pending']);
         } else {
             $instructor->update(['status' => 'approved']);
             $user->update(['role' => 'instructor']);
@@ -192,10 +190,7 @@ class InstructorService extends MediaService
         if ($user->role !== 'admin') {
             $instructor->update([...$filteredData, 'status' => 'pending']);
 
-            $admin = User::where('role', 'admin')->first();
-            $admin->notify(new InstructorApprovalNotification([
-                'status' => $instructor->status,
-            ]));
+            $this->notifyApplication($instructor->user, User::where('role', 'admin')->first(), ['status' => 'pending']);
         }
 
         $instructor->update($filteredData);
@@ -203,18 +198,50 @@ class InstructorService extends MediaService
         return $instructor;
     }
 
-    public function updateUserRole(array $data, Instructor $instructor): void
+    public function reviewApplication(string $id, array $data, User $reviewer): bool
     {
-        $user = User::findOrFail($instructor->user_id);
+        $applicant = DB::transaction(function () use ($id, $data) {
+            $application = Instructor::query()->lockForUpdate()->findOrFail($id);
+            if ($application->status === $data['status']) {
+                return null;
+            }
 
-        if ($instructor->status === 'approved') {
-            $user->update(['role' => 'instructor']);
+            $application->update(['status' => $data['status']]);
+            $user = $application->user;
+            if ($application->status === 'approved' && $user->role !== 'admin') {
+                $user->update(['role' => 'instructor', 'instructor_id' => $application->id]);
+            } elseif ($application->status !== 'approved' && $user->role === 'instructor'
+                && (int) $user->instructor_id === $application->id) {
+                $user->update(['role' => 'student']);
+            }
+            return $user;
+        });
+
+        if (! $applicant) {
+            return true;
         }
 
-        $user->notify(new InstructorApprovalNotification([
-            'status' => $instructor->status,
-            'feedback' => $data['feedback'] ?? '',
-        ]));
+        return $this->notifyApplication($applicant, $reviewer, $data);
+    }
+
+    private function notifyApplication(User $applicant, ?User $reviewer, array $data): bool
+    {
+        $delivered = true;
+        foreach (collect([$applicant, $reviewer])->filter()->unique('id') as $recipient) {
+            $notification = new InstructorApprovalNotification($data + [
+                'applicant_name' => $applicant->name,
+                'reviewer' => $recipient->id !== $applicant->id,
+            ]);
+            Notification::sendNow($recipient, $notification, ['database']);
+            try {
+                Notification::sendNow($recipient, $notification, ['mail']);
+            } catch (\Exception $error) {
+                report($error);
+                $delivered = false;
+            }
+        }
+
+        return $delivered;
     }
 
     public function deleteInstructor(Instructor $instructor): void

@@ -1,4 +1,5 @@
 import { Form, Link, usePage } from '@inertiajs/react';
+import DashboardWelcome from '@/components/dashboard-welcome';
 import {
    FileQuestion,
    FileText,
@@ -97,6 +98,7 @@ const Layout = ({ children, tab }: { children: ReactNode; tab?: string }) => {
    return (
       <LandingLayout language={true}>
          <div className="container py-12">
+            <DashboardWelcome />
             <Tabs
                value={tab}
                defaultValue={tabs[0].slug}

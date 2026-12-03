@@ -15,8 +15,11 @@ const Main = ({ children }: PropsWithChildren) => {
          toast.error(props.flash?.error);
       }
 
-      if (props.flash?.success || props.flash?.warning) {
-         toast.success(props.flash?.success || props.flash?.warning);
+      if (props.flash?.success) {
+         toast.success(props.flash.success);
+      }
+      if (props.flash?.warning) {
+         toast.warning(props.flash.warning);
       }
    }, [props.flash]);
 

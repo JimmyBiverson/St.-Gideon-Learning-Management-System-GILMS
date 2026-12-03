@@ -43,7 +43,7 @@ const ApplicationApproval = ({ instructor, actionComponent }: Props) => {
          <DialogTrigger asChild>{actionComponent}</DialogTrigger>
          <DialogContent>
             <DialogHeader>
-               <DialogTitle>{dashboard.are_you_absolutely_sure}</DialogTitle>
+               <DialogTitle>Review application</DialogTitle>
 
                {/* add a form where admin can select status then write a feedback and submit */}
                <Form
@@ -84,7 +84,7 @@ const ApplicationApproval = ({ instructor, actionComponent }: Props) => {
                            </div>
 
                            <div className="pb-6">
-                              <Label>{dashboard.feedback}</Label>
+                           <Label>{dashboard.feedback} (optional)</Label>
                               <Editor
                                  ssr={true}
                                  output="html"

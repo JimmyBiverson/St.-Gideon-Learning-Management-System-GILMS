@@ -16,7 +16,7 @@ class SmtpConfig
      *
      * @param  Closure(Request): (Response)  $next
      */
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, string $delivery = 'required'): Response
     {
         $smtpSetting = $this->settingsService->getSetting(['type' => 'smtp']);
         $smtp = $smtpSetting?->fields ?? [];
@@ -29,14 +29,14 @@ class SmtpConfig
             'mail.mailers.smtp.encryption' => $smtp['mail_encryption'] ?? config('mail.mailers.smtp.encryption'),
             'mail.mailers.smtp.username' => $smtp['mail_username'] ?? config('mail.mailers.smtp.username'),
             'mail.mailers.smtp.password' => $smtp['mail_password'] ?? config('mail.mailers.smtp.password'),
-            'mail.mailers.smtp.timeout' => null,
+            'mail.mailers.smtp.timeout' => config('mail.mailers.smtp.timeout') ?? 8,
             // 'mail.mailers.smtp.local_domain' => $_SERVER['SERVER_NAME'],
             'mail.from.name' => $smtp['mail_from_name'] ?? config('mail.from.name'),
             'mail.from.address' => $smtp['mail_from_address'] ?? config('mail.from.address'),
         ]);
 
         // Check SMTP configuration from config
-        if (config('mail.default') === 'smtp') {
+        if ($delivery === 'required' && config('mail.default') === 'smtp') {
             // Check if required SMTP credentials exist in config
             if (
                 empty(config('mail.mailers.smtp.host')) ||

@@ -38,3 +38,33 @@ it('serves an uploaded résumé to an administrator and reports a missing file c
     Storage::disk('public')->delete($media->getPathRelativeToRoot());
     $this->get($url)->assertGone()->assertSee('Ask the applicant to upload it again');
 });
+
+it('keeps pending records visible regardless of account role and confirms approval to both recipients', function () {
+    $this->withoutMiddleware(\App\Http\Middleware\SystemCollaborative::class);
+    $this->withoutMiddleware(\App\Http\Middleware\SmtpConfig::class);
+    config(['mail.default' => 'array']);
+    $admin = User::factory()->create(['role' => 'admin']);
+    $student = User::factory()->create(['role' => 'student']);
+    $application = Instructor::create([
+        'user_id' => $student->id, 'designation' => 'Teacher', 'biography' => 'Application for teaching.',
+        'skills' => [], 'resume' => '', 'status' => 'pending',
+    ]);
+    Instructor::create([
+        'user_id' => $admin->id, 'designation' => 'Teacher', 'biography' => 'Another teaching application.',
+        'skills' => [], 'resume' => '', 'status' => 'pending',
+    ]);
+    $list = route('instructors.applications');
+    $this->actingAs($admin)->get($list)->assertInertia(fn ($page) => $page->has('applications.data', 2));
+    $this->from($list)->put(route('instructors.status', $application), ['status' => 'approved'])
+        ->assertRedirect($list)->assertSessionHas('success', 'Instructor application marked approved.')
+        ->assertSessionMissing('warning');
+    expect($application->fresh()->status)->toBe('approved')
+        ->and($student->fresh()->role)->toBe('instructor')
+        ->and($student->notifications()->count())->toBe(1)
+        ->and($admin->notifications()->count())->toBe(1);
+    $addresses = \Illuminate\Support\Facades\Mail::mailer('array')->getSymfonyTransport()->messages()
+        ->map(fn ($mail) => $mail->getOriginalMessage()->getTo()[0]->getAddress());
+    expect($addresses->all())->toEqualCanonicalizing([$student->email, $admin->email]);
+    $this->get($list)->assertInertia(fn ($page) => $page->has('applications.data', 1)
+        ->where('applications.data.0.user_id', $admin->id));
+});

@@ -24,6 +24,7 @@ import TableColumn from './partials/table-columns';
 
 interface Props extends SharedData {
    courses: Pagination<Course>;
+   view: 'courses' | 'lessons';
 }
 
 const Index = (props: Props) => {
@@ -34,8 +35,8 @@ const Index = (props: Props) => {
    const { button, dashboard, frontend } = translate;
    const [sorting, setSorting] = React.useState<SortingState>([]);
    const columns = React.useMemo(
-      () => TableColumn({ isAdmin, system, translate }),
-      [isAdmin, system, translate],
+      () => TableColumn({ isAdmin, system, translate, curriculum: props.view === 'lessons' }),
+      [isAdmin, system, translate, props.view],
    );
 
    const table = useReactTable({
@@ -51,10 +52,10 @@ const Index = (props: Props) => {
    return (
       <>
          <Breadcrumbs
-            title="Courses"
+            title={props.view === 'lessons' ? 'Lessons by subject' : frontend.courses}
             breadcrumbs={[
                { title: 'Dashboard', href: '/dashboard' },
-               { title: 'Courses' },
+               { title: props.view === 'lessons' ? 'Lessons' : frontend.courses },
             ]}
             action={
                <Button asChild className="h-9 px-4">
@@ -70,7 +71,7 @@ const Index = (props: Props) => {
          <Card>
             <TableFilter
                data={props.courses}
-               title={dashboard.course_list}
+               title={props.view === 'lessons' ? 'Select a subject to open its lessons' : dashboard.course_list}
                globalSearch={true}
                filterKey="courses"
                tablePageSizes={[10, 15, 20, 25]}

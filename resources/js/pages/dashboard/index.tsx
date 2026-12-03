@@ -6,7 +6,7 @@ import {
    getSortedRowModel,
    useReactTable,
 } from '@tanstack/react-table';
-import { BookOpen, UserCheck, UserPlus, Users, Video } from 'lucide-react';
+import { ArrowUpRight, BookOpen, UserCheck, UserPlus, Users, Video } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 import {
@@ -91,27 +91,32 @@ const Dashboard = (props: DashboardProps) => {
          >
             <StatCard
                title={frontend.courses}
+               href="/dashboard/courses"
                value={statistics.courses}
                icon={<BookOpen className="h-6 w-6 text-blue-500" />}
             />
             <StatCard
                title={frontend.lessons}
+               href="/dashboard/courses?view=lessons"
                value={statistics.lessons}
                icon={<Video className="h-6 w-6 text-green-500" />}
             />
             <StatCard
                title={frontend.enrollment}
+               href="/dashboard/courses/course/enrollments"
                value={statistics.enrollments}
                icon={<UserCheck className="h-6 w-6 text-amber-500" />}
             />
             <StatCard
                title={frontend.students}
+               href={isAdmin ? '/dashboard/users?role=student' : '/dashboard/courses/course/enrollments'}
                value={statistics.students}
                icon={<Users className="h-6 w-6 text-purple-500" />}
             />
-            {isAdmin && (
+            {isAdmin && system.sub_type === 'collaborative' && (
                <StatCard
                   title={'Instructors'}
+                  href="/dashboard/instructors"
                   value={statistics.instructors}
                   icon={<UserPlus className="h-6 w-6 text-rose-500" />}
                />
@@ -230,14 +235,16 @@ const Dashboard = (props: DashboardProps) => {
 };
 
 type StatCardProps = {
+   href: string;
    title: string;
    value: number;
    icon: ReactNode;
 };
 
-const StatCard = ({ title, value, icon }: StatCardProps) => {
+const StatCard = ({ title, value, icon, href }: StatCardProps) => {
    return (
-      <Card className="p-4 sm:p-6">
+      <Link href={href} className="group rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+      <Card className="h-full p-4 motion-safe:transition motion-safe:duration-200 motion-safe:group-hover:-translate-y-1 group-hover:border-primary/50 group-hover:shadow-lg sm:p-6">
          <div className="flex items-center justify-between">
             <div>
                <p className="text-sm font-medium text-muted-foreground">
@@ -245,9 +252,11 @@ const StatCard = ({ title, value, icon }: StatCardProps) => {
                </p>
                <h4 className="mt-1 text-2xl font-semibold">{value}</h4>
             </div>
-            <div className="rounded-full bg-gray-100 p-3">{icon}</div>
+            <div className="rounded-xl bg-primary/10 p-3">{icon}</div>
          </div>
+         <ArrowUpRight aria-hidden="true" className="size-4 self-end text-muted-foreground group-hover:text-primary" />
       </Card>
+      </Link>
    );
 };
 

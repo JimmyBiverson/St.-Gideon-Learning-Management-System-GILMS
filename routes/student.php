@@ -23,7 +23,7 @@ Route::get('student/courses/{id}/{tab}', [StudentController::class, 'show_course
 Route::get('student/exams/{id}/{tab}', [StudentController::class, 'show_exam'])->name('student.exam.show');
 Route::post('student/profile', [StudentController::class, 'update_profile'])->name('student.profile.update');
 
-Route::controller(InstructorController::class)->middleware(['smtpConfig', 'collaborative'])->group(function () {
+Route::controller(InstructorController::class)->middleware(['smtpConfig:optional', 'collaborative'])->group(function () {
     Route::post('become-instructor', 'store')->name('become-instructor.store');
     Route::post('become-instructor/{id}', 'update')->name('become-instructor.update');
 });

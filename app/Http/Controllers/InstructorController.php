@@ -124,6 +124,7 @@ class InstructorController extends Controller
         $applications = $this->instructorService->getInstructors(array_merge($request->all(), [
             'paginate' => true,
             'status' => ['pending', 'rejected'],
+            'admin' => true,
             'relations' => ['user:id,name,email,photo', 'user.media'],
             'select' => 'id,user_id,status,resume',
         ]));
@@ -177,9 +178,14 @@ class InstructorController extends Controller
 
     public function status(UpdateInstructorStatusRequest $request, string $id)
     {
-        $instructor = $this->instructorService->updateInstructor($request->validated(), $id);
-        $this->instructorService->updateUserRole($request->validated(), $instructor);
+        $data = $request->validated();
+        $mailDelivered = $this->instructorService->reviewApplication($id, $data, $request->user());
 
-        return back()->with('success', 'Instructor status updated successfully');
+        $response = back()->with('success', 'Instructor application marked '.$data['status'].'.');
+        if (! $mailDelivered) {
+            $response->with('warning', 'The decision was saved. At least one email could not be sent. Check the mail settings.');
+        }
+
+        return $response;
     }
 }

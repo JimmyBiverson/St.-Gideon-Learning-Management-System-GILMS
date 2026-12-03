@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import DashboardWelcome from '@/components/dashboard-welcome';
 import type { PropsWithChildren } from 'react';
 import { AppShell } from '@/layouts/dashboard/partials/app-shell';
 import Main from '../main';
@@ -23,6 +24,7 @@ const DashboardLayout = (props: PropsWithChildren<Props>) => {
 
                <div className="flex-1 overflow-y-auto pt-16 pb-6">
                   <div className="container mx-auto max-w-7xl px-4 py-6 md:px-6">
+                     <DashboardWelcome />
                      {children}
                   </div>
                </div>

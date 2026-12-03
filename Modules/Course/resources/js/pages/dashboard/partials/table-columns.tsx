@@ -12,12 +12,14 @@ interface TableColumnProps {
    isAdmin: boolean;
    system: SharedData['system'];
    translate: SharedData['translate'];
+   curriculum?: boolean;
 }
 
 const TableColumn = ({
    isAdmin,
    system,
    translate,
+   curriculum,
 }: TableColumnProps): ColumnDef<Course>[] => {
    const { table, common } = translate;
    const { amount } = systemCurrency(system.fields['selling_currency']);
@@ -55,7 +57,7 @@ const TableColumn = ({
          header: table.course_title,
          cell: ({ row }) => (
             <div className="py-1 capitalize">
-               <Link href={edit(row.original.id)}>{row.getValue('title')}</Link>
+               <Link href={edit(row.original.id, curriculum ? { query: { tab: 'curriculum' } } : undefined)}>{row.getValue('title')}</Link>
             </div>
          ),
       },

@@ -23,7 +23,7 @@ class UpdateInstructorStatusRequest extends FormRequest
     {
         return [
             'status' => 'required|string|in:approved,rejected,pending',
-            'feedback' => 'required|string',
+            'feedback' => 'nullable|string|max:10000',
         ];
     }
 }
