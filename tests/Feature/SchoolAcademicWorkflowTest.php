@@ -99,6 +99,23 @@ function createSchoolOnlineExam(AcademicPeriod $period, string $title): Exam
     ]);
 }
 
+it('grades an enrolled learner online and includes the earned marks in their period results', function () {
+    $student = User::factory()->create(['role' => 'student']);
+    $period = AcademicPeriod::factory()->create();
+    $exam = createSchoolOnlineExam($period, 'Science final');
+    \Modules\Exam\Models\ExamEnrollment::create(['user_id' => $student->id, 'exam_id' => $exam->id, 'enrollment_type' => 'free', 'entry_date' => now()]);
+    $question = $exam->questions()->create(['title' => 'Choose the planet', 'question_type' => 'multiple_choice', 'marks' => 100]);
+    $option = $question->question_options()->create(['option_text' => 'Mars', 'is_correct' => true]);
+    $this->actingAs($student)->post(route('exam-attempts.start', $exam), ['exam_id' => $exam->id])->assertSessionHasNoErrors();
+    $attempt = ExamAttempt::where('user_id', $student->id)->firstOrFail();
+    $this->post(route('exam-attempts.submit', $attempt), [
+        'exam_attempt_id' => $attempt->id,
+        'answers' => [['exam_question_id' => $question->id, 'answer_data' => ['selected_option_id' => $option->id]]],
+    ])->assertSessionHasNoErrors();
+    expect($attempt->fresh()->status)->toBe('completed')
+        ->and(app(OnlineExamAccessService::class)->reportResults($student, $period->id)[0]['score'])->toBe(100.0);
+});
+
 it('holds a published report while fees remain and releases it after verified payments', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $student = User::factory()->create(['role' => 'student', 'status' => 1, 'email_verified_at' => now()]);

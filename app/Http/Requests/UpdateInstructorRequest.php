@@ -11,7 +11,7 @@ class UpdateInstructorRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->role === 'admin' || ($this->user()?->instructor_id && (string) $this->user()->instructor_id === (string) $this->route('id'));
     }
 
     /**

@@ -59,6 +59,7 @@ class StoreCourseRequest extends FormRequest
             'drip_content' => 'boolean',
             'mode' => 'nullable|string|in:public,private',
             'thumbnail' => 'nullable|image|max:2048',
+            'learning_document' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv|max:10240',
             'created_from' => 'nullable|string|in:web,api',
             'instructor_id' => 'required|exists:instructors,id',
             'course_category_id' => 'required|exists:course_categories,id',

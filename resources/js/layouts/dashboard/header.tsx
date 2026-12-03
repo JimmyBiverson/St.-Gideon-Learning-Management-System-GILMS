@@ -15,7 +15,7 @@ const DashboardHeader = () => {
    const { institutionContext, system } = props;
 
    return (
-      <header className="absolute top-0 z-30 flex h-16 w-full shrink-0 items-center gap-2 px-4 backdrop-blur-md md:px-6">
+      <header className="absolute top-0 z-30 flex h-16 w-full shrink-0 items-center gap-2 border-b border-border bg-card/95 px-4 backdrop-blur-md md:px-6">
          <div className="flex w-full items-center justify-between gap-3">
             {/* Left: sidebar trigger + breadcrumbs */}
             <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -29,6 +29,11 @@ const DashboardHeader = () => {
                      {!institutionContext && <option value="">Select school</option>}
                      {props.institutionChoices?.map((school) => <option key={school.id} value={school.id}>{school.name}{school.academic_level && ' · ' + school.academic_level}</option>)}
                   </select>
+               )}
+               {institutionContext && (
+                  <span className="max-w-40 truncate rounded-md bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground" title={institutionContext.roles?.join(' · ')}>
+                     {institutionContext.roles?.join(' · ') || (isAdmin ? 'Administrator' : props.auth.user.role)}
+                  </span>
                )}
                {institutionContext && (
                   <div className="hidden min-w-0 items-center gap-2 sm:flex">

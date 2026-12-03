@@ -45,6 +45,37 @@ const LandingLayout = ({
       };
    }, [isPublicFrontend]);
 
+   useEffect(() => {
+      if (!isPublicFrontend) return;
+      const motion = matchMedia('(min-width: 1024px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)');
+      const scenes = Array.from(document.querySelectorAll<HTMLElement>('.school-scene, [data-school-footer-cta]'));
+      let frame = 0;
+      const paint = () => {
+         frame = 0;
+         for (const scene of scenes) {
+            if (!motion.matches) {
+               scene.style.removeProperty('--scene-progress');
+               continue;
+            }
+            const bounds = scene.getBoundingClientRect();
+            const progress = Math.min(1, Math.max(0, (80 - bounds.top) / Math.max(1, bounds.height - innerHeight)));
+            scene.style.setProperty('--scene-progress', progress.toFixed(3));
+         }
+      };
+      const schedule = () => { if (!frame) frame = requestAnimationFrame(paint); };
+      paint();
+      window.addEventListener('scroll', schedule, { passive: true });
+      window.addEventListener('resize', schedule);
+      motion.addEventListener('change', schedule);
+      return () => {
+         cancelAnimationFrame(frame);
+         window.removeEventListener('scroll', schedule);
+         window.removeEventListener('resize', schedule);
+         motion.removeEventListener('change', schedule);
+         scenes.forEach(scene => scene.style.removeProperty('--scene-progress'));
+      };
+   }, [isPublicFrontend, page?.id]);
+
    const lastSegment =
       typeof window !== 'undefined'
          ? window.location.href.split('/').pop()

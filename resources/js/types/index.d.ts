@@ -6,6 +6,7 @@ interface SharedData {
       id: number;
       name: string;
       level: string | null;
+      roles?: string[];
       activePeriod: { id: number; name: string } | null;
    } | null;
    institutionPermissions?: string[];

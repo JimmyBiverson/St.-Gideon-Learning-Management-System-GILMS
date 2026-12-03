@@ -72,7 +72,7 @@ class SectionQuizService extends CourseSectionService
             ]);
         }
 
-        $totalQuestions = count($data['answers']);
+        $totalQuestions = QuizQuestion::where('section_quiz_id', $quiz->id)->count();
         $correctAnswers = 0;
 
         foreach ($data['answers'] as $answer) {

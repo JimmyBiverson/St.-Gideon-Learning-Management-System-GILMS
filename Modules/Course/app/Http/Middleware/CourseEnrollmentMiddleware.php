@@ -52,7 +52,7 @@ class CourseEnrollmentMiddleware
             return Course::find($watchHistory->course_id);
         }
 
-        if ($request->filled('course_id')) {
+        if ($request->routeIs('course.play.init') && $request->filled('course_id')) {
             return Course::find($request->course_id);
         }
 

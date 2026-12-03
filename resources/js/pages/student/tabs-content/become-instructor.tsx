@@ -30,7 +30,7 @@ const BecomeInstructor = () => {
 
    return (
       <Card className="p-4 sm:p-6">
-         {!isEditing ? (
+         {!isEditing && instructor ? (
             <div className="space-y-6 text-center">
                {instructor.status === 'rejected' ? (
                   <>
@@ -51,9 +51,10 @@ const BecomeInstructor = () => {
                   <>
                      <p>{frontend.application_under_review}</p>
 
-                     <Button type="button" className="capitalize">
-                        {frontend.application_status}: {instructor.status}
-                     </Button>
+                     <p>{frontend.application_status}: {instructor.status}</p>
+                     {instructor.status === 'pending' && (
+                        <Button type="button" onClick={() => setIsEditing(true)}>Update application</Button>
+                     )}
                   </>
                )}
             </div>
@@ -66,6 +67,7 @@ const BecomeInstructor = () => {
                   skills: data.skills,
                })}
                encType="multipart/form-data"
+               onSuccess={() => setIsEditing(false)}
                options={{ preserveScroll: true }}
             >
                {({ errors, processing }) => (
@@ -123,7 +125,7 @@ const BecomeInstructor = () => {
                         loading={processing}
                         className="mt-2"
                      >
-                        {instructor ? button.submit : button.update}
+                        {instructor ? button.update : button.submit}
                      </LoadingButton>
                   </div>
                )}

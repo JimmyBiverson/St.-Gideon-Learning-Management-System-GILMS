@@ -15,6 +15,19 @@ class ZoomLiveService
         $this->zoomConfig = $setting['fields'] ?? [];
     }
 
+    public function clientCapabilities(): array
+    {
+        return [
+            'meetings_enabled' => filled($this->zoomConfig['zoom_account_id'] ?? null)
+                && filled($this->zoomConfig['zoom_account_email'] ?? null)
+                && filled($this->zoomConfig['zoom_client_id'] ?? null)
+                && filled($this->zoomConfig['zoom_client_secret'] ?? null),
+            'sdk_enabled' => ! empty($this->zoomConfig['zoom_web_sdk'])
+                && filled($this->zoomConfig['zoom_sdk_client_id'] ?? null)
+                && filled($this->zoomConfig['zoom_sdk_client_secret'] ?? null),
+        ];
+    }
+
     public function createZoomLive($data)
     {
         $topic = $data['class_topic'];

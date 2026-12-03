@@ -115,6 +115,18 @@ function roleLandingUrl(?object $user = null): string
     $user ??= Auth::user();
 
     if ($user && isset($user->role)) {
+        if ($user instanceof \App\Models\User && $user->role !== 'admin') {
+            $permissions = app(\App\Services\InstitutionRoleAccess::class)->permissionsFor($user, request: request());
+            foreach ([
+                'finance.dashboard.view' => 'school-academics.index',
+                'institution.students.manage' => 'school-academics.rosters.index',
+                'reports.view' => 'school-academics.reports.index',
+            ] as $permission => $workspace) {
+                if (in_array($permission, $permissions, true) && Route::has($workspace)) {
+                    return route($workspace);
+                }
+            }
+        }
         if ($user->role === 'student' && Route::has('student.index')) {
             return route('student.index', ['tab' => 'courses']);
         }

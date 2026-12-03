@@ -251,9 +251,11 @@ const SchoolReports = (props: SchoolReportsProps) => {
             <p className="text-xs font-semibold tracking-widest text-primary uppercase">
                {props.institution.academic_level ?? 'Institution'} · Academic workflow
             </p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Results, moderation & reports</h1>
+            <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+               {can('institution.settings.manage') ? 'Results, moderation & reports' : can('reports.publish') ? 'Approve & publish results' : can('reports.approve') ? 'Review submitted marks' : 'My classes & marking'}
+            </h1>
             <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-               Teachers submit marks only for their assigned learners and learning areas. Academic reviewers moderate each mark; only approved marks can be compiled into a report, which remains unpublished until its separate report workflow is complete.
+               {can('reports.publish') ? 'Review submitted marks, compile approved results and publish reports for the academic period.' : can('reports.submit') ? 'Select your class and learning area to enter physical exam marks and submit them for review.' : 'Review assessment records for your institution.'}
             </p>
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
                <div className="flex items-center gap-2 rounded-xl border border-border/70 bg-background/80 p-3 text-sm"><GraduationCap className="size-4 text-primary" /> {assignments.length} assigned learning areas</div>

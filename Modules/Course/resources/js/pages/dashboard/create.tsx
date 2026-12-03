@@ -464,6 +464,13 @@ const Index = (props: CourseCreateProps) => {
                               </div>
 
                               <div>
+                                 <Label htmlFor="learning_document">Learning document</Label>
+                                 <Input id="learning_document" name="learning_document" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" />
+                                 <p className="text-sm text-muted-foreground">Add the first lesson for enrolled learners. PDF, Office, text or CSV, up to {props.documentLimitMb} MB.</p>
+                                 <InputError message={errors.learning_document} />
+                              </div>
+
+                              <div>
                                  <Label htmlFor="drip_content">
                                     {input.enable_drip_content} *
                                  </Label>

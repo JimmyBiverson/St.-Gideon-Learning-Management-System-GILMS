@@ -65,6 +65,71 @@ beforeEach(function () {
     $this->teacher = $teacherUser;
 });
 
+it('creates a subject with an optional teaching document and serves it to an enrolled student', function () {
+    $this->actingAs($this->teacher);
+    $course = app(\Modules\Course\Services\CourseService::class)->createCourse([
+        'instructor_id' => $this->teacher->instructor_id,
+        'course_category_id' => $this->course->course_category_id,
+        'status' => 'draft',
+        'level' => 'beginner',
+        'short_description' => 'Term work',
+        'title' => 'Science handout',
+        'learning_document' => UploadedFile::fake()->createWithContent('Term work.pdf', "%PDF-1.4\n%%EOF"),
+    ]);
+    $lesson = $course->sections()->firstOrFail()->section_lessons()->firstOrFail();
+    $this->get($lesson->lesson_src)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    $this->actingAs($this->student)->get($lesson->lesson_src)->assertForbidden();
+    CourseEnrollment::create(['course_id' => $course->id, 'user_id' => $this->student->id, 'enrollment_type' => 'free', 'entry_date' => now()]);
+    $this->get($lesson->lesson_src)->assertOk();
+});
+
+it('grades a partial quiz against all questions and enforces its retake limit', function () {
+    $section = $this->course->sections()->create(['title' => 'Assessment']);
+    $quiz = $section->section_quizzes()->create([
+        'title' => 'Science', 'duration' => '00:05:00', 'total_mark' => 100,
+        'pass_mark' => 60, 'retake' => 1, 'course_id' => $this->course->id,
+    ]);
+    foreach (['One', 'Two'] as $title) {
+        $question = $quiz->quiz_questions()->create(['title' => $title, 'type' => 'single', 'answer' => json_encode(['A'])]);
+    }
+    $answers = ['section_quiz_id' => $quiz->id, 'user_id' => $this->student->id, 'answers' => [['question_id' => $question->id, 'answer' => ['A']]]];
+    $this->actingAs($this->student)->post(route('quiz-submissions.store'), $answers)->assertSessionHasNoErrors();
+    expect((int) $quiz->quiz_submissions()->firstOrFail()->total_marks)->toBe(50);
+    $this->post(route('quiz-submissions.store'), $answers)->assertSessionHas('error');
+});
+
+it('opens the course certificate tab through a legacy certificate link', function () {
+    $this->actingAs($this->student)->get(route('certificate.show', $this->course->id))
+        ->assertRedirect(route('student.course.show', [$this->course->id, 'certificate']));
+});
+
+it('opens a scheduled class for an enrolled learner before their first lesson', function () {
+    $zoom = Mockery::mock(\Modules\Course\Services\ZoomLiveService::class);
+    $zoom->zoomConfig = array_fill_keys(['zoom_client_id', 'zoom_client_secret', 'zoom_account_id', 'zoom_account_email'], 'test');
+    $zoom->shouldReceive('createZoomLive')->once()->andReturn(json_encode(['id' => '123456789']));
+    $this->app->instance(\Modules\Course\Services\ZoomLiveService::class, $zoom);
+    $this->actingAs($this->teacher)->post(route('live-classes.store'), [
+        'course_id' => $this->course->id, 'class_topic' => 'Science', 'class_date_and_time' => now()->addDay()->toDateTimeString(),
+    ])->assertSessionHasNoErrors();
+    $class = \Modules\Course\Models\CourseLiveClass::where('course_id', $this->course->id)->firstOrFail();
+    $this->actingAs($this->student)->get(route('live-class.start', $class))
+        ->assertOk()->assertInertia(fn ($page) => $page->component('Course/course-player/live-class/zoom-live-class', false)->where('watchHistory', null));
+});
+
+it('records completion only when every curriculum item has been visited', function () {
+    $section = $this->course->sections()->create(['title' => 'Practice']);
+    foreach (['Introduction', 'Practice'] as $title) {
+        $lessons[] = $section->section_lessons()->create(['title' => $title, 'lesson_type' => 'text', 'course_id' => $this->course->id]);
+    }
+    $history = WatchHistory::create(['user_id' => $this->student->id, 'course_id' => $this->course->id, 'current_section_id' => $section->id,
+        'current_watching_type' => 'lesson', 'current_watching_id' => $lessons[0]->id]);
+    $this->actingAs($this->student)->get(route('course.play.finish', $history))->assertSessionHas('error');
+    expect($history->fresh()->completion_date)->toBeNull();
+    $history->update(['current_watching_id' => $lessons[1]->id]);
+    $this->get(route('course.play.finish', $history))->assertSessionHas('success');
+    expect($history->fresh()->completion_date)->not->toBeNull();
+});
+
 it('stores an uploaded assignment file and lets its student and course instructor download it', function () {
     $this->actingAs($this->student)
         ->post(route('assignment-submissions.store'), [

@@ -57,7 +57,7 @@ class PlayerController extends Controller
         ]));
         $userReview = $this->reviewService->userReview($course->id, $user->id);
         $totalReviews = $this->reviewService->totalReviews($course->id);
-        $zoomConfig = $this->zoomLiveService->zoomConfig;
+        $zoomConfig = $this->zoomLiveService->clientCapabilities();
 
         $section = null;
         $totalContent = 0;
@@ -126,7 +126,12 @@ class PlayerController extends Controller
         $completedItems = $this->cleanupCompletedItems($completedItems);
 
         $watch_history->completed_watching = $completedItems;
-        $watch_history->completion_date = now();
+        $progress = $this->coursePlay->calculateCompletion($watch_history->course, $watch_history);
+        if (! $progress['total_items'] || $progress['completed_items'] < $progress['total_items']) {
+            $watch_history->save();
+            return back()->with('error', 'Complete the remaining lessons and quizzes to finish this course.');
+        }
+        $watch_history->completion_date ??= now();
         $watch_history->save();
 
         return back()->with('success', 'Course completed successfully');

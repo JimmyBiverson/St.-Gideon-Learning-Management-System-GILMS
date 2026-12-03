@@ -139,7 +139,7 @@ class ExamEnrollmentService extends MediaService
             ->first();
 
         if (! $enrollment) {
-            throw new \Exception('You are not enrolled in this exam');
+            abort(403, 'You are not enrolled in this exam');
         }
 
         return Exam::when(array_key_exists('select', $data), function ($query) use ($data) {

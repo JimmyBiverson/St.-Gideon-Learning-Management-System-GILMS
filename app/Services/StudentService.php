@@ -142,7 +142,7 @@ class StudentService extends MediaService
             ->first();
 
         if (! $enrollment) {
-            throw new \Exception('You are not enrolled in this course');
+            abort(403, 'You are not enrolled in this course');
         }
 
         return Course::query()

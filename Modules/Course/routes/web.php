@@ -132,6 +132,7 @@ Route::middleware(['auth', 'role:instructor,admin'])->prefix('dashboard')->group
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'role:student,instructor,admin'])->group(function () {
+    Route::get('lessons/{lesson}/document/{filename}', [CourseController::class, 'document'])->name('lessons.document');
     Route::post('courses/course/enrollments', [CourseEnrollmentController::class, 'store'])->name('course-enrollments.store');
 
     // Course Coupon Verify

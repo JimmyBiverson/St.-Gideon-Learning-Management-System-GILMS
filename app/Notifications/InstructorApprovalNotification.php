@@ -39,7 +39,7 @@ class InstructorApprovalNotification extends Notification
             ->view('mail.instructor-approval', [
                 'user' => $notifiable,
                 'status' => $this->data['status'],
-                'feedback' => $this->data['feedback'],
+                'feedback' => $this->data['feedback'] ?? '',
             ]);
     }
 
@@ -57,7 +57,7 @@ class InstructorApprovalNotification extends Notification
             : route('instructors.applications');
 
         $feedback = $notifiable->role === 'student' || $notifiable->role === 'instructor'
-            ? $this->data['feedback']
+            ? ($this->data['feedback'] ?? '')
             : 'Instructor application is submitted for admin approval';
 
         return [

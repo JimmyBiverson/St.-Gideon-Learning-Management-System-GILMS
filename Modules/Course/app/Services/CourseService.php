@@ -24,6 +24,13 @@ class CourseService extends MediaService
 
     public function createCourse(array $data): Course
     {
+        return DB::transaction(fn () => $this->storeCourse($data));
+    }
+
+    private function storeCourse(array $data): Course
+    {
+        $document = $data['learning_document'] ?? null;
+        unset($data['learning_document']);
         $slug = getModelUniqueSlug(Course::class, $data['title']);
         $course = Course::create(array_merge($data, [
             'slug' => $slug,
@@ -35,6 +42,17 @@ class CourseService extends MediaService
             $course->update([
                 'thumbnail' => $this->addNewDeletePrev($course, $data['thumbnail'], 'thumbnail'),
             ]);
+        }
+
+        if ($document) {
+            $section = $course->sections()->create(['title' => 'Learning materials']);
+            $lesson = $section->section_lessons()->create([
+                'title' => Str::limit(pathinfo($document->getClientOriginalName(), PATHINFO_FILENAME), 180),
+                'lesson_type' => 'document',
+                'course_id' => $course->id,
+            ]);
+            $media = $lesson->addMedia($document)->toMediaCollection('learning_document', 'local');
+            $lesson->update(['lesson_src' => route('lessons.document', [$lesson, $media->file_name], false)]);
         }
 
         return $course;

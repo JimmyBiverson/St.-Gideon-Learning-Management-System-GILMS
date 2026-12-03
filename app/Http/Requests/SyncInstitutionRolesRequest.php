@@ -29,7 +29,7 @@ class SyncInstitutionRolesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'role_ids' => ['required', 'array'],
+            'role_ids' => ['present', 'array'],
             'role_ids.*' => ['required', 'integer', 'distinct'],
         ];
     }

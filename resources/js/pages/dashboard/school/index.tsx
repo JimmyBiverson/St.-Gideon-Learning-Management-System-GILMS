@@ -538,10 +538,10 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                   School operations · {levelName}
                </p>
                <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-                  Academic finance & reports
+                  {can('institution.settings.manage') ? 'Academic finance & reports' : can('finance.payments.verify') ? 'Fee collections & reconciliation' : 'Post payments & view receipts'}
                </h1>
                <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                  Reconcile student-period tuition separately from course purchases. Publish approved reports independently from fee-clearance access.
+                  {can('finance.payments.verify') ? 'Review payment references, reconcile tuition and manage access to published results.' : 'Find a learner, record a payment and check its verification status.'}
                </p>
             </div>
             {!institutionLevel && can('institution.settings.manage') && (

@@ -43,14 +43,7 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        $isAdmin = $request->user()->role == UserType::ADMIN->value;
-        $isInstructor = $request->user()->role == UserType::INSTRUCTOR->value;
-
-        if ($isAdmin || $isInstructor) {
-            return redirectIntended(route('dashboard', absolute: false));
-        } else {
-            return redirectIntended(route('category.courses', ['category' => 'all'], absolute: false));
-        }
+        return redirectIntended(roleLandingUrl($request->user()));
     }
 
     /**

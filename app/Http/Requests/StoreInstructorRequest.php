@@ -11,7 +11,7 @@ class StoreInstructorRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true; // Allow authenticated users to create instructor profiles
+        return $this->user()?->role === 'admin' || ($this->user() && (int) $this->input('user_id') === (int) $this->user()->id);
     }
 
     /**

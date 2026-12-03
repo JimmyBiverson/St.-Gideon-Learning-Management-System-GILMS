@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 
 interface Props {
    live_class: CourseLiveClass;
-   watchHistory: WatchHistory;
+   watchHistory: WatchHistory | null;
    zoom_sdk_client_id?: string;
    zoom_sdk_client_secret?: string;
 }
@@ -71,7 +71,9 @@ const ZoomLiveClass = ({
 
    const redirectUrl = isAdmin
       ? `/dashboard/courses`
-      : `/play-course/${live_class.course.slug}/${watchHistory.id}/${watchHistory.current_watching_id}`;
+      : watchHistory?.current_watching_id
+        ? `/play-course/${watchHistory.current_watching_type}/${watchHistory.id}/${watchHistory.current_watching_id}`
+        : '/student/courses';
 
    // Get meeting info
    const meetingInfo = (() => {
@@ -183,17 +185,6 @@ const ZoomLiveClass = ({
 
          // Check system requirements
          window.ZoomMtg.checkSystemRequirements();
-
-         // Clear the React root to avoid conflicts with Zoom's DOM manipulation
-         const appElement = document.getElementById('app') || document.body;
-         appElement.innerHTML = '';
-
-         // Prepare body for Zoom to take over
-         document.body.style.setProperty('margin', '0');
-         document.body.style.setProperty('padding', '0');
-         document.body.style.setProperty('overflow', 'hidden');
-         document.body.style.setProperty('height', '100vh');
-         document.body.style.setProperty('width', '100vw');
 
          // Pre-load WASM and prepare SDK
          window.ZoomMtg.preLoadWasm();
@@ -341,6 +332,7 @@ const ZoomLiveClass = ({
             const config = await fetchMeetingConfig();
 
             if (!config) {
+               setLoading(false);
                return;
             }
 

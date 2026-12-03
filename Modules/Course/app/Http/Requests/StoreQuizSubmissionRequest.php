@@ -4,6 +4,7 @@ namespace Modules\Course\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreQuizSubmissionRequest extends FormRequest
 {
@@ -12,7 +13,7 @@ class StoreQuizSubmissionRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user() && (int) $this->input('user_id') === (int) $this->user()->id;
     }
 
     /**
@@ -28,7 +29,7 @@ class StoreQuizSubmissionRequest extends FormRequest
             'user_id' => 'required|exists:users,id',
             'answers' => 'required|array',
             'answers.*' => 'required|array',
-            'answers.*.question_id' => 'required|exists:quiz_questions,id',
+            'answers.*.question_id' => ['required', 'distinct', Rule::exists('quiz_questions', 'id')->where('section_quiz_id', $this->input('section_quiz_id'))],
             'answers.*.answer' => 'required|array',
             'answers.*.answer.*' => 'required|string',
         ];

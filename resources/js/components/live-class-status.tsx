@@ -79,12 +79,7 @@ const LiveClassStatus = ({ courseId, liveClass, zoomConfig }: Props) => {
          clearInterval(interval);
       };
    }, [liveClass.class_date_and_time, liveClass.additional_info?.end_time]);
-   const isSdkConfig =
-      zoomConfig.zoom_web_sdk &&
-      zoomConfig.zoom_sdk_client_id &&
-      zoomConfig.zoom_sdk_client_secret
-         ? true
-         : false;
+   const isSdkConfig = zoomConfig.sdk_enabled;
 
    // Get status color
    const getStatusColor = (status: string) => {

@@ -8,7 +8,7 @@ import {
    DialogTitle,
    DialogTrigger,
 } from '@/components/ui/dialog';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import ResumePdf from './resume-pdf';
 import DocumentViewer from '@/course/pages/course-player/partials/document-viewer';
 import ApplicationApproval from './application-approval';
 
@@ -48,23 +48,23 @@ const ApplicationsTableColumn = (
          cell: ({ row }) => (
             <div className="capitalize">
                <Dialog>
-                  <DialogTrigger>
+                  <DialogTrigger asChild>
                      <Button size="sm" variant="outline">
                         <Eye /> {table.view_resume}
                      </Button>
                   </DialogTrigger>
 
-                  <DialogContent className="max-w-2xl p-0">
-                     <ScrollArea className="min-h-[90vh]">
+                  <DialogContent className="flex h-[90dvh] w-[96vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
                         <DialogHeader className="p-6">
                            <DialogTitle>{table.resume}</DialogTitle>
                         </DialogHeader>
 
-                        <DocumentViewer
+                        {row.original.resume?.split(/[?#]/)[0].toLowerCase().endsWith('.pdf') ? (
+                           <ResumePdf src={row.original.resume} />
+                        ) : <div className="min-h-0 flex-1 overflow-auto"><DocumentViewer
                            src={row.original.resume || ''}
                            className="min-h-[80vh]"
-                        />
-                     </ScrollArea>
+                        /></div>}
                   </DialogContent>
                </Dialog>
             </div>

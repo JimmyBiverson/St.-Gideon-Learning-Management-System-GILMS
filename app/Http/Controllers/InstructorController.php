@@ -9,6 +9,7 @@ use App\Models\Instructor;
 use App\Services\InstructorService;
 use App\Services\UserService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class InstructorController extends Controller
@@ -127,7 +128,37 @@ class InstructorController extends Controller
             'select' => 'id,user_id,status,resume',
         ]));
 
+        $applications->through(function (Instructor $application) {
+            $path = parse_url($application->resume ?? '', PHP_URL_PATH) ?: '';
+            if (preg_match('~/storage/\d+/[^/]+\.(pdf|docx?)$~i', $path, $match)) {
+                $application->resume = route('instructors.resume', [$application, strtolower($match[1])], false);
+            }
+
+            return $application;
+        });
+
         return Inertia::render('dashboard/instructors/applications', compact('applications'));
+    }
+
+    public function resume(Instructor $instructor, string $extension)
+    {
+        $media = $instructor->user->getMedia('*', ['name' => 'resume'])->last();
+        if ($media && strtolower(pathinfo($media->file_name, PATHINFO_EXTENSION)) === $extension) {
+            $path = $media->getPathRelativeToRoot();
+            $disk = Storage::disk($media->disk);
+            $headers = ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
+            if ($disk->exists($path)) {
+                return $disk->response($path, $media->file_name, $headers);
+            }
+
+            // Older installations copied the public disk into the web root.
+            if ($media->disk === 'public' && is_file(public_path('storage/'.$path))) {
+                return response()->file(public_path('storage/'.$path), $headers);
+            }
+        }
+
+        return response('The uploaded résumé is missing from storage. Ask the applicant to upload it again from their pending application.', 410,
+            ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'no-store']);
     }
 
     public function status(UpdateInstructorStatusRequest $request, string $id)

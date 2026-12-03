@@ -57,11 +57,7 @@ class CourseEnrollment extends BaseModel
     public function scopeActive(Builder $query): Builder
     {
         return $query->where(function ($q) {
-            $q->where('enrollment_type', 'lifetime')
-                ->orWhere(function ($subQ) {
-                    $subQ->whereNotNull('expiry_date')
-                        ->where('expiry_date', '>', now());
-                });
+            $q->whereNull('expiry_date')->orWhere('expiry_date', '>', now());
         });
     }
 

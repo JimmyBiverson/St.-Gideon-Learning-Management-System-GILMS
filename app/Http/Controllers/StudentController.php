@@ -80,7 +80,7 @@ class StudentController extends Controller
         $user = Auth::user();
         $course = $this->studentService->getEnrolledCourse($id, $user);
         $props = $this->studentService->getEnrolledCourseOverview($id, $tab, $user);
-        $zoomConfig = $tab === 'live_classes' ? $this->zoomLiveService->zoomConfig : null;
+        $zoomConfig = $tab === 'live_classes' ? $this->zoomLiveService->clientCapabilities() : null;
         $watchHistory = $this->coursePlayerService->getWatchHistory(['course_id' => $id]);
         $completion = $course ? $this->coursePlayerService->calculateCompletion($course, $watchHistory) : null;
 

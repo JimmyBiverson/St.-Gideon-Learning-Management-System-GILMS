@@ -240,33 +240,21 @@ class CoursePlayerService
             $completedItems = is_array($decoded) ? $decoded : [];
         }
 
-        // Count the total number of items (lessons + quizzes) across all sections
-        $totalItems = 0;
-        /** @var CourseSection $section */
-        foreach ($course->sections as $section) {
-            $totalItems += count($section->section_lessons) + count($section->section_quizzes);
+        $visited = [];
+        foreach ($completedItems as $item) {
+            if (isset($item['type'], $item['id'])) {
+                $visited[$item['type'].':'.$item['id']] = true;
+            }
         }
 
-        // Count how many items are completed
+        $totalItems = 0;
         $completedCount = 0;
-        /** @var CourseSection $section */
         foreach ($course->sections as $section) {
-            // Count completed lessons
-            foreach ($section->section_lessons as $lesson) {
-                foreach ($completedItems as $completedItem) {
-                    if ((string) $completedItem['id'] === (string) $lesson->id && $completedItem['type'] === 'lesson') {
+            foreach (['lesson' => $section->section_lessons, 'quiz' => $section->section_quizzes] as $type => $items) {
+                $totalItems += $items->count();
+                foreach ($items as $item) {
+                    if (isset($visited[$type.':'.$item->id])) {
                         $completedCount++;
-                        break;
-                    }
-                }
-            }
-
-            // Count completed quizzes
-            foreach ($section->section_quizzes as $quiz) {
-                foreach ($completedItems as $completedItem) {
-                    if ((string) $completedItem['id'] === (string) $quiz->id && $completedItem['type'] === 'quiz') {
-                        $completedCount++;
-                        break;
                     }
                 }
             }

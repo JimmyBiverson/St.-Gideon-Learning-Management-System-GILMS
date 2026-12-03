@@ -213,7 +213,7 @@ class InstructorService extends MediaService
 
         $user->notify(new InstructorApprovalNotification([
             'status' => $instructor->status,
-            'feedback' => $data['feedback'],
+            'feedback' => $data['feedback'] ?? '',
         ]));
     }
 

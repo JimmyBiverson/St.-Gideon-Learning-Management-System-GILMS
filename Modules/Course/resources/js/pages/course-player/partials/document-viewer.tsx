@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { AlertCircle, Download, ExternalLink } from 'lucide-react';
 import type { HTMLAttributes } from 'react';
 import { useMemo } from 'react';
+import WordPreview from './word-preview';
 
 interface Props extends HTMLAttributes<HTMLDivElement> {
    src: string;
@@ -11,6 +12,7 @@ interface Props extends HTMLAttributes<HTMLDivElement> {
 type DocumentType = 'pdf' | 'office' | 'image' | 'text' | 'unsupported';
 
 const DocumentViewer = ({ src, fileName, className, ...props }: Props) => {
+   src = src.replace(/^https?:\/\/(?:www\.)?gilms\.ac\.ug(?=\/storage\/lessons\/)/i, '');
    const { props: pageProps } = usePage<SharedData>();
    const { translate } = pageProps;
    const { frontend } = translate;
@@ -90,6 +92,7 @@ const DocumentViewer = ({ src, fileName, className, ...props }: Props) => {
             );
 
          case 'office': {
+            if (documentInfo.extension === 'docx') return <WordPreview src={src} downloadLabel={frontend.download_document} />;
             return (
                <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 p-6 text-center">
                   <AlertCircle className="size-12 text-muted-foreground" />

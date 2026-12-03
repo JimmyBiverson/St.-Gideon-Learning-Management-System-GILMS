@@ -138,7 +138,7 @@ class HandleInertiaRequests extends Middleware
                         ->pluck('institution')->sortBy('name')->values()
                     : [],
                 'institutionContext' => fn () => $user instanceof User
-                    ? $this->institutionContext($user, $request)
+                    ? $this->institutionContext($user, $activeSchool)
                     : null,
                 'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
                 'auth' => ['user' => $user],
@@ -260,12 +260,8 @@ class HandleInertiaRequests extends Middleware
     /**
      * @return array{id: int, name: string, level: string|null, activePeriod: array{id: int, name: string}|null}|null
      */
-    private function institutionContext(User $user, Request $request): ?array
+    private function institutionContext(User $user, ?\App\Models\Institution $institution): ?array
     {
-        $institution = app(InstitutionRoleAccess::class)
-            ->currentMembership($user, $request)
-            ?->institution;
-
         if (! $institution) {
             return null;
         }
@@ -282,6 +278,12 @@ class HandleInertiaRequests extends Middleware
             'id' => $institution->id,
             'name' => $institution->name,
             'level' => $institution->academic_level,
+            'roles' => $user->institutionRoleAssignments()
+                ->where('institution_id', $institution->id)->where('is_active', true)
+                ->with('role:id,institution_id,name,available_levels')->get()->pluck('role')
+                ->filter(fn ($role) => $role && $role->institution_id === $institution->id
+                    && ($role->available_levels === null || in_array($institution->academic_level, $role->available_levels, true)))
+                ->pluck('name')->unique()->values(),
             'activePeriod' => $activePeriod
                 ? ['id' => $activePeriod->id, 'name' => $activePeriod->name]
                 : null,

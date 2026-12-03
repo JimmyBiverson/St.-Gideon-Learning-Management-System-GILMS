@@ -22,16 +22,11 @@ class LiveClassController extends Controller
 
     public function index($id)
     {
-        $user = Auth::user();
-        $live_class = CourseLiveClass::with('course')->find($id);
+        $live_class = CourseLiveClass::with('course')->findOrFail($id);
         $watchHistory = $this->coursePlayerService->getWatchHistory(['course_id' => $live_class->course_id]);
 
-        if (! $live_class) {
-            abort(404, 'Live class not found');
-        }
-
         // Always use the embedded SDK approach
-        return Inertia::render('course-player/live-class/zoom-live-class', [
+        return Inertia::render('Course/course-player/live-class/zoom-live-class', [
             'live_class' => $live_class,
             'watchHistory' => $watchHistory,
             'zoom_sdk_client_id' => $this->zoomLiveService->zoomConfig['zoom_sdk_client_id'] ?? null,
@@ -45,10 +40,20 @@ class LiveClassController extends Controller
         $data['class_date_and_time'] = date('Y-m-d\TH:i:s', strtotime($data['class_date_and_time']));
 
         if ($data['provider'] == 'zoom') {
-            $meeting_info = $this->zoomLiveService->createZoomLive($data);
+            foreach (['zoom_client_id', 'zoom_client_secret', 'zoom_account_id', 'zoom_account_email'] as $key) {
+                if (blank($this->zoomLiveService->zoomConfig[$key] ?? null)) {
+                    return back()->withErrors(['class_topic' => 'Configure the Zoom meeting account in live class settings before scheduling a class.']);
+                }
+            }
+            try {
+                $meeting_info = $this->zoomLiveService->createZoomLive($data);
+            } catch (\Exception $exception) {
+                report($exception);
+                return back()->withErrors(['class_topic' => 'Zoom could not schedule the meeting. Check the Zoom connection and try again.']);
+            }
             $meeting_info_arr = json_decode($meeting_info, true);
 
-            if (array_key_exists('code', $meeting_info_arr) && $meeting_info_arr['code']) {
+            if (empty($meeting_info_arr['id'])) {
                 return back()->with('error', $meeting_info_arr['message'] ?? 'Failed to create Zoom meeting');
             }
 
@@ -67,7 +72,7 @@ class LiveClassController extends Controller
     {
         $data = $request->validated();
         $data['class_date_and_time'] = date('Y-m-d\TH:i:s', strtotime($data['class_date_and_time']));
-        $prevLive = CourseLiveClass::find($id);
+        $prevLive = CourseLiveClass::findOrFail($id);
 
         if ($prevLive->provider == 'zoom') {
             $previous_meeting_info = $prevLive->getAdditionalInfoArray();
@@ -77,17 +82,16 @@ class LiveClassController extends Controller
             $data['additional_info'] = $previous_meeting_info;
         }
 
-        $updatedLiveClass = CourseLiveClass::find($id);
-        $updatedLiveClass->update($data);
+        $prevLive->update($data);
 
-        $this->notificationAudienceService->liveClassChanged($updatedLiveClass->fresh(), 'updated', Auth::user());
+        $this->notificationAudienceService->liveClassChanged($prevLive->fresh(), 'updated', Auth::user());
 
         return back()->with('success', 'Live class updated successfully');
     }
 
     public function destroy($id)
     {
-        $previous_meeting_data = CourseLiveClass::find($id);
+        $previous_meeting_data = CourseLiveClass::findOrFail($id);
 
         if ($previous_meeting_data->provider == 'zoom') {
             $meetingInfo = $previous_meeting_data->getAdditionalInfoArray();
@@ -96,9 +100,9 @@ class LiveClassController extends Controller
             }
         }
 
-        $previousMeeting_data->delete();
+        $previous_meeting_data->delete();
 
-        $this->notificationAudienceService->liveClassChanged($previousMeeting_data, 'deleted', Auth::user());
+        $this->notificationAudienceService->liveClassChanged($previous_meeting_data, 'deleted', Auth::user());
 
         return back()->with('success', 'Live class deleted successfully');
     }
@@ -116,7 +120,8 @@ class LiveClassController extends Controller
             }
 
             // Check if user is host (instructor)
-            $isHost = $liveClass->course->instructor_id === Auth::id() ? 1 : 0;
+            $user = Auth::user();
+            $isHost = $user->role === 'admin' || ($user->role === 'instructor' && $user->instructor_id === $liveClass->course->instructor_id) ? 1 : 0;
 
             // Get meeting info using the helper method
             $meetingInfo = $liveClass->getAdditionalInfoArray();

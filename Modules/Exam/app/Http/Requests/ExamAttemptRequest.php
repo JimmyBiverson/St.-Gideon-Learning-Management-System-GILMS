@@ -3,6 +3,7 @@
 namespace Modules\Exam\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ExamAttemptRequest extends FormRequest
 {
@@ -25,7 +26,7 @@ class ExamAttemptRequest extends FormRequest
             return [
                 'exam_attempt_id' => 'required|exists:exam_attempts,id',
                 'answers' => 'required|array',
-                'answers.*.exam_question_id' => 'required|exists:exam_questions,id',
+                'answers.*.exam_question_id' => ['required', 'distinct', Rule::exists('exam_questions', 'id')->where('exam_id', $this->route('attempt')->exam_id)],
                 'answers.*.answer_data' => 'required',
             ];
         }

@@ -10,6 +10,7 @@ interface CoursesIndexProps extends SharedData {
 }
 
 interface CourseCreateProps extends SharedData {
+   documentLimitMb: number;
    labels: string[];
    prices: string[];
    expiries: string[];

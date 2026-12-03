@@ -50,17 +50,18 @@ class ExamAttemptService
     {
         DB::beginTransaction();
         try {
+            $attempt = ExamAttempt::query()->lockForUpdate()->findOrFail($attempt->id);
+            if ($attempt->status !== 'in_progress') {
+                DB::commit();
+                return $attempt;
+            }
             $totalObtainedMarks = 0;
             $correctAnswers = 0;
             $incorrectAnswers = 0;
             $needsManualReview = false;
 
             foreach ($answers as $answer) {
-                $question = ExamQuestion::findOrFail($answer['exam_question_id']);
-
-                if (! $question) {
-                    continue;
-                }
+                $question = ExamQuestion::where('exam_id', $attempt->exam_id)->findOrFail($answer['exam_question_id']);
 
                 // Auto-grade objective questions, leave subjective for manual review
                 $gradingResult = $this->gradeAnswer($question, $answer['answer_data']);

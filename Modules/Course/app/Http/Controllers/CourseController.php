@@ -16,6 +16,8 @@ use Modules\Course\Actions\GenerateCourseMetaTagsAction;
 use Modules\Course\Http\Requests\StoreCourseRequest;
 use Modules\Course\Http\Requests\UpdateCourseRequest;
 use Modules\Course\Http\Requests\UpdateCourseStatusRequest;
+use Modules\Course\Models\CourseEnrollment;
+use Modules\Course\Models\SectionLesson;
 use Modules\Course\Services\AssignmentSubmissionService;
 use Modules\Course\Services\CourseCategoryService;
 use Modules\Course\Services\CoursePlayerService;
@@ -128,7 +130,9 @@ class CourseController extends Controller
             $aiInstructorId = $this->instructorService->getInstructorByUserId($user->id)?->id;
         }
 
+        $documentLimitMb = min(10, \Illuminate\Http\UploadedFile::getMaxFilesize() / 1048576);
         return Inertia::render('Course/dashboard/create', compact(
+            'documentLimitMb',
             'labels',
             'prices',
             'expiries',
@@ -143,6 +147,23 @@ class CourseController extends Controller
         $this->courseService->createCourse($request->validated());
 
         return redirect(route('courses.index'))->with('success', 'Course added successfully');
+    }
+
+    public function document(Request $request, SectionLesson $lesson, string $filename)
+    {
+        $user = $request->user();
+        abort_unless($user->role === 'admin'
+            || ($user->role === 'instructor' && $user->instructor_id === $lesson->course->instructor_id)
+            || CourseEnrollment::ofUser($user->id)->ofCourse($lesson->course_id)->active()->exists(), 403);
+
+        $media = $lesson->getFirstMedia('learning_document');
+        abort_unless($media && $media->file_name === $filename, 404);
+
+        return response()->file($media->getPath(), [
+            'Cache-Control' => 'private, no-store',
+            'Content-Security-Policy' => "sandbox; default-src 'none'",
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function show(Request $request, $slug, $id)
@@ -211,7 +232,7 @@ class CourseController extends Controller
         $prices = PricingType::cases();
         $expiries = ExpiryLimitType::cases();
         $statuses = StatusType::cases();
-        $zoomConfig = $this->zoomLiveService->zoomConfig;
+        $zoomConfig = $this->zoomLiveService->clientCapabilities();
         $course = $this->courseService->getEditCourseById($id);
         $watchHistory = $this->coursePlayerService->getWatchHistory([
             'course_id' => $course->id,

@@ -15,6 +15,17 @@ use Modules\Store\Http\Controllers\ProductController;
 
 // Web Routes - Apply global web middleware
 Route::middleware(['web'])->group(function () {
+    // Existing static files resolve first on installations with a public storage link.
+    Route::get('storage/lessons/{filename}', function (string $filename) {
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        $path = 'lessons/'.$filename;
+        abort_unless($disk->exists($path), 404);
+
+        return $disk->response($path, headers: [
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    })->where('filename', '[0-9a-fA-F-]{36}\.[a-zA-Z0-9]{1,10}');
     Route::post('dashboard/institutions', [InstitutionAccessController::class, 'storeInstitution'])
         ->middleware('auth')->name('institutions.store');
     Route::post('dashboard/institutions/{institution}/select', [InstitutionAccessController::class, 'selectInstitution'])

@@ -129,6 +129,8 @@ interface PageFields {
 }
 
 interface ZoomConfigFields {
+   meetings_enabled?: boolean;
+   sdk_enabled?: boolean;
    zoom_account_email: string;
    zoom_account_id: string;
    zoom_client_id: string;

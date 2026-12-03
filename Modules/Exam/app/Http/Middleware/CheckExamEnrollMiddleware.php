@@ -21,7 +21,8 @@ class CheckExamEnrollMiddleware
             return $next($request);
         }
 
-        $exam = Exam::findOrFail($request->exam_id);
+        $exam = $request->route('exam');
+        abort_unless($exam instanceof Exam, 404);
 
         if ($user->role == 'instructor' && $user->instructor_id == $exam->instructor_id) {
             return $next($request);
