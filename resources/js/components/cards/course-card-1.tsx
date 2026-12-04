@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { applyImageFallback, resolveImageUrl } from '@/lib/media-url';
 import { Clock, Star, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -54,16 +55,12 @@ const CourseCard1 = ({
                         )}
                      >
                         <img
-                           src={
-                              course.thumbnail ||
-                              '/assets/images/blank-image.jpg'
-                           }
+                           src={resolveImageUrl(course.thumbnail || course.banner)}
+                           loading="lazy"
+                           decoding="async"
                            alt={course.title}
                            className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                           onError={(e) => {
-                              const target = e.target as HTMLImageElement;
-                              target.src = '/assets/images/blank-image.jpg';
-                           }}
+                           onError={event => applyImageFallback(event.currentTarget)}
                         />
                      </div>
                   </Link>

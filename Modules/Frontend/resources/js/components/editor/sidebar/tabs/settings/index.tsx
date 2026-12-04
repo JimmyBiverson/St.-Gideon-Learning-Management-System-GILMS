@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { onFileChangePreview } from '@/lib/inertia';
+import { applyImageFallback, resolveImageUrl, resolveSchoolPhoto } from '@/lib/media-url';
 import { update } from '@/routes/frontend-pages';
 import { Form, usePage } from '@inertiajs/react';
 import { useState } from 'react';
@@ -59,10 +60,10 @@ const SettingsTab = () => {
    const { props } = usePage<EditorProps>();
    const { page } = props;
    const { editor } = useEditor();
+   const isHome = page.type === 'home';
 
-   const [bannerUrl, setBannerUrl] = useState(
-      page.banner || '/assets/images/blank-image.jpg',
-   );
+   const [bannerPreview, setBannerPreview] = useState('');
+   const bannerUrl = bannerPreview || (isHome ? resolveSchoolPhoto(page.banner) : resolveImageUrl(page.banner));
 
    if (!editor.editor.isDefaultLocale) {
       return <TranslatedPageFields page={page} />;
@@ -96,6 +97,24 @@ const SettingsTab = () => {
                   <InputError message={errors.title} />
                </div>
 
+               {isHome && (
+                  <div className="grid gap-2">
+                     <Label htmlFor="welcome-title">Homepage welcome title</Label>
+                     <Input
+                        id="welcome-title"
+                        name="welcome_title"
+                        maxLength={120}
+                        defaultValue={page.metadata?.welcome_title ?? ''}
+                        placeholder={`Welcome to ${page.title}`}
+                        aria-describedby="welcome-title-help"
+                     />
+                     <p id="welcome-title-help" className="text-xs text-muted-foreground">
+                        Appears above the opening photo and fades as visitors scroll. Leave it blank to use the page title.
+                     </p>
+                     <InputError message={errors.welcome_title} />
+                  </div>
+               )}
+
                <div className="grid gap-2">
                   <Label htmlFor="description">Description</Label>
 
@@ -112,28 +131,29 @@ const SettingsTab = () => {
                </div>
 
                <div className="grid gap-2">
-                  <Label>Banner Image</Label>
+                  <Label htmlFor="banner">{isHome ? 'Homepage background image' : 'Banner Image'}</Label>
 
                   <div className="relative">
                      <img
-                        className="w-full rounded-md border border-gray-200"
+                        className="aspect-video w-full rounded-md border border-gray-200 object-cover"
                         src={bannerUrl}
                         alt="Page banner"
+                        onError={(e) => applyImageFallback(e.currentTarget)}
                      />
 
                      <label
                         htmlFor="banner"
                         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-md bg-secondary px-4 py-2 text-sm font-medium text-nowrap transition-colors hover:bg-secondary/80"
                      >
-                        Upload Banner
+                        {isHome ? 'Upload background' : 'Upload Banner'}
                      </label>
                      <input
                         hidden
                         id="banner"
                         name="banner"
                         type="file"
-                        accept="image/*"
-                        onChange={(e) => onFileChangePreview(e, setBannerUrl)}
+                        accept="image/jpeg,image/png,image/webp,image/avif"
+                        onChange={(e) => onFileChangePreview(e, setBannerPreview)}
                      />
                   </div>
 

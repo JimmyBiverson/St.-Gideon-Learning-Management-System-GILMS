@@ -28,7 +28,7 @@ class HomeController extends Controller
         if ((bool) app('system')->fields['frontend']) {
             $page = ProjectPage::where('type', 'home')
                 ->where('status', true)
-                ->select('id', 'title', 'slug', 'content', 'type', 'description', 'banner')
+                ->select('id', 'title', 'slug', 'content', 'type', 'description', 'banner', 'metadata')
                 ->first();
 
             if ($page) {
@@ -111,9 +111,11 @@ class HomeController extends Controller
     public function inner_page(Request $request)
     {
         if (app('system')->fields['frontend'] && $request->slug != 'careers') {
+            $slug = $request->route('slug');
             $page = ProjectPage::where('type', 'inner')
                 ->where('status', true)
-                ->where('slug', $request->slug)
+                ->where(fn ($query) => $query->where('url', '/'.$slug)->orWhere('slug', $slug))
+                ->orderByRaw('CASE WHEN url = ? THEN 0 ELSE 1 END', ['/'.$slug])
                 ->with('project')
                 ->first();
 
@@ -160,7 +162,7 @@ class HomeController extends Controller
             $this->jobCircularService->getJobCirculars(array_merge($request->all(), [
                 'paginate' => true,
                 'select' => 'id,uuid,title,status,location,job_type,work_type,experience_level,positions_available,application_deadline',
-            ])) : null;
+            ]), publicOnly: true) : null;
 
         return Inertia::render('inner/index', [
             'page' => $page,

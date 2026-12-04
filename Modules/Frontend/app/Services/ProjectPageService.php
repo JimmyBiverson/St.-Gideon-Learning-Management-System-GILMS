@@ -48,11 +48,15 @@ class ProjectPageService extends MediaService
                 $data['banner'] = $this->addNewDeletePrev($page, $data['banner'], $page->id.'banner');
             }
 
-            if ($page->title !== $data['title']) {
-                $data['slug'] = Str::of($data['title'])->slug('-')->value();
+            if ($page->type === 'home' && array_key_exists('welcome_title', $data)) {
+                $data['metadata'] = array_replace(
+                    $page->metadata ?? [],
+                    ['welcome_title' => $data['welcome_title']],
+                );
             }
+            unset($data['welcome_title']);
 
-            if ($data['type'] === 'home') {
+            if ($data['type'] === 'home' && ! empty($data['status'])) {
                 ProjectPage::where('type', 'home')->where('id', '!=', $page->id)->update([
                     'status' => false,
                 ]);

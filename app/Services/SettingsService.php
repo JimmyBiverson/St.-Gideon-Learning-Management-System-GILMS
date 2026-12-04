@@ -152,7 +152,14 @@ class SettingsService extends MediaService
     public function customPagesUpdate(array $data, string $id)
     {
         return DB::transaction(function () use ($data, $id) {
-            return Page::findOrFail($id)->update($data);
+            $page = Page::findOrFail($id);
+            if (! empty($data['banner'])) {
+                $data['banner'] = $this->addNewDeletePrev($page, $data['banner'], 'page-banner');
+            } else {
+                unset($data['banner']);
+            }
+
+            return $page->update($data);
         }, 5);
     }
 

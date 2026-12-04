@@ -88,7 +88,7 @@ class PageController extends Controller
             ->with('media:id,model_id,name,file_name,disk,size,mime_type')
             ->first();
         $page = ProjectPage::where('id', $page_id)
-            ->select(['id', 'banner', 'type', 'title', 'content', 'description', 'project_id'])
+            ->select(['id', 'banner', 'type', 'title', 'content', 'description', 'metadata', 'project_id'])
             ->first();
 
         if ($page->project_id != $project->id) {

@@ -475,7 +475,7 @@ button.rte-button.rte-button--primary.\!mt-3.\!w-full.cursor-pointer {
    background: linear-gradient(90deg,var(--school-paper),transparent 22%);
 }
 .school-hero-copy { z-index: 1; padding: clamp(2rem,4.8vw,5.5rem); }
-.school-hero-copy h1,.school-auth h1,.school-auth-image h2,[data-school-footer-cta] h2 {
+.school-hero-copy h1,.school-hero-welcome,.school-auth h1,.school-auth-image h2,[data-school-footer-cta] h2 {
    font-family: Georgia, Cambria, serif; font-weight: 600; letter-spacing: -.045em;
 }
 .school-hero-copy h1 { font-size: clamp(3rem,5vw,6rem); line-height: .98; }
@@ -494,6 +494,7 @@ button.rte-button.rte-button--primary.\!mt-3.\!w-full.cursor-pointer {
 .school-auth button[type=submit] { background:var(--school-green); color:var(--school-paper); }
 #school-academics { scroll-margin-top:5rem; }
 .school-pin-ring { display: none; }
+.school-hero-welcome, .school-hero-reveal-title { display: none; }
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
    .school-motion-ready [data-school-pin-spacer] { padding: 0; border: 0; }
    .school-motion-ready [data-school-pin] {
@@ -547,6 +548,21 @@ button.rte-button.rte-button--primary.\!mt-3.\!w-full.cursor-pointer {
       opacity: 0;
       visibility: hidden;
    }
+   .school-motion-ready .school-hero-welcome {
+      position: absolute;
+      z-index: 2;
+      display: block;
+      inset-inline: 1.5rem;
+      bottom: calc(50% + clamp(6rem, 16vh, 10rem));
+      max-width: 20ch;
+      margin-inline: auto;
+      font-size: clamp(2.25rem, min(5vw, 8vh), 5.25rem);
+      line-height: 1.04;
+      text-wrap: balance;
+      pointer-events: none;
+   }
+   .school-motion-ready .school-hero-static-title { display: none; }
+   .school-motion-ready .school-hero-reveal-title { display: inline; }
    .school-motion-ready :is(.school-hero-copy p, .school-portal-copy p) { margin-inline: auto; color: #eefaf6; }
    .school-motion-ready .school-portal-copy { align-items: center; }
    .school-motion-ready .school-hero-actions { justify-content: center; }

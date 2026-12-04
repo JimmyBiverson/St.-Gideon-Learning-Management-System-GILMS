@@ -36,19 +36,7 @@ const LandingLayout = ({
       };
    }, [isPublicFrontend, url]);
 
-   const lastSegment =
-      typeof window !== 'undefined'
-         ? window.location.href.split('/').pop()
-         : (page?.slug ?? '');
-
-   const navbarHeight =
-      lastSegment === 'careers'
-         ? false
-         : page
-           ? page.type === 'home' || page.type !== 'inner'
-              ? true
-              : false
-           : true;
+   const navbarHeight = page?.type !== 'inner' || url.split('?')[0] === '/careers';
 
    const customizable = frontend
       ? false

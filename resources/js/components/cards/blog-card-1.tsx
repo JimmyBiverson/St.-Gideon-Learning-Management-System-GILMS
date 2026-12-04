@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { applyImageFallback, resolveImageUrl } from '@/lib/media-url';
 import { formatDistanceToNowStrict } from 'date-fns';
 import {
    Card,
@@ -36,13 +37,12 @@ const BlogCard1 = ({ blog, viewType = 'grid', className }: Props) => {
                      )}
                   >
                      <img
-                        src={blog.thumbnail || '/assets/images/blank-image.jpg'}
+                        src={resolveImageUrl(blog.thumbnail)}
+                        loading="lazy"
+                        decoding="async"
                         alt={blog.title}
                         className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                        onError={(e) => {
-                           const target = e.target as HTMLImageElement;
-                           target.src = '/assets/images/blank-image.jpg';
-                        }}
+                        onError={event => applyImageFallback(event.currentTarget)}
                      />
                   </div>
                </Link>

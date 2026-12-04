@@ -51,5 +51,5 @@ interface ProjectPage extends TableCommon {
    description: string | null;
    content: string;
    banner: string | null;
-   metadata: any;
+   metadata: { welcome_title?: string | null } | null;
 }

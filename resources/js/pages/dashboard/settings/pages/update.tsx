@@ -10,6 +10,8 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import DashboardLayout from '@/layouts/dashboard/layout';
+import { onFileChangePreview } from '@/lib/inertia';
+import { applyImageFallback, resolveSchoolPhoto } from '@/lib/media-url';
 import { update } from '@/routes/custom-page';
 import { index } from '@/routes/pages';
 
@@ -23,6 +25,7 @@ const Update = ({ page }: Props) => {
    const { settings, input, common, button } = translate;
 
    const [description, setDescription] = useState(page.description);
+   const [bannerPreview, setBannerPreview] = useState('');
 
    return (
       <>
@@ -40,9 +43,10 @@ const Update = ({ page }: Props) => {
          <div className="container mx-auto space-y-10 px-4 py-6">
             <Card className="p-4 sm:p-6">
                <Form
-                  {...update.form(page.id)}
+                  {...update.form.put(page.id)}
                   transform={(formData) => ({
                      ...formData,
+                     slug: page.slug,
                      description,
                   })}
                   options={{ preserveScroll: true }}
@@ -50,6 +54,33 @@ const Update = ({ page }: Props) => {
                >
                   {({ processing, errors }) => (
                      <>
+                        <div>
+                           <Label htmlFor="page-name">Page heading</Label>
+                           <Input id="page-name" name="name" defaultValue={page.name} required />
+                           <InputError message={errors.name} />
+                        </div>
+                        <div>
+                           {page.slug === 'careers' && (
+                              <div className="space-y-2">
+                                 <Label htmlFor="page-banner">Careers background image</Label>
+                                 <img
+                                    className="aspect-video w-full max-w-sm rounded-lg object-cover"
+                                    alt="Careers background preview"
+                                    src={bannerPreview || resolveSchoolPhoto(page.banner, '/assets/images/st-gideon-campus.jpg')}
+                                    onError={event => applyImageFallback(event.currentTarget)}
+                                 />
+                                 <Input
+                                    id="page-banner"
+                                    name="banner"
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp,image/avif"
+                                    onChange={event => onFileChangePreview(event, setBannerPreview)}
+                                 />
+                                 <InputError message={errors.banner} />
+                              </div>
+                           )}
+                        </div>
+
                         <div>
                            <Label>{common.title}</Label>
                            <Input
@@ -105,14 +136,14 @@ const Update = ({ page }: Props) => {
                            <RadioGroup
                               id="active"
                               name="active"
-                              defaultChecked={page.active}
+                              defaultValue={page.active ? '1' : '0'}
                               className="flex items-center space-x-4 pt-2 pb-1"
                            >
                               <div className="flex items-center space-x-2">
                                  <RadioGroupItem
                                     className="cursor-pointer"
                                     id="off"
-                                    value="off"
+                                    value="0"
                                  />
                                  <Label htmlFor="off" className="mb-0">
                                     {common.off}
@@ -122,7 +153,7 @@ const Update = ({ page }: Props) => {
                                  <RadioGroupItem
                                     className="cursor-pointer"
                                     id="on"
-                                    value="on"
+                                    value="1"
                                  />
                                  <Label htmlFor="on" className="mb-0">
                                     {common.on}

@@ -37,6 +37,7 @@ export function startSchoolScroll() {
          const media = scene?.querySelector('[data-school-pin-media]');
          const ring = scene?.querySelector('[data-school-pin-ring]');
          const content = scene?.querySelector('[data-school-pin-content]');
+         const intro = scene?.querySelector('[data-school-pin-intro]');
          if (!scene || !media || !ring || !content) continue;
 
          const timeline = gsap.timeline({
@@ -56,6 +57,11 @@ export function startSchoolScroll() {
          timeline.fromTo(ring, { scale: 2, autoAlpha: 1 }, {
             scale: 420, autoAlpha: 0, duration: 2, ease: 'power2.in',
          }, 0);
+         if (intro) {
+            timeline.fromTo(intro, { autoAlpha: 1, y: 0 }, {
+               autoAlpha: 0, y: -24, duration: 0.8, ease: 'power2.out',
+            }, 0.15);
+         }
          timeline.fromTo(content, { autoAlpha: 0, scale: 1.18 }, {
             autoAlpha: 1, scale: 1, duration: 1, ease: 'power2.out',
          }, 1);

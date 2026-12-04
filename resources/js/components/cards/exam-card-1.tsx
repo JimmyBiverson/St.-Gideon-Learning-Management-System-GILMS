@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import RatingDisplay from '@/exam/pages/components/rating-display';
 import { cn, systemCurrency } from '@/lib/utils';
+import { applyImageFallback, resolveImageUrl } from '@/lib/media-url';
 import exams from '@/routes/exams';
 import WishlistHandler from '../wishlist-handler';
 
@@ -52,7 +53,10 @@ const ExamCard1 = ({
             >
                {exam.thumbnail ? (
                   <img
-                     src={exam.thumbnail}
+                     src={resolveImageUrl(exam.thumbnail)}
+                     loading="lazy"
+                     decoding="async"
+                     onError={event => applyImageFallback(event.currentTarget)}
                      alt={exam.title}
                      className="h-full w-full object-cover transition-transform group-hover:scale-105"
                   />

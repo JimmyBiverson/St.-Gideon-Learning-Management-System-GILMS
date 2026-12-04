@@ -11,14 +11,15 @@ class JobCircularService
     /**
      * Get all job circulars with optional filters and pagination.
      */
-    public function getJobCirculars(array $data): LengthAwarePaginator
+    public function getJobCirculars(array $data, bool $publicOnly = false): LengthAwarePaginator
     {
 
-        return DB::transaction(function () use ($data) {
+        return DB::transaction(function () use ($data, $publicOnly) {
             $pageNumber = array_key_exists('jobs_page', $data) ? intval($data['jobs_page']) : 1;
-            $perPage = array_key_exists('jobs_per_page', $data) ? intval($data['per_page']) : 10;
+            $perPage = max(1, min(25, (int) ($data['jobs_per_page'] ?? $data['per_page'] ?? 10)));
 
             $jobs = JobCircular::searchWhen('title', $data, 'jobs_search')
+                ->when($publicOnly, fn ($query) => $query->published()->notExpired())
                 ->when(array_key_exists('select', $data), function ($query) use ($data) {
                     $columns = is_array($data['select']) ? $data['select'] : explode(',', $data['select']);
 

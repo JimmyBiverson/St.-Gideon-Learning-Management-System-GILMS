@@ -29,11 +29,13 @@ class ProjectPage extends Model implements HasMedia
         'description',
         'content',
         'banner',
+        'metadata',
         'project_id',
     ];
 
     protected $casts = [
         'status' => 'boolean',
+        'metadata' => 'array',
     ];
 
     public function project()

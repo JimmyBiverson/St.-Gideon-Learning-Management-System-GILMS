@@ -1,1 +1,0 @@
-function e(e){return e.replace(/^https?:\/\/(?:www\.)?gilms\.ac\.ug(?=\/storage\/lessons\/)/i,``)}function t(e,t=`/assets/images/blank-image.jpg`){return e?.trim()?e.trim().replace(/^https?:\/\/(?:www\.)?gilms\.ac\.ug(?=\/(?:storage|assets)\/)/i,``):t}function n(e,t=`/assets/images/blank-image.jpg`){e.getAttribute(`src`)!==t&&(e.src=t)}export{t as n,e as r,n as t};

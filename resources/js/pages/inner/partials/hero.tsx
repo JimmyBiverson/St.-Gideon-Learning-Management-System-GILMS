@@ -1,11 +1,38 @@
 import { Link } from '@inertiajs/react';
 import { ChevronsRight, Home } from 'lucide-react';
+import { applyImageFallback, resolveSchoolPhoto } from '@/lib/media-url';
 
 interface Props {
    innerPage: Page;
 }
 
 const Hero = ({ innerPage }: Props) => {
+   if (innerPage.slug === 'careers') {
+      const campus = '/assets/images/st-gideon-campus.jpg';
+      return (
+         <section className="school-scene">
+            <div className="school-hero">
+               <div className="school-hero-photo">
+                  <img
+                     src={resolveSchoolPhoto(innerPage.banner, campus)}
+                     alt=""
+                     decoding="async"
+                     fetchPriority="high"
+                     onError={event => applyImageFallback(event.currentTarget, campus)}
+                  />
+               </div>
+               <div className="school-hero-copy">
+                  <h1>{innerPage.name}</h1>
+                  <p>Explore current opportunities to work with our school.</p>
+                  <div className="school-hero-actions">
+                     <a href="#school-vacancies">View open positions</a>
+                  </div>
+               </div>
+            </div>
+         </section>
+      );
+   }
+
    return (
       <div className="relative overflow-y-hidden bg-[rgba(255,222,99,0.06)] pt-[212px] pb-[100px]">
          <div className="relative z-10 flex flex-col items-center justify-center space-y-2">

@@ -36,7 +36,7 @@ const Career = ({
    };
 
    return (
-      <div className="container my-20">
+      <div id="school-vacancies" className="container my-20 scroll-mt-28">
          <Card className="!shadow-none">
             <TableFilter
                data={jobCirculars}
@@ -117,10 +117,10 @@ const Career = ({
                   <div className="py-12 text-center">
                      <Briefcase className="mx-auto h-12 w-12 text-muted-foreground" />
                      <h3 className="mt-4 text-lg font-semibold">
-                        No job circulars found
+                        No open positions match this view
                      </h3>
                      <p className="mt-2 text-muted-foreground">
-                        Get started by creating your first job circular
+                        Check back for new openings or try a different search.
                      </p>
                   </div>
                )}

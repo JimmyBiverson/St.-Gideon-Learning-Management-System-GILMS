@@ -33,8 +33,8 @@ class UpdatePageRequest extends FormRequest
             'type' => 'required|in:home,inner',
             'status' => 'nullable|boolean',
             'description' => 'nullable|string|max:500',
-            'banner' => 'nullable|image|mimes:jpg,jpeg,png|max:8192',
-            'metadata' => 'nullable|array',
+            'welcome_title' => 'nullable|string|max:120',
+            'banner' => 'nullable|image|mimes:jpg,jpeg,png,webp,avif|max:8192',
         ];
     }
 }

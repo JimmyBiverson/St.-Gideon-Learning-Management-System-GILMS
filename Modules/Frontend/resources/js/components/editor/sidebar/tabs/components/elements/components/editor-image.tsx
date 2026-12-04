@@ -24,6 +24,10 @@ const EditorImage: React.FC<ImageProps> = ({ element }) => {
       typeof content === 'object' && 'width' in content ? content.width : '';
    const imageHeight =
       typeof content === 'object' && 'height' in content ? content.height : '';
+   const src = resolveImageUrl(String(imageSrc ?? ''));
+   const fallback = src.startsWith('/assets/about/')
+      ? '/assets/icons/avatar.png'
+      : '/assets/images/blank-image.jpg';
 
    const handleDragStart = (e: React.DragEvent) => {
       if (!editor.liveMode) {
@@ -35,8 +39,9 @@ const EditorImage: React.FC<ImageProps> = ({ element }) => {
       return (
          <img
             style={styles}
-            src={resolveImageUrl(String(imageSrc ?? ''))}
-            onError={event => applyImageFallback(event.currentTarget)}
+            src={src}
+            onError={event => applyImageFallback(event.currentTarget, fallback)}
+            decoding="async"
             alt={imageAlt as string}
             width={imageWidth as string}
             height={imageHeight as string}
@@ -50,7 +55,8 @@ const EditorImage: React.FC<ImageProps> = ({ element }) => {
       <ElementWrapper applyStyles={false} element={element}>
          <img
             style={styles}
-            src={imageSrc as string}
+            src={src}
+            onError={event => applyImageFallback(event.currentTarget, fallback)}
             alt={imageAlt as string}
             width={imageWidth as string}
             height={imageHeight as string}

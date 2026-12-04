@@ -24,6 +24,7 @@ const Index = (props: FrontendPageProps) => {
 
    const siteName = system?.fields?.name;
    const pageTitle = page?.title ?? siteName;
+   const welcomeTitle = page?.metadata?.welcome_title?.trim() || `Welcome to ${pageTitle}`;
    const pageDescription =
       page?.description || system?.fields?.description || '';
    const ogImage = page?.banner || system?.fields?.banner || '';
@@ -68,7 +69,7 @@ const Index = (props: FrontendPageProps) => {
                    client hydrates and makes everything interactive. */}
                {page.type === 'home' && !pageProps.customize ? (
                   <>
-                     <SchoolHero title={page.title || siteName} description={legacyHero ? firstSection.content[0]?.content?.[0]?.content?.find((item: { type: string; content?: { innerText?: string } }) => item.type === 'paragraph' && (item.content?.innerText?.length ?? 0) > 80)?.content?.innerText ?? pageDescription : pageDescription} image={ogImage} signedIn={Boolean(auth?.user)} />
+                     <SchoolHero title={pageTitle} welcomeTitle={welcomeTitle} description={pageDescription} image={ogImage} signedIn={Boolean(auth?.user)} />
                      <div id="school-academics">
                         <PageRenderer pageData={academicContent} />
                      </div>

@@ -184,6 +184,12 @@ const Index = (props: CoursesIndexProps) => {
             ))}
          </div>
 
+         {courses.data.length === 0 && (
+            <p className="rounded-xl border bg-muted/40 px-6 py-12 text-center text-sm text-muted-foreground">
+               No subjects are available in this view.
+            </p>
+         )}
+
          <TableFooter
             className="mt-6 p-5 sm:p-7"
             routeName="category.courses"

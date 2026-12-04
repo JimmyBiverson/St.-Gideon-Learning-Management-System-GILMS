@@ -131,6 +131,7 @@ interface Payout extends TableCommon {
 
 interface Page extends TableCommon {
    name: string;
+   banner?: string | null;
    slug: string;
    type: string;
    title: string;

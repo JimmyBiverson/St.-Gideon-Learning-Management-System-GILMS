@@ -26,9 +26,21 @@ export function resolveLearningResourceUrl(value: string): string {
 }
 
 export function resolveImageUrl(value: string | null | undefined, fallback = '/assets/images/blank-image.jpg'): string {
-   return value?.trim()
-      ? value.trim().replace(/^https?:\/\/(?:www\.)?gilms\.ac\.ug(?=\/(?:storage|assets)\/)/i, '')
-      : fallback;
+   const url = value?.trim();
+   if (!url) return fallback;
+
+   return url
+      .replace(/^https?:\/\/(?:www\.)?gilms\.ac\.ug(?=\/(?:storage|assets)\/)/i, '')
+      .replace(/^\/?assets\/images\/(hero-image[235678]\.png)$/i, '/assets/logos/$1')
+      .replace(/^\/?(assets|storage)\//, '/$1/');
+}
+
+export function resolveSchoolPhoto(value?: string | null, fallback = '/assets/images/students-1.jpg'): string {
+   const url = resolveImageUrl(value, fallback);
+   // These two imported banners belong to the original GILMS installation.
+   return /^\/storage\/(?:13|14)\/St\.-Gideon-hero-image\.png$/i.test(url)
+      ? '/assets/images/st-gideon-campus.jpg'
+      : url;
 }
 
 export function applyImageFallback(image: HTMLImageElement, fallback = '/assets/images/blank-image.jpg') {
