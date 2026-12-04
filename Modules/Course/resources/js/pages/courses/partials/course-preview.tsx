@@ -15,7 +15,7 @@ import {
 import EnrollOrPlayerButton from './course-player-button';
 
 const CoursePreview = () => {
-   const { course, system, translate } = usePage<CourseDetailsProps>().props;
+   const { course, courseLevelLabels, system, translate } = usePage<CourseDetailsProps>().props;
    const { frontend } = translate;
    const { amount } = systemCurrency(system.fields['selling_currency']);
    const courseLanguage = courseLanguages.find(
@@ -113,7 +113,7 @@ const CoursePreview = () => {
                   <BarChart3 className="h-5 w-5" />
                   {frontend.level}
                </span>
-               <span className="capitalize">{course.level}</span>
+               <span>{courseLevelLabels?.[course.level] ?? course.level}</span>
             </div>
 
             <div className="flex items-center justify-between">

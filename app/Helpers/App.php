@@ -3,7 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -175,21 +175,37 @@ function claimInstallerRedirect(Request $request): bool
     return true;
 }
 
-function setSmtpConfig(array $config)
+function setSmtpConfig(array $settings): void
 {
+    if ($settings === []) {
+        return;
+    }
+
+    $encryption = $settings['mail_encryption'] ?? null;
     config([
-        'mail.default' => $config['mail_mailer'] ?? 'smtp',
-        'mail.mailers.smtp.host' => $config['mail_host'] ?? '',
-        'mail.mailers.smtp.port' => $config['mail_port'] ?? '',
-        'mail.mailers.smtp.encryption' => $config['mail_encryption'] ?? '',
-        'mail.mailers.smtp.username' => $config['mail_username'] ?? null,
-        'mail.mailers.smtp.password' => $config['mail_password'] ?? null,
-        'mail.from.address' => $config['mail_from_address'],
-        'mail.from.name' => $config['mail_from_name'] ?? 'System',
+        'mail.default' => $settings['mail_mailer'] ?? config('mail.default'),
+        'mail.mailers.smtp.host' => $settings['mail_host'] ?? config('mail.mailers.smtp.host'),
+        'mail.mailers.smtp.port' => (int) ($settings['mail_port'] ?? config('mail.mailers.smtp.port')),
+        'mail.mailers.smtp.username' => $settings['mail_username'] ?? config('mail.mailers.smtp.username'),
+        'mail.mailers.smtp.password' => $settings['mail_password'] ?? config('mail.mailers.smtp.password'),
+        'mail.mailers.smtp.timeout' => config('mail.mailers.smtp.timeout') ?? 8,
+        'mail.from.address' => $settings['mail_from_address'] ?? config('mail.from.address'),
+        'mail.from.name' => $settings['mail_from_name'] ?? config('mail.from.name'),
     ]);
+
+    if (filled($settings['mail_host'] ?? null)) {
+        config(['mail.mailers.smtp.url' => null]);
+    }
+
+    if ($encryption === 'tls' || $encryption === 'ssl') {
+        config([
+            'mail.mailers.smtp.scheme' => $encryption === 'ssl' ? 'smtps' : 'smtp',
+            'mail.mailers.smtp.require_tls' => true,
+        ]);
+    }
 }
 
-function testSmtpConnection(array $config)
+function testSmtpConnection(array $config, ?string $recipient = null): void
 {
     // Basic validation
     if (empty($config['mail_from_address']) || ! filter_var($config['mail_from_address'], FILTER_VALIDATE_EMAIL)) {
@@ -199,22 +215,16 @@ function testSmtpConnection(array $config)
     // Set mail config temporarily
     $previousConfig = config('mail');
 
-    // Configure mail with test settings
-    setSmtpConfig($config);
-
-    // Send a test email to the admin email
-    $subject = 'SMTP Test Email';
-    $body = 'This is a test email to verify your SMTP settings. If you received this email, your SMTP configuration is working correctly.';
-    $recipient = $config['mail_from_address'];
-
-    Mail::raw($body, function ($message) use ($recipient, $subject) {
-        $message->to($recipient)->subject($subject);
-    });
-
-    // Reset config
-    config(['mail' => $previousConfig]);
-
-    return true;
+    try {
+        setSmtpConfig($config);
+        $recipient ??= $config['mail_from_address'];
+        (new MailManager(app()))->mailer()->raw(
+            'GILMS sent this message to test notification email delivery. Check which folder received it.',
+            fn ($message) => $message->to($recipient)->subject('GILMS notification delivery test'),
+        );
+    } finally {
+        config(['mail' => $previousConfig]);
+    }
 }
 
 function setPaypalConfig(array $config, string $mode = 'sandbox')

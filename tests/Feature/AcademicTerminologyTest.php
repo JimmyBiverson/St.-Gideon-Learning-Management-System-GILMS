@@ -89,3 +89,36 @@ it('keeps a university vocabulary separate from the original school', function (
     expect($service->forInstitution($school)->label(true))->toBe('Subjects')
         ->and($service->forInstitution($university)->label(true))->toBe('Course Units');
 });
+
+it('shares saved course labels while keeping the catalog filter values', function () {
+    Setting::create(['type' => 'system', 'title' => 'School', 'fields' => ['name' => 'St. Gideon Junior School']]);
+    $this->actingAs(User::factory()->create(['role' => 'admin']));
+    $labels = ['beginner' => 'Nursery', 'intermediate' => 'Lower Primary', 'advanced' => 'Upper Primary'];
+
+    $this->put(route('academic-terminology.update'), [
+        'singular' => 'Subject', 'plural' => 'Subjects', 'course_levels' => $labels,
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $this->get('/courses/all?level=intermediate', ['X-Inertia' => 'true'])
+        ->assertOk()
+        ->assertJsonPath('props.courseLevelLabels', $labels)
+        ->assertJsonPath('props.levels', array_keys($labels));
+
+    $this->putJson(route('academic-terminology.update'), [
+        'singular' => 'Subject', 'plural' => 'Subjects',
+        'course_levels' => array_fill_keys(array_keys($labels), 'Primary'),
+    ])->assertUnprocessable()->assertJsonValidationErrors('course_levels.beginner');
+});
+
+it('stores separate course level labels for each institution', function () {
+    $school = Institution::firstOrFail();
+    $secondary = Institution::factory()->create(['academic_level' => 'secondary']);
+    $service = app(AcademicTerminology::class);
+    $labels = ['beginner' => 'Lower Secondary', 'intermediate' => 'Upper Secondary', 'advanced' => 'Advanced Level'];
+
+    $service->forInstitution($secondary)->courseLevelLabels();
+    $service->save(['singular' => 'Subject', 'plural' => 'Subjects', 'course_levels' => $labels]);
+
+    expect($service->forInstitution($school)->courseLevelLabels()['beginner'])->toBe('Beginner')
+        ->and($service->forInstitution($secondary)->courseLevelLabels())->toBe($labels);
+});

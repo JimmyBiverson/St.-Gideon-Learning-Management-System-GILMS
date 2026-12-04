@@ -41,6 +41,12 @@ const SMTP = ({ smtp }: Props) => {
 
          <div className="md:px-3">
             <Card className="p-4 sm:p-6">
+               <div className="mb-5 space-y-1">
+                  <h2 className="font-semibold">Notification email delivery</h2>
+                  <p className="text-sm text-muted-foreground">
+                     Use a sender address authorized by your SMTP provider. For a school-domain address, verify SPF, DKIM and DMARC with that provider. Test with a mailbox you control to check inbox placement.
+                  </p>
+               </div>
                <Form
                   {...smtpUpdate.form(Number(smtp.id))}
                   transform={(formData) => ({ ...smtp.fields, ...formData })}
@@ -150,6 +156,17 @@ const SMTP = ({ smtp }: Props) => {
                                  placeholder={input.mail_from_name_placeholder}
                               />
                               <InputError message={errors.mail_from_name} />
+                           </div>
+
+                           <div>
+                              <Label htmlFor="test-recipient">Test recipient</Label>
+                              <Input
+                                 id="test-recipient"
+                                 name="test_recipient"
+                                 type="email"
+                                 placeholder="Defaults to the From address"
+                              />
+                              <InputError message={errors.test_recipient} />
                            </div>
                         </div>
 

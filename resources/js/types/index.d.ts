@@ -1,6 +1,7 @@
 // global.d.ts
 interface SharedData {
    academicTerminology?: { singular: string; plural: string };
+   courseLevelLabels?: Record<string, string>;
    institutionChoices?: { id: number; name: string; academic_level: string | null }[];
    institutionContext?: {
       id: number;

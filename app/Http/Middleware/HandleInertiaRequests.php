@@ -128,6 +128,7 @@ class HandleInertiaRequests extends Middleware
                 ...parent::share($request),
                 'name' => config('app.name'),
                 'academicTerminology' => app(AcademicTerminology::class)->labels(),
+                'courseLevelLabels' => app(AcademicTerminology::class)->courseLevelLabels(),
                 'institutionLevel' => fn () => $user instanceof User
                     ? $activeSchool?->academic_level ?? ''
                     : app(AcademicTerminology::class)->institutionLevel(),

@@ -202,9 +202,8 @@ const Basic = () => {
                                     <SelectItem
                                        key={label}
                                        value={label}
-                                       className="capitalize"
                                     >
-                                       {label}
+                                       {props.courseLevelLabels?.[label] ?? label}
                                     </SelectItem>
                                  ))}
                               </SelectContent>

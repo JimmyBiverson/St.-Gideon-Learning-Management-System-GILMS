@@ -14,6 +14,14 @@ const presets = [
    { name: 'Professional academy', singular: 'Unit', plural: 'Units' },
 ];
 
+const defaultCourseLevels = {
+   beginner: 'Beginner',
+   intermediate: 'Intermediate',
+   advanced: 'Advanced',
+};
+
+const levelKeys = ['beginner', 'intermediate', 'advanced'] as const;
+
 const levelExperiences = {
    primary: {
       public: 'Primary admissions, class pathways, and age-appropriate school life.',
@@ -33,14 +41,18 @@ const levelExperiences = {
 } as const;
 
 export default function AcademicTerminology() {
-   const { academicTerminology, institutionLevel } = usePage<
+   const { academicTerminology, institutionLevel, courseLevelLabels } = usePage<
       SharedData & {
          academicTerminology: { singular: string; plural: string };
          institutionLevel?: string;
       }
    >().props;
    const form = useForm(
-      { ...(academicTerminology ?? { singular: 'Subject', plural: 'Subjects' }), level: institutionLevel ?? '' },
+      {
+         ...(academicTerminology ?? { singular: 'Subject', plural: 'Subjects' }),
+         level: institutionLevel ?? '',
+         course_levels: { ...defaultCourseLevels, ...courseLevelLabels },
+      },
    );
 
    return (
@@ -57,6 +69,7 @@ export default function AcademicTerminology() {
             className="space-y-5"
             onSubmit={(event) => {
                event.preventDefault();
+               form.transform(({ level, ...fields }) => level ? { ...fields, level } : fields);
                form.put(update.url(), { preserveScroll: true });
             }}
          >
@@ -66,7 +79,6 @@ export default function AcademicTerminology() {
                   <select
                      id="institution-level"
                      className="w-full rounded-md border bg-background p-2"
-                     required
                      value={form.data.level}
                      onChange={(event) => form.setData('level', event.target.value)}
                   >
@@ -165,6 +177,40 @@ export default function AcademicTerminology() {
                   <InputError message={form.errors.plural} />
                </div>
             </div>
+            <fieldset className="space-y-3">
+               <legend className="text-sm font-semibold">Course level labels</legend>
+               <p className="text-sm text-muted-foreground">
+                  These names appear when staff create or edit a course and when learners browse the catalog for this institution.
+               </p>
+               {form.data.level === 'primary' && (
+                  <Button
+                     type="button"
+                     variant="outline"
+                     onClick={() => form.setData('course_levels', {
+                        beginner: 'Nursery',
+                        intermediate: 'Lower Primary',
+                        advanced: 'Upper Primary',
+                     })}
+                  >
+                     Use primary labels
+                  </Button>
+               )}
+               <div className="grid gap-4 sm:grid-cols-3">
+                  {levelKeys.map((key, index) => (
+                     <div key={key} className="space-y-2">
+                        <Label htmlFor={`course-level-${key}`}>Level {index + 1}</Label>
+                        <Input
+                           id={`course-level-${key}`}
+                           value={form.data.course_levels[key]}
+                           maxLength={50}
+                           required
+                           onChange={(event) => form.setData(`course_levels.${key}`, event.target.value)}
+                        />
+                        <InputError message={form.errors[`course_levels.${key}`]} />
+                     </div>
+                  ))}
+               </div>
+            </fieldset>
             <div className="rounded-lg bg-muted p-4 text-sm" aria-live="polite">
                Preview: Add {form.data.singular} · View {form.data.plural}
             </div>

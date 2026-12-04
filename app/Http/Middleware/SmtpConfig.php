@@ -2,15 +2,12 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\SettingsService;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class SmtpConfig
 {
-    public function __construct(private SettingsService $settingsService) {}
-
     /**
      * Handle an incoming request.
      *
@@ -18,22 +15,7 @@ class SmtpConfig
      */
     public function handle(Request $request, Closure $next, string $delivery = 'required'): Response
     {
-        $smtpSetting = $this->settingsService->getSetting(['type' => 'smtp']);
-        $smtp = $smtpSetting?->fields ?? [];
-
-        // SMTP configuration
-        config([
-            'mail.default' => $smtp['mail_mailer'] ?? config('mail.default'),
-            'mail.mailers.smtp.host' => $smtp['mail_host'] ?? config('mail.mailers.smtp.host'),
-            'mail.mailers.smtp.port' => intval($smtp['mail_port'] ?? config('mail.mailers.smtp.port')),
-            'mail.mailers.smtp.encryption' => $smtp['mail_encryption'] ?? config('mail.mailers.smtp.encryption'),
-            'mail.mailers.smtp.username' => $smtp['mail_username'] ?? config('mail.mailers.smtp.username'),
-            'mail.mailers.smtp.password' => $smtp['mail_password'] ?? config('mail.mailers.smtp.password'),
-            'mail.mailers.smtp.timeout' => config('mail.mailers.smtp.timeout') ?? 8,
-            // 'mail.mailers.smtp.local_domain' => $_SERVER['SERVER_NAME'],
-            'mail.from.name' => $smtp['mail_from_name'] ?? config('mail.from.name'),
-            'mail.from.address' => $smtp['mail_from_address'] ?? config('mail.from.address'),
-        ]);
+        app('mail.manager');
 
         // Check SMTP configuration from config
         if ($delivery === 'required' && config('mail.default') === 'smtp') {

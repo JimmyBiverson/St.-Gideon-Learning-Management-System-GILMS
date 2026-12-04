@@ -263,7 +263,7 @@ const Index = (props: CourseCreateProps) => {
                                                 key={label}
                                                 value={label}
                                              >
-                                                {label}
+                                                {props.courseLevelLabels?.[label] ?? label}
                                              </SelectItem>
                                           ))}
                                        </SelectContent>

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\LevelType;
 use App\Models\Institution;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
@@ -45,7 +46,21 @@ class AcademicTerminology
         });
     }
 
-    /** @param array{singular: string, plural: string, level?: string} $labels */
+    /** @return array<string, string> */
+    public function courseLevelLabels(): array
+    {
+        return Cache::rememberForever($this->settingsKey.'.course_levels', function (): array {
+            $saved = Setting::where('type', $this->settingsKey)->first()?->fields['course_levels'] ?? [];
+            $labels = [];
+            foreach (LevelType::cases() as $level) {
+                $labels[$level->value] = $saved[$level->value] ?? $level->getLabel();
+            }
+
+            return $labels;
+        });
+    }
+
+    /** @param array{singular: string, plural: string, level?: string, course_levels?: array<string, string>} $labels */
     public function save(array $labels): void
     {
         $setting = Setting::firstOrNew(['type' => $this->settingsKey]);
@@ -54,6 +69,7 @@ class AcademicTerminology
             'fields' => array_merge($setting->fields ?? [], $labels),
         ])->save();
         Cache::forget($this->settingsKey.'.level');
+        Cache::forget($this->settingsKey.'.course_levels');
 
         Cache::forget($this->settingsKey);
         $this->resolvedLabels = null;

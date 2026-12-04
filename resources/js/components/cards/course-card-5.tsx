@@ -119,7 +119,7 @@ const CourseCard5 = ({ course, className }: Props) => {
 
                <p className="flex items-center gap-1 text-muted-foreground">
                   <TrendingUp className="h-4 w-4" />
-                  <span className="text-sm">{course.level}</span>
+                  <span className="text-sm">{props.courseLevelLabels?.[course.level] ?? course.level}</span>
                </p>
             </CardFooter>
          </div>

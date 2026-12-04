@@ -93,11 +93,11 @@ class SettingsService extends MediaService
 
     public function smtpUpdate(array $data, string $id)
     {
-        return DB::transaction(function () use ($data, $id) {
-            testSmtpConnection($data);
+        $setting = Setting::where('type', 'smtp')->findOrFail($id);
+        $recipient = Arr::pull($data, 'test_recipient');
+        testSmtpConnection($data, $recipient);
 
-            return Setting::findOrFail($id)->update(['fields' => $data]);
-        }, 5);
+        return $setting->update(['fields' => $data]);
     }
 
     public function storageUpdate(array $data, string $id)

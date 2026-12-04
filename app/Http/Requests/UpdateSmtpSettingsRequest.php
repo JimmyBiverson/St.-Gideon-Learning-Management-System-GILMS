@@ -31,6 +31,7 @@ class UpdateSmtpSettingsRequest extends FormRequest
             'mail_encryption' => 'nullable|in:tls,ssl,',
             'mail_from_address' => 'required|email|max:255',
             'mail_from_name' => 'required|string|max:255',
+            'test_recipient' => 'nullable|email|max:255',
         ];
     }
 

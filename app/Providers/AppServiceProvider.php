@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\AcademicTerminology;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Date;
@@ -17,6 +18,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->scoped(AcademicTerminology::class);
+
         $this->app->singleton('system', function (): ?Setting {
             try {
                 if (isDBConnected() && Schema::hasTable('settings')) {
@@ -36,6 +39,15 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        $this->app->resolving('mail.manager', function (): void {
+            if (applicationInstalled() && isDBConnected() && Schema::hasTable('settings')) {
+                $settings = Setting::where('type', 'smtp')->first()?->fields ?? [];
+                if (filled($settings['mail_from_address'] ?? null)) {
+                    setSmtpConfig($settings);
+                }
+            }
+        });
     }
 
     /**

@@ -203,7 +203,7 @@ const CourseFilter = ({ setOpen }: CourseFilterProps) => {
                {levels.map((level) => (
                   <p
                      key={level}
-                     className="flex items-center capitalize"
+                     className="flex items-center"
                      onClick={() =>
                         filterHandler(
                            { level },
@@ -218,7 +218,7 @@ const CourseFilter = ({ setOpen }: CourseFilterProps) => {
                         id={level}
                      />
                      <label htmlFor={level} className="cursor-pointer pl-2">
-                        {level}
+                        {page.props.courseLevelLabels?.[level] ?? level}
                      </label>
                   </p>
                ))}

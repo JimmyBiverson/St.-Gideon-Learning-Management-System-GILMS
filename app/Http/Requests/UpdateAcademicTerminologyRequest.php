@@ -35,6 +35,8 @@ class UpdateAcademicTerminologyRequest extends FormRequest
             'level' => ['sometimes', 'required', 'in:primary,secondary,tertiary'],
             'singular' => ['required', 'string', 'max:40', 'regex:/^[\pL\pN][\pL\pN\s\-]*$/u'],
             'plural' => ['required', 'string', 'max:40', 'different:singular', 'regex:/^[\pL\pN][\pL\pN\s\-]*$/u'],
+            'course_levels' => ['sometimes', 'required', 'array:beginner,intermediate,advanced', 'required_array_keys:beginner,intermediate,advanced'],
+            'course_levels.*' => ['required', 'string', 'max:50', 'distinct:ignore_case', 'regex:/^[\pL\pN][\pL\pN .&()\/\-]*$/u'],
         ];
     }
 }

@@ -5,6 +5,7 @@ import Tabs from '@/components/tabs';
 import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import DashboardLayout from '@/layouts/dashboard/layout';
 
+import AcademicTerminology from './partials/academic-terminology';
 import Footer from './partials/footer';
 import Navbar from './partials/navbar';
 import Style from './partials/style';
@@ -18,6 +19,7 @@ const System = () => {
    const { props } = usePage<SharedData>();
    const { translate } = props;
    const { settings, button } = translate;
+   const canManageInstitution = props.institutionPermissions?.includes('institution.settings.manage');
 
    return (
       <>
@@ -58,6 +60,11 @@ const System = () => {
                   >
                      {button.style}
                   </TabsTrigger>
+                  {canManageInstitution && (
+                     <TabsTrigger value="academics" className="h-10 cursor-pointer px-6">
+                        Academics
+                     </TabsTrigger>
+                  )}
                </TabsList>
             </div>
 
@@ -73,6 +80,11 @@ const System = () => {
             <TabsContent value="style">
                <Style />
             </TabsContent>
+            {canManageInstitution && (
+               <TabsContent value="academics">
+                  <AcademicTerminology key={props.institutionContext?.id} />
+               </TabsContent>
+            )}
          </Tabs>
       </>
    );

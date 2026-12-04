@@ -252,7 +252,7 @@ class SettingController extends Controller
         try {
             $this->settingsService->smtpUpdate($request->validated(), $id);
 
-            return back()->with('success', 'SMTP settings updated successfully. A test email was sent to verify your configuration.');
+            return back()->with('success', 'SMTP settings saved. Check your test mailbox to confirm where the message arrived.');
         } catch (\Exception $e) {
             return back()->with('error', $e->getMessage());
         }
