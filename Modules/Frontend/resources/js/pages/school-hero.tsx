@@ -17,13 +17,14 @@ export function schoolPhoto(value?: string | null): string {
 
 export default function SchoolHero({ title, description, image, signedIn }: HeroProps) {
    return (
-      <section className="school-scene" aria-label={title}>
-         <div className="school-hero">
-            <div className="school-hero-photo">
+      <section className="school-scene" data-school-pin-spacer aria-label={title}>
+         <div className="school-hero" data-school-pin>
+            <div className="school-hero-photo" data-school-pin-media>
                <img src={schoolPhoto(image)} alt="" fetchPriority="high" decoding="async"
                   onError={event => applyImageFallback(event.currentTarget, '/assets/images/students-1.jpg')} />
             </div>
-            <div className="school-hero-copy">
+            <span className="school-pin-ring" data-school-pin-ring aria-hidden="true" />
+            <div className="school-hero-copy" data-school-pin-content>
                <h1>{title}</h1>
                {description && <p>{description}</p>}
                <div className="school-hero-actions">

@@ -13,9 +13,9 @@ export default function SchoolPortalCta({ image }: { image?: string }) {
    const campusImage = '/assets/images/st-gideon-campus.jpg';
    const photo = image && !/St[. -]+Gideon[- ]hero[- ]image[.]png/i.test(image) ? image : campusImage;
 
-   return <section data-school-footer-cta aria-labelledby="student-portal-heading" className="border-y border-border bg-muted/40 px-5 py-10 sm:px-8 sm:py-16">
-      <div className="mx-auto grid max-w-6xl overflow-hidden rounded-3xl border bg-card shadow-card md:grid-cols-2">
-         <div className="flex flex-col items-start justify-center p-6 sm:p-10 lg:p-14">
+   return <section data-school-footer-cta data-school-pin-spacer aria-labelledby="student-portal-heading" className="border-y border-border bg-muted/40 px-5 py-10 sm:px-8 sm:py-16">
+      <div data-school-pin className="mx-auto grid max-w-6xl overflow-hidden rounded-3xl border bg-card shadow-card md:grid-cols-2">
+         <div data-school-pin-content className="school-portal-copy flex flex-col items-start justify-center p-6 sm:p-10 lg:p-14">
             <p className="text-sm font-semibold text-primary">{system.fields.name}</p>
             <h2 id="student-portal-heading" className="mt-3 text-3xl font-semibold sm:text-4xl">{titles[institutionLevel ?? ''] ?? 'Student learning portal'}</h2>
             <p className="mt-4 text-base text-muted-foreground">Find classes, learning activities, and school updates in your workspace.</p>
@@ -23,10 +23,11 @@ export default function SchoolPortalCta({ image }: { image?: string }) {
                {auth.user ? 'Open my workspace' : 'Portal sign in'} <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
          </div>
-         <div className="relative min-h-56 overflow-hidden bg-muted md:min-h-80">
+         <div data-school-pin-media className="relative min-h-56 overflow-hidden bg-muted md:min-h-80">
             <img src={resolveImageUrl(photo, campusImage)} alt="" loading="lazy" decoding="async"
                onError={event => applyImageFallback(event.currentTarget, campusImage)} className="absolute inset-0 h-full w-full object-cover" />
          </div>
+         <span className="school-pin-ring" data-school-pin-ring aria-hidden="true" />
       </div>
    </section>;
 }

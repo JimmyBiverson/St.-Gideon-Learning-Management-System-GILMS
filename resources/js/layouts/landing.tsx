@@ -17,70 +17,24 @@ const LandingLayout = ({
    language = false,
    publicFrontend = false,
 }: LayoutProps) => {
-   const { props } = usePage<FrontendPageProps>();
+   const { props, url } = usePage<FrontendPageProps>();
    const { page, frontend, customize } = props;
    const isPublicFrontend = publicFrontend && !language && !customize;
 
    useEffect(() => {
       if (!isPublicFrontend) return;
-      const root = document.documentElement;
-      root.classList.add('public-frontend-scroll');
-      const media = matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)');
-      let instance: import('lenis').default | undefined;
-      let version = 0;
-      const sync = async () => {
-         const current = ++version;
-         instance?.destroy();
-         if (!media.matches) return;
-         const { default: Lenis } = await import('lenis');
-         if (current === version) instance = new Lenis({ autoRaf: true, anchors: true, allowNestedScroll: true });
-      };
-      void sync();
-      media.addEventListener('change', sync);
-      return () => {
-         version++;
-         instance?.destroy();
-         media.removeEventListener('change', sync);
-         root.classList.remove('public-frontend-scroll');
-      };
-   }, [isPublicFrontend]);
+      let cancelled = false;
+      let dispose: (() => void) | undefined;
 
-   useEffect(() => {
-      if (!isPublicFrontend) return;
-      const motion = matchMedia('(min-width: 768px) and (min-height: 540px) and (prefers-reduced-motion: no-preference)');
-      const scenes = Array.from(document.querySelectorAll<HTMLElement>('.school-scene, [data-school-footer-cta]'));
-      let frame = 0;
-      const paint = () => {
-         frame = 0;
-         for (const scene of scenes) {
-            if (!motion.matches) {
-               scene.style.removeProperty('--scene-progress');
-               continue;
-            }
-            const card = scene.firstElementChild;
-            if (!card) continue;
-            const bounds = scene.getBoundingClientRect();
-            const stickyTop = Number.parseFloat(getComputedStyle(card).top) || 0;
-            const padding = Number.parseFloat(getComputedStyle(scene).paddingBottom) || 0;
-            const available = document.documentElement.scrollHeight - innerHeight - (window.scrollY + bounds.top - stickyTop);
-            const travel = Math.max(1, Math.min(available, bounds.height - card.getBoundingClientRect().height - padding));
-            const progress = Math.min(1, Math.max(0, (stickyTop - bounds.top) / travel));
-            scene.style.setProperty('--scene-progress', Math.sin(Math.PI * progress).toFixed(3));
-         }
-      };
-      const schedule = () => { if (!frame) frame = requestAnimationFrame(paint); };
-      paint();
-      window.addEventListener('scroll', schedule, { passive: true });
-      window.addEventListener('resize', schedule);
-      motion.addEventListener('change', schedule);
+      void import('@/lib/school-scroll').then(({ startSchoolScroll }) => {
+         if (!cancelled) dispose = startSchoolScroll();
+      }).catch(error => console.error('School scroll animation could not load', error));
+
       return () => {
-         cancelAnimationFrame(frame);
-         window.removeEventListener('scroll', schedule);
-         window.removeEventListener('resize', schedule);
-         motion.removeEventListener('change', schedule);
-         scenes.forEach(scene => scene.style.removeProperty('--scene-progress'));
+         cancelled = true;
+         dispose?.();
       };
-   }, [isPublicFrontend, page?.id]);
+   }, [isPublicFrontend, url]);
 
    const lastSegment =
       typeof window !== 'undefined'

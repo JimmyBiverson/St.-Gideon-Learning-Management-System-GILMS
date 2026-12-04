@@ -493,17 +493,65 @@ button.rte-button.rte-button--primary.\!mt-3.\!w-full.cursor-pointer {
 .school-auth h1 { font-size:2.65rem; line-height:1.1; }
 .school-auth button[type=submit] { background:var(--school-green); color:var(--school-paper); }
 #school-academics { scroll-margin-top:5rem; }
-@media (min-width:768px) and (min-height:540px) and (prefers-reduced-motion:no-preference) {
-   .public-frontend-scroll :is(.school-scene,[data-school-footer-cta]) { min-height:130vh; }
-   .public-frontend-scroll :is(.school-hero,[data-school-footer-cta] > div) { position:sticky; top:5rem; }
-   .school-hero-photo img,[data-school-footer-cta] img {
-      transform:scale(calc(1 + var(--scene-progress,0) * .32));
-      opacity:calc(.86 + var(--scene-progress,0) * .14);
+.school-pin-ring { display: none; }
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+   .school-motion-ready [data-school-pin-spacer] { padding: 0; border: 0; }
+   .school-motion-ready [data-school-pin] {
+      position: relative;
+      display: grid;
+      place-items: center;
+      grid-template-columns: minmax(0, 1fr);
+      isolation: isolate;
+      width: 100%;
+      max-width: none;
+      height: 100vh;
+      min-height: 0;
+      overflow: hidden;
+      border: 0;
+      border-radius: 0;
+      background: #10283d;
+      color: white;
+      text-align: center;
    }
-   [data-school-footer-cta] img {
-      clip-path:circle(calc(35% + var(--scene-progress,0) * 45%) at 50% 50%);
-      opacity:calc(.76 + var(--scene-progress,0) * .24);
+   .school-motion-ready [data-school-pin-media] {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #10283d;
+      clip-path: circle(84px at 50% 50%);
    }
+   .school-motion-ready [data-school-pin-media]::after {
+      position: absolute;
+      inset: 0;
+      content: '';
+      background: linear-gradient(180deg, #08223399, #08223369 45%, #082233e6);
+   }
+   .school-motion-ready [data-school-pin-media] img { transform: scale(1.02); }
+   .school-motion-ready .school-pin-ring {
+      position: absolute;
+      z-index: 1;
+      top: 50%;
+      left: 50%;
+      display: block;
+      width: 5.625rem;
+      height: 5.625rem;
+      margin: -2.8125rem 0 0 -2.8125rem;
+      border: 1px solid #baf2d6;
+      border-radius: 50%;
+      pointer-events: none;
+   }
+   .school-motion-ready [data-school-pin-content] {
+      position: relative;
+      z-index: 2;
+      max-width: 50rem;
+      opacity: 0;
+      visibility: hidden;
+   }
+   .school-motion-ready :is(.school-hero-copy p, .school-portal-copy p) { margin-inline: auto; color: #eefaf6; }
+   .school-motion-ready .school-portal-copy { align-items: center; }
+   .school-motion-ready .school-hero-actions { justify-content: center; }
+   .school-motion-ready .school-hero-actions a { color: white; border-color: #fff9; background: #10283d75; }
+   .school-motion-ready .school-hero-actions a:first-child { background: #075b40; }
 }
 @media(max-width:767px) {
    .school-hero { display:flex; flex-direction:column; align-items:stretch; min-height:0; }
