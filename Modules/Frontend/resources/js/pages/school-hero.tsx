@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { index as login } from '@/routes/login';
+import { resolveImageUrl, applyImageFallback } from '@/lib/media-url';
 
 interface HeroProps {
    title: string;
@@ -11,9 +12,7 @@ interface HeroProps {
 
 export function schoolPhoto(value?: string | null): string {
    if (value && /St[. -]+Gideon[- ]hero[- ]image[.]png/i.test(value)) return '/assets/images/st-gideon-campus.jpg';
-   if (!value) return '/assets/images/students-1.jpg';
-   const match = value.match(/^https?:\/\/(?:www\.)?gilms\.ac\.ug(\/storage\/[^?#]+)(?:[?#].*)?$/i);
-   return match?.[1] ?? value;
+   return resolveImageUrl(value, '/assets/images/students-1.jpg');
 }
 
 export default function SchoolHero({ title, description, image, signedIn }: HeroProps) {
@@ -22,7 +21,7 @@ export default function SchoolHero({ title, description, image, signedIn }: Hero
          <div className="school-hero">
             <div className="school-hero-photo">
                <img src={schoolPhoto(image)} alt="" fetchPriority="high" decoding="async"
-                  onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = '/assets/images/students-1.jpg'; }} />
+                  onError={event => applyImageFallback(event.currentTarget, '/assets/images/students-1.jpg')} />
             </div>
             <div className="school-hero-copy">
                <h1>{title}</h1>

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Enums\UserType;
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -16,28 +15,13 @@ class VerifyEmailController extends Controller
      */
     public function __invoke(EmailVerificationRequest $request): SymfonyResponse
     {
-        $adminDashboard = route('dashboard', absolute: false).'?verified=1';
-        $studentDashboard = route('student.index', ['tab' => 'courses'], absolute: false).'?verified=1';
-
-        if ($request->user()->hasVerifiedEmail()) {
-            if ($request->user()->role === UserType::STUDENT->value) {
-                return redirectIntended($studentDashboard);
-            } else {
-                return redirectIntended($adminDashboard);
-            }
-        }
-
-        if ($request->user()->markEmailAsVerified()) {
+        if (! $request->user()->hasVerifiedEmail() && $request->user()->markEmailAsVerified()) {
             /** @var MustVerifyEmail $user */
             $user = $request->user();
 
             event(new Verified($user));
         }
 
-        if ($request->user()->role === UserType::STUDENT->value) {
-            return redirectIntended($studentDashboard);
-        } else {
-            return redirectIntended($adminDashboard);
-        }
+        return redirectIntended(roleLandingUrl($request->user()).'?verified=1');
     }
 }

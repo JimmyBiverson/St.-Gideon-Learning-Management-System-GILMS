@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Renderer } from '@/components/rich-editor';
 import LandingLayout from '@/layouts/landing';
+import SchoolPortalCta from '@/components/school-portal-cta';
 
 import Hero from './partials/hero';
 import Sections from './sections';
@@ -33,10 +34,11 @@ const Index = ({ page, jobCirculars }: InnerPageProps) => {
                </div>
             )}
          </div>
+         <SchoolPortalCta />
       </>
    );
 };
 
-Index.layout = (page: ReactNode) => <LandingLayout children={page} />;
+Index.layout = (page: ReactNode) => <LandingLayout children={page} publicFrontend />;
 
 export default Index;

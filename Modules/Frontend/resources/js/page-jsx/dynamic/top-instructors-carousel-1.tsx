@@ -1,3 +1,4 @@
+import { applyImageFallback, resolveImageUrl } from '@/lib/media-url';
 import InstructorSocials from '@/components/instructor-socials';
 import { Button } from '@/components/ui/button';
 import {
@@ -39,10 +40,8 @@ const TopInstructorsCarousel1 = ({
                               <Link href={instructors.show(instructor.id)}>
                                  <img
                                     className="h-full w-full object-cover object-center"
-                                    src={
-                                       instructor.user.photo ||
-                                       '/assets/images/intro/default/instructors/instructor-1.png'
-                                    }
+                                    src={resolveImageUrl(instructor.user.photo)}
+                                    onError={event => applyImageFallback(event.currentTarget)}
                                     alt=""
                                  />
 

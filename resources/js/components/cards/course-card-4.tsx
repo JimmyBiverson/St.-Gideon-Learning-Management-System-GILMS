@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { resolveImageUrl, applyImageFallback } from '@/lib/media-url';
 import studentCourse from '@/routes/student/course';
 
 interface Props {
@@ -24,13 +25,10 @@ const CourseCard4 = ({ enrollment, className }: Props) => {
             >
                <div className="relative h-[220px] w-full overflow-hidden rounded-lg">
                   <img
-                     src={course.thumbnail || '/assets/images/blank-image.jpg'}
+                     src={resolveImageUrl(course.thumbnail)}
                      alt={course.title}
                      className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                     onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.src = '/assets/images/blank-image.jpg';
-                     }}
+                     onError={event => applyImageFallback(event.currentTarget)}
                   />
                </div>
             </Link>
@@ -41,15 +39,15 @@ const CourseCard4 = ({ enrollment, className }: Props) => {
                <div className="flex items-center gap-2">
                   <Avatar className="h-5 w-5">
                      <AvatarImage
-                        src={course.instructor.user.photo || ''}
-                        alt={course.instructor.user.name}
+                        src={course.instructor?.user?.photo || ''}
+                        alt={course.instructor?.user?.name || ''}
                         className="object-cover"
                      />
                      <AvatarFallback>IM</AvatarFallback>
                   </Avatar>
 
                   <p className="text-xs font-medium">
-                     {course.instructor.user.name}
+                     {course.instructor?.user?.name ?? 'Instructor unavailable'}
                   </p>
                </div>
             </div>

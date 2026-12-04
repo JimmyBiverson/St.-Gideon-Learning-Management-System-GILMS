@@ -24,3 +24,13 @@ export function resolveLearningResourceUrl(value: string): string {
    // of the same installation when testers are signed in to the LAN copy.
    return value.replace(/^https?:\/\/(?:www\.)?gilms\.ac\.ug(?=\/storage\/lessons\/)/i, '');
 }
+
+export function resolveImageUrl(value: string | null | undefined, fallback = '/assets/images/blank-image.jpg'): string {
+   return value?.trim()
+      ? value.trim().replace(/^https?:\/\/(?:www\.)?gilms\.ac\.ug(?=\/(?:storage|assets)\/)/i, '')
+      : fallback;
+}
+
+export function applyImageFallback(image: HTMLImageElement, fallback = '/assets/images/blank-image.jpg') {
+   if (image.getAttribute('src') !== fallback) image.src = fallback;
+}

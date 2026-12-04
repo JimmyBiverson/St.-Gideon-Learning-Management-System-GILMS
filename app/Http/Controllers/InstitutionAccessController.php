@@ -54,7 +54,7 @@ class InstitutionAccessController extends Controller
 
         $request->session()->put('active_institution_id', $institution);
 
-        return redirect()->route('dashboard');
+        return redirect()->to(roleLandingUrl($request->user()));
     }
 
     public function index(

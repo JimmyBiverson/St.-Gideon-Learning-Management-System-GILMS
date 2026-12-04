@@ -1,1 +1,0 @@
-function e(e){let t=e?.trim();return t?/^(?:https?:)?\/\//i.test(t)||/^(?:data|blob):/i.test(t)||t.startsWith(`/`)?t:`/storage/${t.replace(/^storage\/+/,``)}`:``}function t(e){return e.replace(/^https?:\/\/(?:www\.)?gilms\.ac\.ug(?=\/storage\/lessons\/)/i,``)}export{e as n,t};

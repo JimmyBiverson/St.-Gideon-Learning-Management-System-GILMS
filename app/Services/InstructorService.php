@@ -20,7 +20,7 @@ class InstructorService extends MediaService
 
     public function getInstructorByUserId(string|int|null $userId): ?Instructor
     {
-        return Instructor::byUserId($userId)->first();
+        return Instructor::byUserId($userId)->latest('id')->first();
     }
 
     public function getInstructors(array $data): LengthAwarePaginator|Collection
@@ -33,12 +33,14 @@ class InstructorService extends MediaService
                 $query->where('role', '!=', 'admin');
             });
         })
-            ->when(array_key_exists('instructors_search', $data), function ($query) use ($data) {
+            ->when(filled($data['instructors_search'] ?? null), function ($query) use ($data) {
                 return $query->whereHas('user', function ($q) use ($data) {
                     $q->where('name', 'LIKE', '%'.$data['instructors_search'].'%')
                         ->orWhere('email', 'LIKE', '%'.$data['instructors_search'].'%');
                 });
             })
+            ->when($data['pending_first'] ?? false, fn ($query) => $query
+                ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")->latest('id'))
             ->when(array_key_exists('select', $data), function ($query) use ($data) {
                 $columns = is_array($data['select']) ? $data['select'] : explode(',', $data['select']);
 
@@ -150,21 +152,26 @@ class InstructorService extends MediaService
 
     public function createInstructor(array $data): Instructor
     {
-        $user = User::findOrFail($data['user_id']);
+        $isAdmin = Auth::user()->role === 'admin';
+        [$user, $instructor] = DB::transaction(function () use ($data, $isAdmin) {
+            $user = User::query()->lockForUpdate()->findOrFail($data['user_id']);
+            if ($this->getInstructorByUserId($user->id)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'resume' => 'This account already has an instructor application. Open the existing application to update it.',
+                ]);
+            }
+            $instructor = Instructor::create([
+                ...$data,
+                'skills' => json_encode($data['skills']),
+                'resume' => $this->addNewDeletePrev($user, $data['resume'], 'resume'),
+                'status' => $isAdmin ? 'approved' : 'pending',
+            ]);
+            $user->update(['instructor_id' => $instructor->id] + ($isAdmin && $user->role !== 'admin' ? ['role' => 'instructor'] : []));
+            return [$user, $instructor];
+        });
 
-        $instructor = Instructor::create([
-            ...$data,
-            'skills' => json_encode($data['skills']),
-            'resume' => $this->addNewDeletePrev($user, $data['resume'], 'resume'),
-        ]);
-
-        $user->update(['instructor_id' => $instructor->id]);
-
-        if (Auth::user()->role !== 'admin') {
+        if (! $isAdmin) {
             $this->notifyApplication($user, User::where('role', 'admin')->first(), ['status' => 'pending']);
-        } else {
-            $instructor->update(['status' => 'approved']);
-            $user->update(['role' => 'instructor']);
         }
 
         return $instructor;

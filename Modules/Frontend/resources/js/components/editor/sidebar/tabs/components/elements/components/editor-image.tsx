@@ -1,6 +1,7 @@
 import React from 'react';
 import { useEditor } from '@/frontend/hooks/use-editor';
 import ElementWrapper from '../element-wrapper';
+import { resolveImageUrl, applyImageFallback } from '@/lib/media-url';
 
 interface ImageProps {
    element: EditorElement;
@@ -34,7 +35,8 @@ const EditorImage: React.FC<ImageProps> = ({ element }) => {
       return (
          <img
             style={styles}
-            src={imageSrc as string}
+            src={resolveImageUrl(String(imageSrc ?? ''))}
+            onError={event => applyImageFallback(event.currentTarget)}
             alt={imageAlt as string}
             width={imageWidth as string}
             height={imageHeight as string}

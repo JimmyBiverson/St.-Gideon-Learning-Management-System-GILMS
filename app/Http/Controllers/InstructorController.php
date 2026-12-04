@@ -125,6 +125,8 @@ class InstructorController extends Controller
             'paginate' => true,
             'status' => ['pending', 'rejected'],
             'admin' => true,
+            'pending_first' => true,
+            'instructors_search' => trim((string) $request->query('instructors_search', '')),
             'relations' => ['user:id,name,email,photo', 'user.media'],
             'select' => 'id,user_id,status,resume',
         ]));

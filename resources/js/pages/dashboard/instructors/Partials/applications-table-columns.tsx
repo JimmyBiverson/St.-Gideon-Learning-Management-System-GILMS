@@ -39,6 +39,7 @@ const ApplicationsTableColumn = (
          cell: ({ row }) => (
             <div className="capitalize">
                <p>{row.original.user.name}</p>
+               <p className="max-w-52 break-all text-xs text-muted-foreground normal-case">{row.original.user.email}</p>
             </div>
          ),
       },

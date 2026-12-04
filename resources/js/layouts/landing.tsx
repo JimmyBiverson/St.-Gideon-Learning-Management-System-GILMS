@@ -47,7 +47,7 @@ const LandingLayout = ({
 
    useEffect(() => {
       if (!isPublicFrontend) return;
-      const motion = matchMedia('(min-width: 1024px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)');
+      const motion = matchMedia('(min-width: 768px) and (min-height: 540px) and (prefers-reduced-motion: no-preference)');
       const scenes = Array.from(document.querySelectorAll<HTMLElement>('.school-scene, [data-school-footer-cta]'));
       let frame = 0;
       const paint = () => {
@@ -57,9 +57,15 @@ const LandingLayout = ({
                scene.style.removeProperty('--scene-progress');
                continue;
             }
+            const card = scene.firstElementChild;
+            if (!card) continue;
             const bounds = scene.getBoundingClientRect();
-            const progress = Math.min(1, Math.max(0, (80 - bounds.top) / Math.max(1, bounds.height - innerHeight)));
-            scene.style.setProperty('--scene-progress', progress.toFixed(3));
+            const stickyTop = Number.parseFloat(getComputedStyle(card).top) || 0;
+            const padding = Number.parseFloat(getComputedStyle(scene).paddingBottom) || 0;
+            const available = document.documentElement.scrollHeight - innerHeight - (window.scrollY + bounds.top - stickyTop);
+            const travel = Math.max(1, Math.min(available, bounds.height - card.getBoundingClientRect().height - padding));
+            const progress = Math.min(1, Math.max(0, (stickyTop - bounds.top) / travel));
+            scene.style.setProperty('--scene-progress', Math.sin(Math.PI * progress).toFixed(3));
          }
       };
       const schedule = () => { if (!frame) frame = requestAnimationFrame(paint); };
