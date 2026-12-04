@@ -12,6 +12,7 @@ use App\Models\InstitutionMembership;
 use App\Models\ReportAccessRequest;
 use App\Models\User;
 use App\Services\AcademicMarkSubmissionService;
+use App\Services\AcademicGradingScale;
 use App\Services\AcademicReportAccessService;
 use App\Services\InstitutionRoleAccess;
 use Illuminate\Http\RedirectResponse;
@@ -45,7 +46,7 @@ class SchoolReportController extends Controller
         $activeAssignments = InstitutionTeachingAssignment::query()
             ->where('institution_id', $institution->id)
             ->where('is_active', true)
-            ->with(['academicGroup:id,name,group_type', 'academicPeriod:id,name,level'])
+            ->with(['academicGroup:id,name,group_type', 'academicPeriod:id,name,level,grading_rules'])
             ->orderBy('period_name_snapshot')
             ->orderBy('group_name_snapshot')
             ->orderBy('learning_area')
@@ -89,6 +90,7 @@ class SchoolReportController extends Controller
             'comment' => $submission->comment,
             'status' => $submission->status,
             'review_note' => $submission->review_note,
+            'grading_scale' => AcademicGradingScale::display($submission->grading_rules_snapshot ?? []),
             'academic_report_id' => $submission->academic_report_id,
             'teaching_assignment_id' => $submission->teaching_assignment_id,
             'student_id' => $submission->student_id,
@@ -151,13 +153,29 @@ class SchoolReportController extends Controller
                 'group_name' => $assignment->group_name_snapshot,
                 'period_name' => $assignment->period_name_snapshot,
                 'level' => $assignment->level_snapshot,
+                'grading_scale' => AcademicGradingScale::display($assignment->academicPeriod->grading_rules ?? []),
                 'learners' => $learners,
             ];
         })->values();
 
         $compileTargets = collect();
-        $reports = AcademicReport::query()
-            ->where('institution_id', $institution->id)
+        $reportQuery = AcademicReport::query()->where('institution_id', $institution->id);
+        if (! $canPreviewReports && in_array('reports.submit', $permissions, true)) {
+            $reportQuery->whereExists(function ($query) use ($actor): void {
+                $query->from('institution_academic_enrollments as enrollment')
+                    ->join('institution_teaching_assignments as assignment', fn ($join) => $join
+                        ->on('assignment.institution_id', '=', 'enrollment.institution_id')
+                        ->on('assignment.academic_period_id', '=', 'enrollment.academic_period_id')
+                        ->on('assignment.academic_group_id', '=', 'enrollment.academic_group_id'))
+                    ->whereColumn('enrollment.institution_id', 'academic_reports.institution_id')
+                    ->whereColumn('enrollment.academic_period_id', 'academic_reports.academic_period_id')
+                    ->whereColumn('enrollment.student_id', 'academic_reports.student_id')
+                    ->where('enrollment.status', 'active')
+                    ->where('assignment.is_active', true)
+                    ->where('assignment.teacher_user_id', $actor->id);
+            });
+        }
+        $reports = (clone $reportQuery)
             ->when(filled($filters['report_status'] ?? null), fn ($query) => $query->where('status', $filters['report_status']))
             ->when(filled($filters['report_search'] ?? null), function ($query) use ($filters): void {
                 $term = '%'.$filters['report_search'].'%';
@@ -232,13 +250,48 @@ class SchoolReportController extends Controller
             'compileTargets' => $compileTargets,
             'reports' => $reports,
             'reportFilters' => $filters,
-            'reportTotals' => AcademicReport::where('institution_id', $institution->id)
-                ->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'gradingPeriods' => in_array('institution.academics.manage', $permissions, true)
+                ? AcademicPeriod::where('institution_id', $institution->id)->latest('starts_on')
+                    ->get(['id', 'name', 'level', 'grading_rules'])
+                    ->map(fn (AcademicPeriod $period) => [
+                        'id' => $period->id, 'name' => $period->name, 'level' => $period->level,
+                        ...AcademicGradingScale::display($period->grading_rules ?? []),
+                    ])
+                : [],
+            'reportTotals' => $reportQuery->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
             'commentPeriods' => array_intersect(['reports.comments.leadership', 'reports.comments.academics'], $permissions)
                 ? \App\Models\AcademicPeriod::where('institution_id', $institution->id)->latest('starts_on')
                     ->get(['id', 'name', 'report_comment_rules'])
                 : [],
         ]);
+    }
+
+    public function saveGradingScale(Request $request, AcademicPeriod $period, InstitutionRoleAccess $access): RedirectResponse
+    {
+        abort_unless($period->institution_id === $this->currentInstitution($request, $access)->id, 404);
+        $data = $request->validate([
+            'maximum' => ['required', 'numeric', 'min:1', 'max:999999.99'],
+            'bands' => ['required', 'array', 'min:1', 'max:20'],
+            'bands.*.minimum' => ['required', 'numeric', 'between:0,100', 'distinct'],
+            'bands.*.grade' => ['required', 'string', 'max:12', 'distinct:ignore_case'],
+        ]);
+        $minimums = array_map('floatval', array_column($data['bands'], 'minimum'));
+        if (count(array_unique($minimums)) !== count($minimums) || ! in_array(0.0, $minimums, true)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'bands' => 'Use unique minimums and include a band starting at 0%.',
+            ]);
+        }
+
+        \DB::transaction(function () use ($period, $data): void {
+            $locked = $period->newQuery()->lockForUpdate()->findOrFail($period->id);
+            $locked->update(['grading_rules' => [
+                ...($locked->grading_rules ?? []),
+                'maximum_score' => (float) $data['maximum'],
+                'scale' => $data['bands'],
+            ]]);
+        });
+
+        return back()->with('success', 'Grading scale saved for new marks in this period.');
     }
 
     public function saveCommentRules(Request $request, \App\Models\AcademicPeriod $period, string $section, InstitutionRoleAccess $access): RedirectResponse

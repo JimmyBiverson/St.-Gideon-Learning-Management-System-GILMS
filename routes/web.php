@@ -74,6 +74,8 @@ Route::middleware(['web'])->group(function () {
                 ->name('periods.access-policy.update');
             Route::put('periods/{period}/individual-policy', [SchoolFinanceController::class, 'updateIndividualPolicy'])
                 ->middleware('institution.permission:finance.access-policy.manage')->name('periods.individual-policy.update');
+            Route::put('periods/{period}/grading-scale', [SchoolReportController::class, 'saveGradingScale'])
+                ->middleware('institution.permission:institution.academics.manage')->name('periods.grading-scale.update');
             Route::put('periods/{period}/comment-rules/{section}', [SchoolReportController::class, 'saveCommentRules'])
                 ->name('periods.comment-rules.update');
             Route::put('reports/{report}/comments/{section}', [SchoolReportController::class, 'saveComment'])

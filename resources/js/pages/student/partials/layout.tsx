@@ -63,7 +63,7 @@ const Layout = ({ children, tab }: { children: ReactNode; tab?: string }) => {
          },
          {
             id: 'reports',
-            name: 'Reports',
+            name: 'Report Cards',
             slug: 'reports',
             Icon: FileText,
          },

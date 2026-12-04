@@ -58,7 +58,7 @@ const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
             <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
                <Link href="/student/reports" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                  All reports
+                  All report cards
                </Link>
                {(access.accessible || report.online_results.length > 0) && (
                   <div className="flex gap-2">
@@ -80,7 +80,7 @@ const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
                      <ScrollText className="h-6 w-6" aria-hidden="true" />
                   </span>
                   <div>
-                     <p className="text-sm font-medium text-primary print:text-black">Academic report</p>
+                  <p className="text-sm font-medium text-primary print:text-black">Academic report card</p>
                      <h1 className="mt-1 text-2xl font-semibold">{report.period_name}</h1>
                      <p className="mt-1 text-sm text-muted-foreground print:text-black">
                         {report.level[0].toUpperCase() + report.level.slice(1)}

@@ -200,14 +200,12 @@ it('rejects cross-institution enrollments and mismatched period levels', functio
     expect(InstitutionAcademicEnrollment::query()->count())->toBe(0);
 });
 
-it('requires report-submission authority for teacher assignment and allows safe reassignment', function () {
+it('gives existing instructors marking access through a teaching assignment and revokes it on reassignment', function () {
     $institution = Institution::factory()->create(['academic_level' => 'secondary']);
     $admin = createRosterMember($institution, 'admin', true);
     $teacher = createRosterMember($institution, 'instructor');
     $replacementTeacher = createRosterMember($institution, 'instructor');
-    assignRosterTeacher($teacher, $institution, $admin);
-    assignRosterTeacher($replacementTeacher, $institution, $admin);
-    $unauthorizedTeacher = createRosterMember($institution, 'instructor');
+    $unauthorizedTeacher = createRosterMember($institution, 'student');
     $period = AcademicPeriod::factory()->create([
         'institution_id' => $institution->id,
         'level' => 'secondary',
@@ -232,7 +230,8 @@ it('requires report-submission authority for teacher assignment and allows safe 
 
     $assignment = InstitutionTeachingAssignment::query()->firstOrFail();
 
-    $this->post(route('school-academics.rosters.teaching-assignments.store'), [
+    $this->actingAs($teacher)->get(route('school-academics.reports.index'))->assertOk();
+    $this->actingAs($admin)->post(route('school-academics.rosters.teaching-assignments.store'), [
         'teacher_user_id' => $replacementTeacher->id,
         'academic_period_id' => $period->id,
         'academic_group_id' => $group->id,
@@ -242,7 +241,8 @@ it('requires report-submission authority for teacher assignment and allows safe 
     $this->patch(route('school-academics.rosters.teaching-assignments.deactivate', $assignment))
         ->assertSessionHasNoErrors();
 
-    $this->post(route('school-academics.rosters.teaching-assignments.store'), [
+    $this->actingAs($teacher)->get(route('school-academics.reports.index'))->assertForbidden();
+    $this->actingAs($admin)->post(route('school-academics.rosters.teaching-assignments.store'), [
         'teacher_user_id' => $replacementTeacher->id,
         'academic_period_id' => $period->id,
         'academic_group_id' => $group->id,

@@ -14,9 +14,9 @@ export default function AcademicReports({
       <div className="space-y-6">
          <header>
             <p className="text-sm font-medium text-primary">Academic progress</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight">Published reports</h1>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight">Report Cards</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-               Approved reports are published by the school. Financial clearance controls access separately.
+               Open your published report cards after your school fees are verified or the finance office grants access.
             </p>
          </header>
 
@@ -63,7 +63,7 @@ export default function AcademicReports({
                         href={`/student/reports/${report.id}`}
                         className="mt-5 inline-flex w-fit items-center gap-2 text-sm font-semibold text-primary hover:underline"
                      >
-                        {report.access.accessible ? 'View report' : 'View access details'}
+                        {report.access.accessible ? 'View report card' : 'View access details'}
                         <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                      </Link>
                   </Card>

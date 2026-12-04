@@ -3,7 +3,19 @@ import { ArrowUpRight, School } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function DashboardWelcome() {
-   const { auth, institutionContext, system } = usePage<SharedData>().props;
+   const { props: { auth, institutionContext, institutionPermissions, system }, url } = usePage<SharedData>();
+   const currentPath = url.split('?')[0];
+   const schoolWorkspace = [
+      ['finance.dashboard.view', '/dashboard/school-academics'],
+      ['institution.students.manage', '/dashboard/school-academics/rosters'],
+      ['reports.view', '/dashboard/school-academics/reports'],
+      ['reports.access.override', '/dashboard/school-academics'],
+      ['institution.roles.manage', '/dashboard/institution-access'],
+      ['institution.dashboard.view', '/dashboard/school-academics/workspace'],
+   ].find(([permission]) => institutionPermissions?.includes(permission))?.[1];
+   const onSchoolWorkspace = currentPath.startsWith('/dashboard/school-academics') || currentPath.startsWith('/dashboard/institution-access');
+   const lmsPath = auth.user.role === 'student' ? '/student/courses' : auth.user.role === 'instructor' ? '/dashboard' : null;
+   const workspaceLink = onSchoolWorkspace ? lmsPath : schoolWorkspace;
    return (
       <section className="mb-6 flex flex-col gap-5 rounded-2xl bg-[#10283d] p-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-7">
          <div className="flex min-w-0 items-center gap-4">
@@ -21,9 +33,16 @@ export default function DashboardWelcome() {
             <p className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">Welcome, {auth.user.name}</p>
             </div>
          </div>
-         <Link href="/" className="inline-flex w-fit shrink-0 items-center gap-2 rounded-lg border border-white/30 px-4 py-2 text-sm font-medium hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4">
-            Back to website <ArrowUpRight aria-hidden="true" className="size-4" />
-         </Link>
+         <div className="flex shrink-0 flex-wrap gap-2">
+            {workspaceLink && workspaceLink !== currentPath && (
+               <Link href={workspaceLink} className="inline-flex w-fit items-center rounded-lg border border-white/30 px-4 py-2 text-sm font-medium hover:bg-white/10">
+                  {onSchoolWorkspace ? auth.user.role === 'student' ? 'My learning' : 'Instructor dashboard' : 'School workspace'}
+               </Link>
+            )}
+            <Link href="/" className="inline-flex w-fit items-center gap-2 rounded-lg border border-white/30 px-4 py-2 text-sm font-medium hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4">
+               Back to website <ArrowUpRight aria-hidden="true" className="size-4" />
+            </Link>
+         </div>
       </section>
    );
 }

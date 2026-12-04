@@ -69,7 +69,8 @@ class InstitutionAcademicRosterController extends Controller
         $staff = InstitutionMembership::query()
             ->where('institution_id', $institution->id)
             ->where('status', 'active')
-            ->whereIn('user_id', $staffIds)
+            ->where(fn ($query) => $query->whereIn('user_id', $staffIds)
+                ->orWhereHas('user', fn ($user) => $user->where('role', 'instructor')))
             ->with('user:id,name,email')
             ->get()
             ->pluck('user')
@@ -346,7 +347,7 @@ class InstitutionAcademicRosterController extends Controller
                 ->where('status', 'active'))
             ->findOrFail($data['teacher_user_id']);
 
-        if (! $access->hasPermission($teacher, 'reports.submit', $institution)) {
+        if ($teacher->role !== 'instructor' && ! $access->hasPermission($teacher, 'reports.submit', $institution)) {
             throw ValidationException::withMessages([
                 'teacher_user_id' => 'Assign a staff member with academic result submission permission.',
             ]);

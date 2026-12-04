@@ -100,13 +100,15 @@ class AcademicMarkSubmissionService
             }
 
             $gradingRules = $submission?->grading_rules_snapshot ?? ($period->grading_rules ?? []);
-            $maximumScore = is_array($gradingRules)
-                ? ($gradingRules['maximum_score'] ?? $gradingRules['max_score'] ?? null)
-                : null;
-            if ($score !== null && is_numeric($maximumScore) && (float) $score > (float) $maximumScore) {
+            $scale = AcademicGradingScale::display($gradingRules);
+            $maximumScore = $scale['maximum'];
+            if ($score !== null && (float) $score > $maximumScore) {
                 throw ValidationException::withMessages([
                     'score' => "The score cannot exceed the period's maximum of {$maximumScore}.",
                 ]);
+            }
+            if ($score !== null) {
+                $grade = AcademicGradingScale::grade((float) $score, $scale) ?? $grade;
             }
 
             if ($submission && ! in_array($submission->status, ['draft', 'rejected'], true)) {

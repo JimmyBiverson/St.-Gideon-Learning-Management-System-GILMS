@@ -345,7 +345,7 @@ it('applies the bursar fee target and keeps physical visibility independent from
             ->where('report.results', null));
 });
 
-it('limits period-mapped online exams below the fee target and reports them separately', function () {
+it('keeps allowed online exams available while locking every result on the report card until clearance', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $student = User::factory()->create(['role' => 'student', 'status' => 1, 'email_verified_at' => now()]);
     $period = AcademicPeriod::factory()->create([
@@ -398,13 +398,9 @@ it('limits period-mapped online exams below the fee target and reports them sepa
         ->assertInertia(fn (Assert $page) => $page
             ->where('access.accessible', false)
             ->where('report.results', null)
-            ->where('report.online_results.0.score', 80));
+            ->has('report.online_results', 0));
 
-    $download = $this->get(route('student.reports.download', $report))
-        ->assertDownload("academic-report-{$report->id}.csv");
-    expect($download->streamedContent())
-        ->toContain('Online exam results', 'Mathematics Online Assessment')
-        ->not->toContain('Strong progress');
+    $this->get(route('student.reports.download', $report))->assertForbidden();
 
     app(SchoolFeeLedgerService::class)->recordConfirmedPayment(
         $student,
@@ -414,6 +410,14 @@ it('limits period-mapped online exams below the fee target and reports them sepa
         'bank',
         'BANK-ONLINE-CLEARANCE-1',
     );
+
+    $this->get(route('student.reports.show', $report))->assertInertia(fn (Assert $page) => $page
+        ->where('access.accessible', true)
+        ->where('report.online_results.0.score', 80));
+    $download = $this->get(route('student.reports.download', $report))
+        ->assertDownload("academic-report-{$report->id}.csv");
+    expect($download->streamedContent())
+        ->toContain('Online exam results', 'Mathematics Online Assessment', 'Strong progress');
 
     expect($attempts->startAttempt($student, $secondExam))->toBeInstanceOf(ExamAttempt::class);
 });

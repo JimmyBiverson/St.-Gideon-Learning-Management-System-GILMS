@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Institution;
+use App\Models\InstitutionTeachingAssignment;
 use App\Models\InstitutionMembership;
 use App\Models\PlatformRoleAssignment;
 use App\Models\User;
@@ -90,7 +91,7 @@ class InstitutionRoleAccess
             return $permissions;
         }
 
-        return $user->institutionRoleAssignments()
+        $assignedPermissions = $user->institutionRoleAssignments()
             ->where('institution_id', $membership->institution_id)
             ->where('is_active', true)
             ->with('role')
@@ -110,7 +111,18 @@ class InstitutionRoleAccess
 
                 return $role->permissions ?? [];
             })
-            ->filter(fn (string $permission): bool => in_array($permission, $permissions, true))
+            ->filter(fn (string $permission): bool => in_array($permission, $permissions, true));
+
+        if ($user->role === 'instructor' && Schema::hasTable('institution_teaching_assignments')
+            && InstitutionTeachingAssignment::query()
+                ->where('institution_id', $membership->institution_id)
+                ->where('teacher_user_id', $user->id)
+                ->where('is_active', true)
+                ->exists()) {
+            $assignedPermissions = $assignedPermissions->concat(['reports.view', 'reports.submit']);
+        }
+
+        return $assignedPermissions
             ->unique()
             ->values()
             ->all();

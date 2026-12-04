@@ -17,6 +17,63 @@ use Tests\TestCase;
 
 uses(RefreshDatabase::class);
 
+it('grades existing instructors’ marks from the period scale and preserves the saved grading snapshot', function () {
+    $institution = Institution::factory()->create(['academic_level' => 'secondary']);
+    $admin = createMarkWorkflowMember($institution, 'admin', true);
+    $teacher = createMarkWorkflowMember($institution, 'instructor');
+    $student = createMarkWorkflowMember($institution, 'student');
+    $period = AcademicPeriod::factory()->create(['institution_id' => $institution->id, 'level' => 'secondary']);
+    $group = createMarkWorkflowGroup($institution);
+    createMarkWorkflowEnrollment($institution, $period, $group, $student);
+    $assignment = createMarkWorkflowAssignment($institution, $period, $group, $teacher, $admin, 'Mathematics');
+    $bands = [
+        ['minimum' => 0, 'grade' => 'F9'],
+        ['minimum' => 50, 'grade' => 'C5'],
+        ['minimum' => 61, 'grade' => 'C4'],
+    ];
+
+    $this->actingAs($admin)->put(route('school-academics.periods.grading-scale.update', $period), [
+        'maximum' => 100, 'bands' => $bands,
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $this->actingAs($teacher)->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
+        ->where('assignments.0.grading_scale.bands.1.grade', 'C5'));
+    foreach ([50 => 'C5', 60 => 'C5', 61 => 'C4'] as $score => $grade) {
+        $this->post(route('school-academics.mark-submissions.store'), [
+            'teaching_assignment_id' => $assignment->id, 'student_id' => $student->id,
+            'score' => $score, 'grade' => 'A',
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('institution_academic_mark_submissions', [
+            'teaching_assignment_id' => $assignment->id, 'student_id' => $student->id,
+            'score' => $score, 'grade' => $grade,
+        ]);
+    }
+    $this->put(route('school-academics.periods.grading-scale.update', $period), [
+        'maximum' => 50, 'bands' => $bands,
+    ])->assertForbidden();
+    $this->actingAs($admin)->put(route('school-academics.periods.grading-scale.update', $period), [
+        'maximum' => 50, 'bands' => $bands,
+    ])->assertSessionHasNoErrors();
+    $this->actingAs($teacher)->post(route('school-academics.mark-submissions.store'), [
+        'teaching_assignment_id' => $assignment->id, 'student_id' => $student->id, 'score' => 55,
+    ])->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('institution_academic_mark_submissions', [
+        'teaching_assignment_id' => $assignment->id, 'score' => 55, 'grade' => 'C5',
+    ]);
+
+    $otherStudent = createMarkWorkflowMember($institution, 'student');
+    foreach ([$student, $otherStudent] as $learner) {
+        AcademicReport::factory()->create([
+            'institution_id' => $institution->id, 'academic_period_id' => $period->id,
+            'student_id' => $learner->id,
+        ]);
+    }
+    $this->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
+        ->has('reports', 1)
+        ->where('reports.0.student_id', $student->id)
+        ->missing('reports.0.results'));
+});
+
 function createMarkWorkflowMember(Institution $institution, string $platformRole, bool $isDefault = false): User
 {
     $user = User::factory()->create([

@@ -18,6 +18,7 @@ type Mark = {
    status: string;
    review_note: string | null;
    academic_report_id: number | null;
+   grading_scale: GradingScale;
 };
 
 type Learner = { id: number; name: string; email: string; submission: Mark | null };
@@ -29,6 +30,7 @@ type Assignment = {
    group_name: string;
    period_name: string;
    level: string;
+   grading_scale: GradingScale;
    learners: Learner[];
 };
 
@@ -74,6 +76,7 @@ interface SchoolReportsProps extends SharedData {
    }>;
    reports: Report[];
    reportFilters: { report_search?: string; report_status?: string };
+   gradingPeriods: GradingPeriod[];
 }
 
 const academicUrl = '/dashboard/school-academics';
@@ -81,8 +84,54 @@ const commentLabels = { leadership: 'School leadership', academics: 'Academic of
 type CommentSection = keyof typeof commentLabels;
 type CommentRule = { minimum: number | string; comment: string };
 type CommentPeriod = { id: number; name: string; report_comment_rules: Partial<Record<CommentSection, CommentRule[]>> | null };
+type GradingBand = { minimum: number | string; grade: string };
+type GradingScale = { maximum: number; bands: GradingBand[] };
+type GradingPeriod = GradingScale & { id: number; name: string; level: string };
 const commentSections = (permissions: string[]) => (Object.keys(commentLabels) as CommentSection[])
    .filter(section => permissions.includes(`reports.comments.${section}`));
+
+function GradingScaleForm({ period }: { period: GradingPeriod }) {
+   const form = useForm({
+      maximum: String(period.maximum),
+      bands: period.bands.length > 0 ? period.bands : [{ minimum: 0, grade: '' }],
+   });
+
+   return (
+      <details className="rounded-lg border p-3">
+         <summary className="cursor-pointer font-medium">{period.name} · <span className="capitalize">{period.level}</span></summary>
+         <form className="mt-4 space-y-3" onSubmit={event => {
+            event.preventDefault();
+            form.put(`${academicUrl}/periods/${period.id}/grading-scale`, { preserveScroll: true });
+         }}>
+            <div className="max-w-xs space-y-2">
+               <Label htmlFor={`grading-maximum-${period.id}`}>Maximum raw score</Label>
+               <Input id={`grading-maximum-${period.id}`} required type="number" min={1} step="0.01" value={form.data.maximum}
+                  onChange={event => form.setData('maximum', event.target.value)} />
+            </div>
+            {form.data.bands.map((band, index) => (
+               <div key={index} className="grid items-end gap-2 sm:grid-cols-[8rem_1fr_auto]">
+                  <label className="space-y-1 text-sm">From (%)
+                     <Input required type="number" min={0} max={100} step="0.01" value={band.minimum}
+                        onChange={event => form.setData('bands', form.data.bands.map((row, i) => i === index ? { ...row, minimum: event.target.value } : row))} />
+                  </label>
+                  <label className="space-y-1 text-sm">Grade
+                     <Input required maxLength={12} placeholder="C5" value={band.grade}
+                        onChange={event => form.setData('bands', form.data.bands.map((row, i) => i === index ? { ...row, grade: event.target.value } : row))} />
+                  </label>
+                  <Button type="button" variant="outline" disabled={form.data.bands.length === 1}
+                     onClick={() => form.setData('bands', form.data.bands.filter((_, i) => i !== index))}>Remove</Button>
+               </div>
+            ))}
+            {Object.entries(form.errors).map(([field, message]) => <InputError key={field} message={message} />)}
+            <div className="flex flex-wrap gap-2">
+               <Button type="button" variant="outline" disabled={form.data.bands.length >= 20}
+                  onClick={() => form.setData('bands', [...form.data.bands, { minimum: '', grade: '' }])}>Add grade band</Button>
+               <Button type="submit" disabled={form.processing}>Save grading scale</Button>
+            </div>
+         </form>
+      </details>
+   );
+}
 
 function CommentRules({ period, section }: { period: CommentPeriod; section: CommentSection }) {
    const form = useForm({ rules: period.report_comment_rules?.[section] ?? [] as CommentRule[] });
@@ -315,6 +364,10 @@ const SchoolReports = (props: SchoolReportsProps) => {
    const assignment = assignments.find((row) => row.id.toString() === assignmentId);
    const selectedLearner = assignment?.learners.find((learner) => learner.id.toString() === studentId);
    const selectedSubmission = selectedLearner?.submission;
+   const gradingScale = selectedSubmission?.grading_scale ?? assignment?.grading_scale;
+   const automaticGrade = gradingScale && markForm.data.score !== ''
+      ? gradingScale.bands.find(band => 100 * Number(markForm.data.score) / gradingScale.maximum >= Number(band.minimum))?.grade
+      : undefined;
 
    const selectAssignment = (value: string) => {
       setAssignmentId(value);
@@ -364,6 +417,12 @@ const SchoolReports = (props: SchoolReportsProps) => {
          <WorkspaceSummary title="Report cards by status" entries={['Draft', 'Submitted', 'Approved', 'Published'].map(label => ({
             label, value: Number(props.reportTotals[label.toLowerCase()] ?? 0),
          }))} />
+         {can('institution.academics.manage') && <Card className="space-y-3 p-5">
+            <h2 className="font-semibold">Grading scales</h2>
+            <p className="text-sm text-muted-foreground">Add a grade at 0% and set the start of each higher band. For example, start C5 at 50% and the next grade at 61% to grade whole-number scores from 50 to 60 as C5. New marks use the current period scale.</p>
+            {props.gradingPeriods.length === 0 && <p className="text-sm text-muted-foreground">Create an academic period to set its scale.</p>}
+            {props.gradingPeriods.map(period => <GradingScaleForm key={period.id} period={period} />)}
+         </Card>}
          {commentSections(permissions).length > 0 && <Card className="space-y-3 p-5">
             <h2 className="font-semibold">Report card comment ranges</h2>
             <p className="text-sm text-muted-foreground">At publication, each section uses its highest matching minimum based on the learner’s average physical exam score. A personal comment takes priority.</p>
@@ -430,13 +489,13 @@ const SchoolReports = (props: SchoolReportsProps) => {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                      <div className="space-y-2">
-                        <Label htmlFor="mark-score">Score</Label>
-                        <Input id="mark-score" type="number" min="0" max="999999.99" step="0.01" value={markForm.data.score} onChange={(event) => markForm.setData('score', event.target.value)} />
+                        <Label htmlFor="mark-score">Score {gradingScale && `/ ${gradingScale.maximum}`}</Label>
+                        <Input id="mark-score" type="number" min="0" max={gradingScale?.maximum ?? 100} step="0.01" value={markForm.data.score} onChange={(event) => markForm.setData('score', event.target.value)} />
                         <InputError message={markForm.errors.score} />
                      </div>
                      <div className="space-y-2">
-                        <Label htmlFor="mark-grade">Grade</Label>
-                        <Input id="mark-grade" maxLength={12} value={markForm.data.grade} onChange={(event) => markForm.setData('grade', event.target.value)} placeholder="A" />
+                        <Label htmlFor="mark-grade">{automaticGrade ? 'Automatic grade' : 'Grade'}</Label>
+                        <Input id="mark-grade" maxLength={12} readOnly={Boolean(automaticGrade)} value={automaticGrade ?? markForm.data.grade} onChange={(event) => markForm.setData('grade', event.target.value)} placeholder="A" />
                         <InputError message={markForm.errors.grade} />
                      </div>
                   </div>

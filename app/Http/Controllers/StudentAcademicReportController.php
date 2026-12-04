@@ -30,11 +30,11 @@ class StudentAcademicReportController extends Controller
         );
 
         $access = $reports->accessDecision($request->user(), $report->academic_period_id);
-        $onlineResults = $onlineExamAccess->reportResults(
+        $onlineResults = $access['digital_accessible'] ? $onlineExamAccess->reportResults(
             $request->user(),
             $report->academic_period_id,
             $report->online_results ?? [],
-        );
+        ) : [];
         $pendingRequest = ReportAccessRequest::query()
             ->where('student_id', $request->user()->id)
             ->where('academic_period_id', $report->academic_period_id)
@@ -77,6 +77,7 @@ class StudentAcademicReportController extends Controller
             404,
         );
         $accessDecision = $reports->accessDecision($request->user(), $report->academic_period_id);
+        abort_unless($accessDecision['digital_accessible'], 403);
         $onlineResults = $onlineExamAccess->reportResults(
             $request->user(),
             $report->academic_period_id,
