@@ -35,6 +35,12 @@ class SchoolReportController extends Controller
         $permissions = $access->permissionsFor($actor, $institution, $request);
         $canReviewMarks = in_array('reports.approve', $permissions, true);
         $canCompileReports = in_array('reports.publish', $permissions, true);
+        $canPreviewReports = $canReviewMarks || $canCompileReports
+            || array_intersect(['reports.comments.leadership', 'reports.comments.academics'], $permissions) !== [];
+        $filters = $request->validate([
+            'report_search' => ['nullable', 'string', 'max:100'],
+            'report_status' => ['nullable', 'in:draft,submitted,approved,published'],
+        ]);
 
         $activeAssignments = InstitutionTeachingAssignment::query()
             ->where('institution_id', $institution->id)
@@ -72,8 +78,11 @@ class SchoolReportController extends Controller
             $submissionQuery->where('submitted_by', $actor->id);
         }
 
-        $markSubmissions = $submissionQuery->latest('id')->limit(500)->get();
-        $submissionCards = $markSubmissions->map(fn (InstitutionAcademicMarkSubmission $submission): array => [
+        $reviewQueue = $canReviewMarks
+            ? (clone $submissionQuery)->where('status', 'submitted')
+                ->where('submitted_by', '!=', $actor->id)->oldest('submitted_at')->orderBy('id')->limit(500)->get()
+            : collect();
+        $submissionCard = fn (InstitutionAcademicMarkSubmission $submission): array => [
             'id' => $submission->id,
             'score' => $submission->score,
             'grade' => $submission->grade,
@@ -108,7 +117,8 @@ class SchoolReportController extends Controller
                 'learning_area' => $submission->learning_area_snapshot,
                 'course_code' => $submission->course_code_snapshot,
             ],
-        ])->values();
+        ];
+        $submissionCards = $submissionQuery->latest('id')->limit(500)->get()->map($submissionCard)->values();
         $submissionsByAssignmentAndStudent = $submissionCards->keyBy(
             fn (array $submission): string => "{$submission['teaching_assignment_id']}:{$submission['student_id']}",
         );
@@ -148,10 +158,19 @@ class SchoolReportController extends Controller
         $compileTargets = collect();
         $reports = AcademicReport::query()
             ->where('institution_id', $institution->id)
+            ->when(filled($filters['report_status'] ?? null), fn ($query) => $query->where('status', $filters['report_status']))
+            ->when(filled($filters['report_search'] ?? null), function ($query) use ($filters): void {
+                $term = '%'.$filters['report_search'].'%';
+                $query->whereHas('student', fn ($student) => $student->where(fn ($student) => $student
+                    ->where('name', 'like', $term)->orWhere('email', 'like', $term)));
+            })
             ->with(['student:id,name,email', 'academicPeriod:id,name'])
             ->latest('id')
             ->limit(100)
-            ->get();
+            ->get([
+                'id', 'student_id', 'submitted_by', 'academic_period_id', 'period_name_snapshot', 'status',
+                ...($canPreviewReports ? ['results', 'online_results', 'summary', 'staff_comments'] : []),
+            ]);
 
         if ($canCompileReports) {
             $approvedMarks = InstitutionAcademicMarkSubmission::query()
@@ -209,11 +228,10 @@ class SchoolReportController extends Controller
             'permissions' => $permissions,
             'assignments' => $assignments,
             'markSubmissions' => $submissionCards,
-            'reviewQueue' => $canReviewMarks
-                ? $submissionCards->where('status', 'submitted')->values()
-                : collect(),
+            'reviewQueue' => $reviewQueue->map($submissionCard)->values(),
             'compileTargets' => $compileTargets,
             'reports' => $reports,
+            'reportFilters' => $filters,
             'reportTotals' => AcademicReport::where('institution_id', $institution->id)
                 ->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
             'commentPeriods' => array_intersect(['reports.comments.leadership', 'reports.comments.academics'], $permissions)

@@ -22,11 +22,11 @@ class InstitutionWorkspaceController extends Controller
         return Inertia::render('dashboard/institution-workspace', [
             'periods' => $periods,
             'shortcuts' => collect([
-                ['permission' => 'finance.dashboard.view', 'route' => 'school-academics.index', 'label' => 'Finance and clearance'],
-                ['permission' => 'reports.view', 'route' => 'school-academics.reports.index', 'label' => 'Academic reports'],
-                ['permission' => 'institution.students.manage', 'route' => 'school-academics.rosters.index', 'label' => 'Academic rosters'],
-                ['permission' => 'institution.roles.manage', 'route' => 'institution-access.index', 'label' => 'Staff roles'],
-            ])->filter(fn ($item) => in_array($item['permission'], $permissions, true))
+                ['permissions' => ['finance.dashboard.view', 'institution.academics.manage', 'reports.access.override'], 'route' => 'school-academics.index', 'label' => 'Academic finance & reports'],
+                ['permissions' => ['reports.view'], 'route' => 'school-academics.reports.index', 'label' => 'Academic reports'],
+                ['permissions' => ['institution.students.manage', 'institution.academics.manage'], 'route' => 'school-academics.rosters.index', 'label' => 'Academic rosters'],
+                ['permissions' => ['institution.roles.manage'], 'route' => 'institution-access.index', 'label' => 'Staff roles'],
+            ])->filter(fn ($item) => array_intersect($item['permissions'], $permissions) !== [])
                 ->map(fn ($item) => ['label' => $item['label'], 'href' => route($item['route'], [], false)])->values(),
         ]);
     }

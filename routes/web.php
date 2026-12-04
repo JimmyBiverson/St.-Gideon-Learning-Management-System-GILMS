@@ -64,7 +64,7 @@ Route::middleware(['web'])->group(function () {
             Route::get('workspace', [\App\Http\Controllers\InstitutionWorkspaceController::class, 'show'])
                 ->middleware('institution.permission:institution.dashboard.view')->name('workspace');
             Route::get('/', [SchoolFinanceController::class, 'index'])
-                ->middleware('institution.permission:finance.dashboard.view')
+                ->middleware('institution.permission:finance.dashboard.view,institution.academics.manage,reports.access.override')
                 ->name('index');
             Route::post('periods', [SchoolFinanceController::class, 'storePeriod'])
                 ->middleware('institution.permission:institution.academics.manage')
@@ -112,7 +112,7 @@ Route::middleware(['web'])->group(function () {
                 ->middleware('institution.permission:institution.academics.manage')
                 ->name('reports.store');
             Route::post('reports/{report}/submit', [SchoolReportController::class, 'submit'])
-                ->middleware('institution.permission:reports.submit')
+                ->middleware('institution.permission:reports.submit,institution.academics.manage')
                 ->name('reports.submit');
             Route::post('reports/{report}/approve', [SchoolReportController::class, 'approve'])
                 ->middleware('institution.permission:reports.approve')
@@ -131,7 +131,7 @@ Route::middleware(['web'])->group(function () {
         ->controller(InstitutionAcademicRosterController::class)
         ->group(function () {
             Route::get('/', 'index')
-                ->middleware('institution.permission:institution.students.manage')
+                ->middleware('institution.permission:institution.students.manage,institution.academics.manage')
                 ->name('index');
             Route::post('groups', 'storeGroup')
                 ->middleware('institution.permission:institution.academics.manage')

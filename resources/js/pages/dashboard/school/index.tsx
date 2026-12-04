@@ -54,6 +54,7 @@ interface SchoolWorkspaceProps extends SharedData {
    }>;
    reports: Array<{
       id: number;
+      submitted_by: number | null;
       status: string;
       period_name_snapshot: string;
       student: StudentOption;
@@ -233,9 +234,11 @@ function PaymentEntry({
 function ReportWorkflow({
    report,
    permissions,
+   userId,
 }: {
    report: SchoolWorkspaceProps['reports'][number];
    permissions: string[];
+   userId: number;
 }) {
    const nextAction = report.status === 'draft'
       ? 'submit'
@@ -249,7 +252,9 @@ function ReportWorkflow({
       approve: 'reports.approve',
       publish: 'reports.publish',
    };
-   const action = nextAction && permissions.includes(permissionByAction[nextAction])
+   const canSubmit = permissions.includes('institution.academics.manage')
+      || (permissions.includes('reports.submit') && report.submitted_by === userId);
+   const action = nextAction && (nextAction === 'submit' ? canSubmit : permissions.includes(permissionByAction[nextAction]))
       ? nextAction
       : null;
 
@@ -588,10 +593,10 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                   School operations · {levelName}
                </p>
                <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-                  {can('institution.settings.manage') ? 'Academic finance & reports' : can('finance.payments.verify') ? 'Fee collections & reconciliation' : 'Post payments & view receipts'}
+                  {can('institution.settings.manage') ? 'Academic finance & reports' : can('finance.payments.verify') ? 'Fee collections & reconciliation' : can('finance.dashboard.view') ? 'Fee payments' : can('institution.academics.manage') ? 'Academic periods & reports' : 'Temporary report clearance'}
                </h1>
                <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                  {can('finance.payments.verify') ? 'Review payment references, reconcile tuition and manage access to published results.' : 'Find a learner, record a payment and check its verification status.'}
+                  {can('finance.payments.verify') ? 'Review payment references, reconcile tuition and manage access to published results.' : can('finance.dashboard.view') ? 'Find a learner and check payment status.' : can('institution.academics.manage') ? 'Set up academic periods and prepare reports for approval.' : 'Review requests for temporary access to published reports.'}
                </p>
             </div>
             {!institutionLevel && can('institution.settings.manage') && (
@@ -606,7 +611,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
             { label: 'Pending', value: Number(props.paymentTotals.pending ?? 0) },
             { label: 'Reversed', value: Number(props.paymentTotals.reversed ?? 0) },
          ]} />}
-         {can('finance.statements.view') && <Card className="border border-border/70 p-5">
+         {(can('finance.statements.view') || can('institution.academics.manage')) && <Card className="border border-border/70 p-5">
             <form
                className="flex flex-col gap-3 sm:flex-row"
                method="get"
@@ -763,7 +768,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                </form>
             </Card>}
 
-            {can('reports.submit') && <Card className="gap-0 border border-border/70 p-5">
+            {can('institution.academics.manage') && <Card className="gap-0 border border-border/70 p-5">
                <div className="mb-5 flex items-center gap-3">
                   <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><FileCheck2 className="h-5 w-5" aria-hidden="true" /></span>
                   <SectionHeading title="Prepare an academic report" description="Reports move through draft, submission, approval, then publication." />
@@ -872,7 +877,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
             <SectionHeading title="Report approval and publication" description="Publication is a separate step from student financial clearance." />
             <div className="mt-4 divide-y">
                {props.reports.map((report) => (
-                  <ReportWorkflow key={report.id} report={report} permissions={permissions} />
+                  <ReportWorkflow key={report.id} report={report} permissions={permissions} userId={props.auth.user.id} />
                ))}
                {props.reports.length === 0 && <p className="border-t py-5 text-sm text-muted-foreground">No academic reports have been prepared.</p>}
             </div>

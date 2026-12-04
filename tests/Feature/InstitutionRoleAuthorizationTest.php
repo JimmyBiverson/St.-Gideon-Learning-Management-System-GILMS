@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureInstitutionPermission;
 use App\Models\AcademicPeriod;
+use App\Models\AcademicReport;
 use App\Models\Institution;
 use App\Models\InstitutionMembership;
 use App\Models\InstitutionRole;
@@ -331,6 +332,81 @@ it('assigns institution roles without changing the legacy account role', functio
     expect($bursar->fresh()->role)->toBe('student')
         ->and($this->access->hasPermission($bursar, 'finance.payments.verify', $this->institution))->toBeTrue()
         ->and($this->institution->auditLogs()->where('action', 'institution_user.roles_updated')->exists())->toBeTrue();
+});
+
+it('reflects a role replacement across the menu permissions and record actions', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $staff = User::factory()->create(['role' => 'student']);
+    $student = User::factory()->create(['role' => 'student']);
+    foreach ([$admin, $staff, $student] as $user) {
+        InstitutionMembership::factory()->create([
+            'institution_id' => $this->institution->id, 'user_id' => $user->id, 'is_default' => true,
+        ]);
+    }
+
+    $this->actingAs($admin)->put(route('institution-access.users.roles.update', $staff), [
+        'role_ids' => [$this->roles['bursar']->id],
+    ])->assertSessionHasNoErrors();
+    $this->actingAs($staff)->get(route('school-academics.index'))->assertOk();
+    $this->get(route('school-academics.reports.index'))->assertForbidden();
+
+    $this->actingAs($admin)->put(route('institution-access.users.roles.update', $staff), [
+        'role_ids' => [$this->roles['academic_registrar']->id],
+    ])->assertSessionHasNoErrors();
+
+    $period = AcademicPeriod::factory()->create(['institution_id' => $this->institution->id]);
+    $report = AcademicReport::factory()->create([
+        'institution_id' => $this->institution->id, 'academic_period_id' => $period->id,
+        'student_id' => $student->id, 'status' => 'draft', 'submitted_by' => $admin->id,
+    ]);
+    StudentFeeCharge::factory()->create([
+        'institution_id' => $this->institution->id, 'academic_period_id' => $period->id,
+        'student_id' => $student->id,
+    ]);
+
+    $this->actingAs($staff)->get(route('school-academics.index'))->assertInertia(fn ($page) => $page
+        ->where('institutionContext.roles.0', 'Academic Registrar')
+        ->has('charges', 0)->has('payments', 0)->has('accessRequests', 0));
+    $this->get(route('school-academics.rosters.index'))->assertInertia(fn ($page) => $page
+        ->component('dashboard/school-rosters/index')->has('students', 0)->has('enrollments', 0));
+    $this->get(route('school-academics.reports.index'))->assertOk();
+    $this->post(route('school-academics.reports.submit', $report))->assertSessionHasNoErrors();
+    expect($report->fresh()->status)->toBe('submitted');
+    $this->post(route('school-academics.payments.store'))->assertForbidden();
+    $this->get(route('institution-access.index'))->assertForbidden();
+});
+
+it('posts fees and creates a draft report for a learner whose default school is different', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $student = User::factory()->create(['role' => 'student', 'status' => 1]);
+    $other = Institution::factory()->create(['academic_level' => 'primary']);
+
+    foreach ([[$admin, $this->institution, true], [$student, $this->institution, false], [$student, $other, true]] as [$user, $institution, $default]) {
+        InstitutionMembership::factory()->create([
+            'institution_id' => $institution->id, 'user_id' => $user->id, 'is_default' => $default,
+        ]);
+    }
+
+    $period = AcademicPeriod::factory()->create(['institution_id' => $this->institution->id]);
+    $this->actingAs($admin)->post(route('school-academics.charges.store'), [
+        'student_id' => $student->id, 'academic_period_id' => $period->id,
+        'description' => 'Tuition', 'amount_ugx' => 100000,
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    $this->post(route('school-academics.payments.store'), [
+        'student_id' => $student->id, 'academic_period_id' => $period->id,
+        'amount_ugx' => 100000, 'method' => 'cash', 'reference' => 'SECOND-SCHOOL-TEST',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    $this->post(route('school-academics.reports.store'), [
+        'student_id' => $student->id, 'academic_period_id' => $period->id,
+        'results' => [['item' => 'Mathematics', 'score' => 80]],
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $this->assertDatabaseHas('student_fee_payments', [
+        'institution_id' => $this->institution->id, 'reference' => 'SECOND-SCHOOL-TEST', 'status' => 'confirmed',
+    ]);
+    $this->assertDatabaseHas('academic_reports', [
+        'institution_id' => $this->institution->id, 'student_id' => $student->id, 'status' => 'draft',
+    ]);
 });
 
 it('rejects role grants that would exceed the assigning users permissions', function () {

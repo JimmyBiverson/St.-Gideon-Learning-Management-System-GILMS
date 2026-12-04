@@ -176,6 +176,12 @@ it('limits mark entry to assigned learners and requires independent moderation b
         ->assertSessionHasNoErrors();
     expect($mathematicsSubmission->fresh()->status)->toBe('submitted');
 
+    $this->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
+        ->has('reviewQueue', 0));
+    $this->actingAs($reviewer)->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
+        ->has('reviewQueue', 1)
+        ->where('reviewQueue.0.id', $mathematicsSubmission->id));
+
     $this->actingAs($teacher)
         ->post(route('school-academics.mark-submissions.review', $mathematicsSubmission), [
             'decision' => 'approve',
@@ -241,6 +247,15 @@ it('limits mark entry to assigned learners and requires independent moderation b
         ->and($report->results[0]['item'])->toBe('English')
         ->and($report->results[1]['item'])->toBe('Mathematics')
         ->and($report->markSubmissions)->toHaveCount(2);
+
+    $this->get(route('school-academics.reports.index', [
+        'report_status' => 'draft',
+        'report_search' => $student->email,
+    ]))->assertInertia(fn ($page) => $page
+        ->has('reports', 1)
+        ->where('reports.0.results.0.item', 'English'));
+    $this->get(route('school-academics.reports.index', ['report_status' => 'published']))
+        ->assertInertia(fn ($page) => $page->has('reports', 0));
 
     StudentFeeCharge::factory()->create([
         'institution_id' => $institution->id,

@@ -121,6 +121,9 @@ function roleLandingUrl(?object $user = null): string
                 'finance.dashboard.view' => 'school-academics.index',
                 'institution.students.manage' => 'school-academics.rosters.index',
                 'reports.view' => 'school-academics.reports.index',
+                'institution.academics.manage' => 'school-academics.rosters.index',
+                'reports.access.override' => 'school-academics.index',
+                'institution.roles.manage' => 'institution-access.index',
                 'institution.dashboard.view' => 'school-academics.workspace',
             ] as $permission => $workspace) {
                 if (in_array($permission, $permissions, true) && Route::has($workspace)) {

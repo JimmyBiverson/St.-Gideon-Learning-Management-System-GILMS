@@ -51,8 +51,8 @@ export function NavMain() {
                         auth.user.role || 'admin',
                      );
                      const hasPermission = page.permission
-                        ? institutionPermissions?.includes(
-                             page.permission,
+                        ? [page.permission].flat().some(permission =>
+                             institutionPermissions?.includes(permission),
                           )
                         : false;
                      const subType = page.access.includes(

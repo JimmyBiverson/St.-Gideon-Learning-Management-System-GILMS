@@ -29,6 +29,7 @@ class InstitutionAcademicRosterController extends Controller
         $institution = $this->currentInstitution($request, $access);
         $studentSearch = trim((string) $request->query('student_search', ''));
         $permissions = $access->permissionsFor($request->user(), $institution, $request);
+        $canManageLearners = in_array('institution.students.manage', $permissions, true);
 
         $teacherIds = InstitutionRoleAssignment::query()
             ->where('institution_id', $institution->id)
@@ -109,7 +110,7 @@ class InstitutionAcademicRosterController extends Controller
                     ->where('is_active', true)
                     ->count(),
             ],
-            'students' => User::students()
+            'students' => $canManageLearners ? User::students()
                 ->active()
                 ->whereHas('institutionMemberships', fn ($query) => $query
                     ->where('institution_id', $institution->id)
@@ -122,9 +123,9 @@ class InstitutionAcademicRosterController extends Controller
                 })
                 ->orderBy('name')
                 ->limit(50)
-                ->get(['id', 'name', 'email']),
+                ->get(['id', 'name', 'email']) : [],
             'staff' => $staff,
-            'enrollments' => InstitutionAcademicEnrollment::query()
+            'enrollments' => $canManageLearners ? InstitutionAcademicEnrollment::query()
                 ->where('institution_id', $institution->id)
                 ->with([
                     'student:id,name,email',
@@ -133,7 +134,7 @@ class InstitutionAcademicRosterController extends Controller
                 ])
                 ->latest('id')
                 ->limit(100)
-                ->get(),
+                ->get() : [],
             'assignments' => InstitutionTeachingAssignment::query()
                 ->where('institution_id', $institution->id)
                 ->with([

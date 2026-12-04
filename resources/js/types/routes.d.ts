@@ -14,7 +14,7 @@ interface RoutePage {
    active: boolean;
    children: PageChild[];
    access: string[];
-   permission?: string;
+   permission?: string | string[];
 }
 
 interface DashboardRoute {

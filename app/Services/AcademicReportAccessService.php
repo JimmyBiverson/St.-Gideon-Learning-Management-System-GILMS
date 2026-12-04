@@ -25,11 +25,13 @@ class AcademicReportAccessService
         array $results,
         ?string $summary,
     ): AcademicReport {
-        $institutionId = $this->institutionIdFor($student);
-        abort_unless($period->institution_id === $institutionId, 404);
+        abort_unless($student->institutionMemberships()
+            ->where('institution_id', $period->institution_id)
+            ->where('status', 'active')
+            ->exists(), 404);
 
         return AcademicReport::query()->create([
-            'institution_id' => $institutionId,
+            'institution_id' => $period->institution_id,
             'academic_period_id' => $period->id,
             'student_id' => $student->id,
             'submitted_by' => $submittedBy->id,

@@ -19,7 +19,11 @@ class SchoolFeeLedgerService
 
     public function statement(User $student, ?int $periodId = null): array
     {
-        $institutionId = $this->institutionIdFor($student);
+        return $this->statementForInstitution($student, $periodId, $this->institutionIdFor($student));
+    }
+
+    private function statementForInstitution(User $student, ?int $periodId, int $institutionId): array
+    {
         $periods = AcademicPeriod::query()
             ->where('institution_id', $institutionId)
             ->orderByDesc('starts_on')
@@ -186,7 +190,7 @@ class SchoolFeeLedgerService
                 ]);
             }
 
-            $statement = $this->statement($student, $period->id);
+            $statement = $this->statementForInstitution($student, $period->id, $institutionId);
             $pending = (int) StudentFeePayment::query()
                 ->where('institution_id', $institutionId)
                 ->where('student_id', $student->id)
@@ -324,9 +328,10 @@ class SchoolFeeLedgerService
             ]);
         }
 
-        $balance = $this->statement(
+        $balance = $this->statementForInstitution(
             $payment->student,
             $payment->academic_period_id,
+            $payment->institution_id,
         )['totals']['balance_ugx'];
 
         if ($payment->amount_ugx > $balance) {
@@ -383,10 +388,12 @@ class SchoolFeeLedgerService
 
     private function assertStudentPeriodInstitution(User $student, AcademicPeriod $period): int
     {
-        $institutionId = $this->institutionIdFor($student);
-        abort_unless($period->institution_id === $institutionId, 404);
+        abort_unless($student->institutionMemberships()
+            ->where('institution_id', $period->institution_id)
+            ->where('status', 'active')
+            ->exists(), 404);
 
-        return $institutionId;
+        return $period->institution_id;
     }
 
     private function institutionIdFor(User $user): int

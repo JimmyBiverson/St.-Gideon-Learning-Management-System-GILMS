@@ -451,7 +451,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
          </Card>
 
          <div className="grid gap-5 xl:grid-cols-2">
-            <Card className="border-border/70 p-5">
+            {can('institution.students.manage') && <Card className="border-border/70 p-5">
                <div className="mb-4">
                   <h2 className="font-semibold">Recent period enrollments</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Up to 100 most recent institution-scoped enrollments.</p>
@@ -474,7 +474,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                      </tbody>
                   </table>
                </div>
-            </Card>
+            </Card>}
 
             <Card className="border-border/70 p-5">
                <div className="mb-4">

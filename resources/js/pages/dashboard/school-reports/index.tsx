@@ -35,7 +35,11 @@ type Assignment = {
 type Report = {
    staff_comments?: Partial<Record<CommentSection, string>>;
    id: number;
+   submitted_by: number | null;
    status: string;
+   results?: { item: string; score?: number | string | null; grade?: string | null; comment?: string | null }[];
+   online_results?: { exam: string; score: number; total_marks: number }[] | null;
+   summary?: string | null;
    period_name_snapshot: string;
    student: { id: number; name: string; email: string };
    academic_period: { id: number; name: string };
@@ -69,6 +73,7 @@ interface SchoolReportsProps extends SharedData {
       has_report: boolean;
    }>;
    reports: Report[];
+   reportFilters: { report_search?: string; report_status?: string };
 }
 
 const academicUrl = '/dashboard/school-academics';
@@ -216,11 +221,14 @@ function MarkReview({ submission }: { submission: MarkSubmission }) {
 function ReportWorkflow({
    report,
    permissions,
+   userId,
 }: {
    report: Report;
    permissions: string[];
+   userId: number;
 }) {
-   const canSubmit = permissions.includes('reports.submit') || permissions.includes('institution.academics.manage');
+   const canSubmit = permissions.includes('institution.academics.manage')
+      || (permissions.includes('reports.submit') && report.submitted_by === userId);
    const action = report.status === 'draft' && canSubmit
       ? 'submit'
       : report.status === 'submitted' && permissions.includes('reports.approve')
@@ -250,6 +258,45 @@ function ReportWorkflow({
             ) : null}
          </div>
       </div>
+   );
+}
+
+function ReportPreview({ report }: { report: Report }) {
+   if (!report.results) return null;
+
+   return (
+      <details className="rounded-lg border bg-muted/30 px-4 py-3">
+         <summary className="cursor-pointer text-sm font-semibold">Preview report card</summary>
+         <div className="mt-3 space-y-3 text-sm">
+            <h3 className="font-medium">Physical exam results</h3>
+            <dl className="divide-y">
+               {report.results.map((result, index) => (
+                  <div key={index} className="grid gap-1 py-2 sm:grid-cols-[1fr_auto]">
+                     <dt className="font-medium">{result.item}</dt>
+                     <dd className="tabular-nums">{[result.score, result.grade].filter(value => value != null && value !== '').join(' · ') || '—'}</dd>
+                     {result.comment && <dd className="text-muted-foreground sm:col-span-2">{result.comment}</dd>}
+                  </div>
+               ))}
+            </dl>
+            {report.online_results && report.online_results.length > 0 && (
+               <>
+                  <h3 className="font-medium">Online exam results saved with this report</h3>
+                  <dl className="divide-y">
+                     {report.online_results.map((result, index) => (
+                        <div key={index} className="flex justify-between gap-4 py-2">
+                           <dt>{result.exam}</dt>
+                           <dd className="shrink-0 tabular-nums">{result.score} / {result.total_marks}</dd>
+                        </div>
+                     ))}
+                  </dl>
+               </>
+            )}
+            {report.summary && <p className="whitespace-pre-wrap">{report.summary}</p>}
+            {report.staff_comments && Object.entries(report.staff_comments).map(([section, comment]) => (
+               <p key={section} className="whitespace-pre-wrap"><strong>{commentLabels[section as CommentSection]}</strong><br />{comment}</p>
+            ))}
+         </div>
+      </details>
    );
 }
 
@@ -495,12 +542,30 @@ const SchoolReports = (props: SchoolReportsProps) => {
                   <h2 className="font-semibold">Report approval and publication</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Published status does not override the student-period financial access decision.</p>
                </div>
+               <form method="get" action={`${academicUrl}/reports`} className="mb-3 flex flex-wrap items-end gap-3">
+                  <div className="min-w-48 flex-1 space-y-2">
+                     <Label htmlFor="report-search">Find a learner’s report</Label>
+                     <Input id="report-search" name="report_search" defaultValue={props.reportFilters.report_search} placeholder="Name or email" maxLength={100} />
+                  </div>
+                  <div className="space-y-2">
+                     <Label htmlFor="report-status">Status</Label>
+                     <select id="report-status" name="report_status" defaultValue={props.reportFilters.report_status ?? ''} className="h-9 rounded-md border bg-background px-2">
+                        <option value="">All statuses</option>
+                        <option value="draft">Draft</option>
+                        <option value="submitted">Submitted</option>
+                        <option value="approved">Approved</option>
+                        <option value="published">Published</option>
+                     </select>
+                  </div>
+                  <Button type="submit" variant="outline">Filter reports</Button>
+               </form>
                <div className="divide-y">
-                  {props.reports.map(report => <div key={report.id} className="space-y-3">
-                     <ReportWorkflow report={report} permissions={permissions} />
+                  {props.reports.map(report => <div key={report.id} className="space-y-3 pb-4">
+                     <ReportWorkflow report={report} permissions={permissions} userId={props.auth.user.id} />
+                     <ReportPreview report={report} />
                      {report.status !== 'published' && commentSections(permissions).map(section => <StaffComment key={section} report={report} section={section} />)}
                   </div>)}
-                  {props.reports.length === 0 && <p className="border-t py-5 text-sm text-muted-foreground">No academic reports have been prepared.</p>}
+                  {props.reports.length === 0 && <p className="border-t py-5 text-sm text-muted-foreground">No academic reports match this view.</p>}
                </div>
             </Card>
          )}

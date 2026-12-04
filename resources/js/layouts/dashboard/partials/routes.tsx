@@ -113,7 +113,7 @@ const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
                slug: 'school-academics',
                active: true,
                access: ['admin', 'collaborative', 'administrative'],
-               permission: 'finance.dashboard.view',
+               permission: ['finance.dashboard.view', 'institution.academics.manage', 'reports.access.override'],
                children: [],
             },
             {
@@ -123,7 +123,7 @@ const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
                slug: 'school-academics/rosters',
                active: true,
                access: ['admin', 'collaborative', 'administrative'],
-               permission: 'institution.students.manage',
+               permission: ['institution.students.manage', 'institution.academics.manage'],
                children: [],
             },
             {

@@ -25,12 +25,17 @@ class SchoolFinanceController extends Controller
     {
         $institution = $this->currentInstitution($request, $access);
         $permissions = $access->permissionsFor($request->user(), $institution);
+        $canViewStatements = in_array('finance.statements.view', $permissions, true);
+        $canViewPayments = in_array('finance.dashboard.view', $permissions, true);
+        $canFindStudents = array_intersect([
+            'finance.statements.view', 'finance.access-policy.manage', 'institution.academics.manage',
+        ], $permissions) !== [];
         $studentSearch = trim((string) $request->query('student_search', ''));
 
         return Inertia::render('dashboard/school/index', [
             'institutionLevel' => $institution->academic_level,
             'permissions' => $permissions,
-            'paymentTotals' => in_array('finance.statements.view', $permissions, true)
+            'paymentTotals' => $canViewStatements
                 ? StudentFeePayment::where('institution_id', $institution->id)
                     ->selectRaw('status, SUM(amount_ugx) as total')->groupBy('status')->pluck('total', 'status')
                 : [],
@@ -45,7 +50,7 @@ class SchoolFinanceController extends Controller
                     ->get(['policy.*', 'period.name as period_name', 'student.name as student_name'])
                 : [],
             'studentSearch' => $studentSearch,
-            'students' => User::students()
+            'students' => $canFindStudents ? User::students()
                 ->active()
                 ->whereHas('institutionMemberships', fn ($query) => $query
                     ->where('institution_id', $institution->id)
@@ -58,7 +63,7 @@ class SchoolFinanceController extends Controller
                 })
                 ->orderBy('name')
                 ->limit(50)
-                ->get(['id', 'name', 'email']),
+                ->get(['id', 'name', 'email']) : [],
             'periods' => AcademicPeriod::query()
                 ->where('institution_id', $institution->id)
                 ->latest('starts_on')
@@ -72,26 +77,26 @@ class SchoolFinanceController extends Controller
                     'online_exam_allowance',
                     'physical_results_locked',
                 ]),
-            'charges' => StudentFeeCharge::query()
+            'charges' => $canViewStatements ? StudentFeeCharge::query()
                 ->where('institution_id', $institution->id)
                 ->with(['student:id,name,email', 'academicPeriod:id,name'])
                 ->latest('id')
                 ->limit(50)
-                ->get(),
-            'payments' => StudentFeePayment::query()
+                ->get() : [],
+            'payments' => $canViewPayments ? StudentFeePayment::query()
                 ->where('institution_id', $institution->id)
                 ->with(['student:id,name,email', 'academicPeriod:id,name'])
                 ->whereIn('status', ['pending', 'confirmed', 'reversed'])
                 ->latest('id')
                 ->limit(50)
-                ->get(),
+                ->get() : [],
             'reports' => in_array('reports.view', $permissions, true)
                 ? AcademicReport::query()
                     ->where('institution_id', $institution->id)
                     ->with(['student:id,name,email', 'academicPeriod:id,name'])
                     ->latest('id')
                     ->limit(50)
-                    ->get()
+                    ->get(['id', 'student_id', 'submitted_by', 'academic_period_id', 'period_name_snapshot', 'status'])
                 : [],
             'accessRequests' => in_array('reports.access.override', $permissions, true)
                 ? ReportAccessRequest::query()
