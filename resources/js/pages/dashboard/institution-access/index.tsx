@@ -201,10 +201,10 @@ const InstitutionAccess = () => {
                </nav>
             )}
 
-            <CustomRoleForm
-               permissionCatalog={permission_catalog}
-               assignablePermissions={assignable_permissions}
-            />
+            {assignable_permissions.length > 0 && <details className="rounded-xl border bg-card p-4">
+               <summary className="cursor-pointer font-semibold">Custom role settings</summary>
+               <div className="mt-4"><CustomRoleForm permissionCatalog={permission_catalog} assignablePermissions={assignable_permissions} /></div>
+            </details>}
          </div>
       </>
    );

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Database\Eloquent\Builder;
 
 class AcademicMarkSubmissionService
 {
@@ -22,6 +23,27 @@ class AcademicMarkSubmissionService
         private InstitutionRoleAccess $institutionAccess,
         private OnlineExamAccessService $onlineExamAccess,
     ) {}
+
+    public function eligibleLearners(InstitutionTeachingAssignment $assignment): Builder
+    {
+        $learners = User::students()->active()->whereHas('institutionMemberships', fn ($query) => $query
+            ->where('institution_id', $assignment->institution_id)->where('status', 'active'));
+        $period = fn ($query) => $query->where('institution_id', $assignment->institution_id)
+            ->where('academic_period_id', $assignment->academic_period_id);
+        $group = fn ($query) => $period($query)->where('academic_group_id', $assignment->academic_group_id)->where('status', 'active');
+        if (! $assignment->lms_course_id) {
+            return $learners->whereHas('academicEnrollments', $group);
+        }
+
+        return $learners->whereHas('enrollments', fn ($query) => $query->ofCourse($assignment->lms_course_id)->active())
+            ->where(fn ($query) => $query->whereHas('academicEnrollments', $group)->orWhereDoesntHave('academicEnrollments', $period));
+    }
+
+    public function recordedOrEnrolledAssignments(Collection $assignments, Collection $markedAssignmentIds, Collection $enrolledCourseIds): Collection
+    {
+        return $assignments->filter(fn ($assignment) => ! $assignment->lms_course_id
+            || $markedAssignmentIds->contains($assignment->id) || $enrolledCourseIds->contains($assignment->lms_course_id));
+    }
 
     /**
      * @param  Collection<int, InstitutionTeachingAssignment>  $assignments
@@ -67,21 +89,16 @@ class AcademicMarkSubmissionService
                 ->where('is_active', true)
                 ->lockForUpdate()
                 ->findOrFail($assignmentId);
-            $student = User::students()
-                ->active()
-                ->whereHas('institutionMemberships', fn ($query) => $query
-                    ->where('institution_id', $institutionId)
-                    ->where('status', 'active'))
-                ->findOrFail($studentId);
-
-            if (! InstitutionAcademicEnrollment::query()
-                ->where('institution_id', $institutionId)
-                ->where('academic_period_id', $assignment->academic_period_id)
-                ->where('academic_group_id', $assignment->academic_group_id)
-                ->where('student_id', $student->id)
-                ->where('status', 'active')
-                ->exists()) {
-                abort(404);
+            $student = $this->eligibleLearners($assignment)->lockForUpdate()->findOrFail($studentId);
+            if ($assignment->lms_course_id) {
+                $placement = InstitutionAcademicEnrollment::firstOrCreate([
+                    'institution_id' => $institutionId, 'academic_period_id' => $assignment->academic_period_id, 'student_id' => $student->id,
+                ], [
+                    'academic_group_id' => $assignment->academic_group_id, 'enrolled_by' => $teacher->id, 'status' => 'active',
+                    'period_name_snapshot' => $assignment->period_name_snapshot, 'level_snapshot' => $assignment->level_snapshot,
+                    'group_name_snapshot' => $assignment->group_name_snapshot, 'group_type_snapshot' => $assignment->academicGroup->group_type,
+                ]);
+                abort_unless((int) $placement->academic_group_id === (int) $assignment->academic_group_id && $placement->status === 'active', 404);
             }
 
             $period = AcademicPeriod::query()
@@ -145,7 +162,7 @@ class AcademicMarkSubmissionService
             $attributes = [
                 'score' => $score,
                 'grade' => $grade !== '' ? $grade : null,
-                'comment' => $data['comment'] ?? null,
+                'comment' => array_key_exists('comment', $data) ? $data['comment'] : $submission?->comment,
                 'submitted_by' => $teacher->id,
                 'status' => 'draft',
                 'reviewed_by' => null,
@@ -361,6 +378,12 @@ class AcademicMarkSubmissionService
                 ->lockForUpdate()
                 ->with('physicalExam:id,title')
                 ->get();
+            $allAssignments = $this->recordedOrEnrolledAssignments(
+                $allAssignments, $submissions->pluck('teaching_assignment_id'), $student->enrollments()->active()->pluck('course_id'),
+            );
+            if ($allAssignments->isEmpty()) {
+                throw ValidationException::withMessages(['student_id' => 'No reporting subjects apply to this learner.']);
+            }
             $exams = InstitutionPhysicalExam::query()->where('institution_id', $institutionId)
                 ->whereIn('teaching_assignment_id', $allAssignments->modelKeys())->get()->groupBy('teaching_assignment_id');
             $submissions = $submissions->groupBy('teaching_assignment_id')

@@ -19,7 +19,10 @@ class Institution extends Model
         'slug',
         'academic_level',
         'status',
+        'report_template',
     ];
+
+    protected $casts = ['report_template' => 'array'];
 
     public function memberships(): HasMany
     {

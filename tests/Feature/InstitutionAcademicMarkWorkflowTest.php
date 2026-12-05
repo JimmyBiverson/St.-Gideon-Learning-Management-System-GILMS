@@ -142,6 +142,90 @@ function createMarkWorkflowMember(Institution $institution, string $platformRole
     return $user;
 }
 
+it('marks LMS enrollees in one sheet, publishes their report cards, and gates each learner’s signed report', function () {
+    \Illuminate\Support\Facades\Storage::fake('local');
+    $institution = Institution::factory()->create(['academic_level' => 'primary']);
+    $admin = createMarkWorkflowMember($institution, 'admin', true);
+    $teacher = createMarkWorkflowMember($institution, 'instructor');
+    $students = collect(range(1, 2))->map(fn () => createMarkWorkflowMember($institution, 'student'));
+    $outsider = createMarkWorkflowMember($institution, 'student');
+    $instructor = \App\Models\Instructor::create([
+        'user_id' => $teacher->id, 'skills' => [], 'biography' => '', 'resume' => '',
+        'designation' => 'Teacher', 'status' => 'approved', 'payout_methods' => [],
+    ]);
+    $category = \Modules\Course\Models\CourseCategory::create(['title' => 'Science', 'slug' => 'science', 'status' => true]);
+    $course = \Modules\Course\Models\Course::create([
+        'title' => 'Primary Science', 'slug' => 'primary-science', 'course_type' => 'general', 'status' => 'approved',
+        'level' => 'beginner', 'short_description' => 'Primary science lessons',
+        'instructor_id' => $instructor->id, 'course_category_id' => $category->id,
+    ]);
+    foreach ($students as $student) {
+        $student->enrollments()->create(['course_id' => $course->id, 'enrollment_type' => 'lifetime', 'entry_date' => now()]);
+    }
+    $period = AcademicPeriod::factory()->create([
+        'institution_id' => $institution->id, 'level' => 'primary', 'fee_clearance_percentage' => 100,
+        'grading_rules' => ['maximum_score' => 100, 'scale' => [
+            ['minimum' => 0, 'maximum' => 49, 'grade' => 'F9'], ['minimum' => 50, 'maximum' => 69, 'grade' => 'C5'],
+            ['minimum' => 70, 'maximum' => 100, 'grade' => 'C4'],
+        ]],
+    ]);
+    $group = createMarkWorkflowGroup($institution);
+    $assignment = createMarkWorkflowAssignment($institution, $period, $group, $teacher, $admin, 'Science');
+    $this->actingAs($admin)->patch(route('school-academics.rosters.teaching-assignments.subject', $assignment), ['lms_course_id' => $course->id])
+        ->assertSessionHasNoErrors();
+    $this->post(route('school-academics.reports.template.save'), [
+        'name' => 'Primary Report', 'school_name' => 'St. Gideon Junior School', 'title' => 'Academic Report Card',
+        'accent' => '#17663b', 'signer_name' => 'Sample Headteacher',
+        'show_grade_key' => true, 'show_teacher_comment' => true, 'show_head_comment' => true, 'show_online' => true,
+        'logo' => \Illuminate\Http\UploadedFile::fake()->image('badge.png'),
+        'signature' => \Illuminate\Http\UploadedFile::fake()->image('signature.png'),
+    ])->assertSessionHasNoErrors();
+    $this->put(route('school-academics.periods.comment-rules.update', [$period, 'leadership']), [
+        'rules' => [['minimum' => 0, 'comment' => 'Keep practising.'], ['minimum' => 70, 'comment' => 'Strong progress.']],
+    ])->assertSessionHasNoErrors();
+    $examUrl = route('school-academics.physical-exams.store');
+    $this->post($examUrl, ['exam_assignment_id' => $assignment->id, 'exam_title' => 'Admin paper', 'exam_maximum' => 40])->assertSessionHasNoErrors();
+    $this->actingAs($teacher)->post($examUrl, ['exam_assignment_id' => $assignment->id, 'exam_title' => 'Teacher paper', 'exam_maximum' => 60])->assertSessionHasNoErrors();
+    $this->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
+        ->where('assignments.0.subject_title', 'Primary Science')->has('assignments.0.learners', 2)->where('reportTemplate', null));
+    $exams = \App\Models\InstitutionPhysicalExam::orderBy('id')->get();
+    foreach ($exams as $exam) {
+        $payload = [
+            'teaching_assignment_id' => $assignment->id, 'physical_exam_id' => $exam->id, 'submit_sheet' => true,
+            'rows' => $students->map(fn ($student) => ['student_id' => $student->id, 'score' => (float) $exam->maximum_score * 0.75])->all(),
+        ];
+        $this->actingAs($teacher)->post(route('school-academics.marksheets.save'), [
+            ...$payload, 'rows' => [...$payload['rows'], ['student_id' => $outsider->id, 'score' => 30]],
+        ])->assertNotFound();
+        $this->assertDatabaseMissing('institution_academic_mark_submissions', ['physical_exam_id' => $exam->id]);
+        $this->post(route('school-academics.marksheets.save'), $payload)->assertSessionHasNoErrors();
+        $ids = \App\Models\InstitutionAcademicMarkSubmission::where('physical_exam_id', $exam->id)->pluck('id')->all();
+        expect($ids)->toHaveCount(2);
+        $this->actingAs($admin)->post(route('school-academics.marksheets.review'), ['marks' => $ids])->assertSessionHasNoErrors();
+    }
+
+    $this->post(route('school-academics.reports.compile'), ['student_id' => $students[0]->id, 'academic_period_id' => $period->id])->assertSessionHasNoErrors();
+    $report = AcademicReport::where('student_id', $students[0]->id)->sole();
+    $this->put(route('school-academics.reports.comments.update', [$report, 'leadership']), ['comment' => 'Excellent effort this term.'])->assertSessionHasNoErrors();
+    foreach (['submit', 'approve', 'publish'] as $step) {
+        $this->post(route('school-academics.reports.'.$step, $report))->assertSessionHasNoErrors();
+    }
+    $this->post(route('school-academics.reports.publish-ready'), [
+        'learners' => [['student_id' => $students[1]->id, 'academic_period_id' => $period->id]],
+    ])->assertSessionHasNoErrors();
+    $held = AcademicReport::where('student_id', $students[1]->id)->sole();
+    StudentFeeCharge::factory()->create(['institution_id' => $institution->id, 'student_id' => $students[1]->id, 'academic_period_id' => $period->id, 'amount_ugx' => 100000]);
+    expect($report->refresh()->status)->toBe('published')->and($held->staff_comments['leadership'])->toBe('Strong progress.');
+    $this->actingAs($students[0])->get(route('student.reports.show', $report))->assertInertia(fn ($page) => $page
+        ->where('report.staff_comments.leadership', 'Excellent effort this term.')
+        ->where('presentation.average', 75)
+        ->where('presentation.grade', 'C4')
+        ->where('presentation.template.school_name', 'St. Gideon Junior School')
+        ->where('presentation.template.signature', fn ($value) => str_starts_with($value, 'data:image/png;base64,')));
+    $this->actingAs($students[1])->get(route('student.reports.show', $held))->assertInertia(fn ($page) => $page
+        ->where('presentation', null)->where('report.results', null));
+});
+
 function assignMarkWorkflowRole(User $user, Institution $institution, User $assignedBy, string $roleKey): void
 {
     app(InstitutionRoleCatalog::class)->provision($institution);

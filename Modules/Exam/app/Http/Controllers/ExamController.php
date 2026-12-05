@@ -108,8 +108,10 @@ class ExamController extends Controller
         ]);
 
         $periods = $this->academicPeriodsFor($request, $access);
+        $institution = $access->currentMembership($request->user(), $request)?->institution;
+        $canOpenPhysicalExams = $institution && $access->hasPermission($request->user(), 'reports.view', $institution, $request);
 
-        return Inertia::render('Exam/dashboard/exams/create', compact('categories', 'instructors', 'periods'));
+        return Inertia::render('Exam/dashboard/exams/create', compact('categories', 'instructors', 'periods', 'canOpenPhysicalExams'));
     }
 
     /**

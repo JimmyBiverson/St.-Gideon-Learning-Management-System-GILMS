@@ -31,6 +31,7 @@ interface AcademicRostersProps extends SharedData {
    groups: GroupOption[];
    students: StudentOption[];
    staff: StudentOption[];
+   subjects: Array<{ id: number; title: string }>;
    enrollments: Array<{
       id: number;
       status: string;
@@ -45,6 +46,7 @@ interface AcademicRostersProps extends SharedData {
       id: number;
       learning_area: string;
       course_code: string | null;
+      lms_course: { id: number; title: string } | null;
       period_name_snapshot: string;
       group_name_snapshot: string;
       level_snapshot: string;
@@ -56,6 +58,25 @@ interface AcademicRostersProps extends SharedData {
 }
 
 const rosterUrl = '/dashboard/school-academics/rosters';
+
+function SubjectLink({ assignment, subjects }: { assignment: AcademicRostersProps['assignments'][number]; subjects: AcademicRostersProps['subjects'] }) {
+   const form = useForm({ lms_course_id: String(assignment.lms_course?.id ?? '') });
+   return <details className="mt-1 text-left">
+      <summary className="cursor-pointer text-primary">{assignment.lms_course ? `Linked to ${assignment.lms_course.title}` : 'Link an LMS subject'}</summary>
+      <form className="mt-2 flex flex-wrap gap-2" onSubmit={event => {
+         event.preventDefault();
+         form.patch(`${rosterUrl}/teaching-assignments/${assignment.id}/subject`, { preserveScroll: true });
+      }}>
+         <select aria-label="LMS subject" className="max-w-56 rounded border bg-background p-1 text-sm" value={form.data.lms_course_id}
+            onChange={event => form.setData('lms_course_id', event.target.value)}>
+            <option value="">Use the academic roster</option>
+            {subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.title}</option>)}
+         </select>
+         <Button size="sm" disabled={form.processing}>Save subject link</Button>
+         <InputError message={form.errors.lms_course_id} />
+      </form>
+   </details>;
+}
 
 function PeriodSelect({
    id,
@@ -490,7 +511,9 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                         {props.assignments.map((assignment) => (
                            <tr key={assignment.id} className="border-b last:border-0">
                               <td className="px-3 py-3">{assignment.teacher.name}</td>
-                              <td className="px-3 py-3">{assignment.course_code ? `${assignment.course_code} · ` : ''}{assignment.learning_area}</td>
+                              <td className="px-3 py-3">{assignment.course_code ? `${assignment.course_code} · ` : ''}{assignment.learning_area}
+                                 {assignment.is_active && can('institution.academics.manage') && <SubjectLink assignment={assignment} subjects={props.subjects} />}
+                              </td>
                               <td className="px-3 py-3">{assignment.group_name_snapshot} · {assignment.period_name_snapshot}</td>
                               <td className="px-3 py-3 capitalize">{assignment.is_active ? 'Active' : 'Inactive'}</td>
                               <td className="px-3 py-3 text-right">

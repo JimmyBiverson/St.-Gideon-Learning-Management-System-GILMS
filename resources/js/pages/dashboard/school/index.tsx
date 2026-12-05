@@ -52,14 +52,6 @@ interface SchoolWorkspaceProps extends SharedData {
       student: StudentOption;
       academic_period: { id: number; name: string };
    }>;
-   reports: Array<{
-      id: number;
-      submitted_by: number | null;
-      status: string;
-      period_name_snapshot: string;
-      student: StudentOption;
-      academic_period: { id: number; name: string };
-   }>;
    accessRequests: Array<{
       id: number;
       reason: string;
@@ -226,63 +218,6 @@ function PaymentEntry({
                   <InputError message={reverseForm.errors.reason} />
                </details>
             )}
-         </div>
-      </div>
-   );
-}
-
-function ReportWorkflow({
-   report,
-   permissions,
-   userId,
-}: {
-   report: SchoolWorkspaceProps['reports'][number];
-   permissions: string[];
-   userId: number;
-}) {
-   const nextAction = report.status === 'draft'
-      ? 'submit'
-      : report.status === 'submitted'
-        ? 'approve'
-        : report.status === 'approved'
-          ? 'publish'
-          : null;
-   const permissionByAction = {
-      submit: 'reports.submit',
-      approve: 'reports.approve',
-      publish: 'reports.publish',
-   };
-   const canSubmit = permissions.includes('institution.academics.manage')
-      || (permissions.includes('reports.submit') && report.submitted_by === userId);
-   const action = nextAction && (nextAction === 'submit' ? canSubmit : permissions.includes(permissionByAction[nextAction]))
-      ? nextAction
-      : null;
-
-   return (
-      <div className="flex flex-col gap-3 border-t py-4 sm:flex-row sm:items-center sm:justify-between">
-         <div>
-            <p className="font-medium">{report.student.name}</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-               {report.period_name_snapshot} · {report.student.email}
-            </p>
-         </div>
-         <div className="flex items-center gap-3">
-            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold capitalize">
-               {report.status}
-            </span>
-            {action ? (
-               <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => router.post(`/dashboard/school-academics/reports/${report.id}/${action}`, {}, { preserveScroll: true })}
-               >
-                  {action === 'submit' ? 'Submit for approval' : action === 'approve' ? 'Approve report' : 'Publish report'}
-               </Button>
-            ) : report.status === 'published' ? (
-               <span className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
-                  Published to portal
-               </span>
-            ) : null}
          </div>
       </div>
    );
@@ -762,10 +697,10 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                </form>
             </Card>}
 
-            {can('institution.academics.manage') && <Card className="gap-0 border border-border/70 p-5">
+            {can('institution.academics.manage') && <details className="rounded-xl border bg-card p-5"><summary className="mb-4 cursor-pointer font-semibold">Historical report entry</summary>
                <div className="mb-5 flex items-center gap-3">
                   <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><FileCheck2 className="h-5 w-5" aria-hidden="true" /></span>
-                  <SectionHeading title="Prepare an academic report" description="Reports move through draft, submission, approval, then publication." />
+                  <SectionHeading title="Import or correct a historical report" description="For entering older records manually. Review and publish from Results, moderation &amp; reports." />
                </div>
                <form
                   className="space-y-4"
@@ -820,7 +755,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                      {reportForm.processing ? 'Saving…' : 'Save as draft'}
                   </Button>
                </form>
-            </Card>}
+            </details>}
          </div>
 
          {can('finance.dashboard.view') && <Card className="border border-border/70 p-5">
@@ -864,16 +799,6 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                      )}
                   </tbody>
                </table>
-            </div>
-         </Card>}
-
-         {can('reports.view') && <Card className="border border-border/70 p-5">
-            <SectionHeading title="Report approval and publication" description="Publication is a separate step from student financial clearance." />
-            <div className="mt-4 divide-y">
-               {props.reports.map((report) => (
-                  <ReportWorkflow key={report.id} report={report} permissions={permissions} userId={props.auth.user.id} />
-               ))}
-               {props.reports.length === 0 && <p className="border-t py-5 text-sm text-muted-foreground">No academic reports have been prepared.</p>}
             </div>
          </Card>}
 

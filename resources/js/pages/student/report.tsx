@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Layout from './partials/layout';
+import ReportCardDocument, { type ReportPresentation } from '@/components/report-card-document';
 
 interface ReportPageProps extends SharedData {
    report: {
@@ -32,6 +33,7 @@ interface ReportPageProps extends SharedData {
       }>;
       published_at: string | null;
    };
+   presentation: ReportPresentation | null;
    access: {
       balance_ugx: number;
       pending_ugx: number;
@@ -49,7 +51,7 @@ interface ReportPageProps extends SharedData {
 const formatUgx = (amount: number) =>
    `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
 
-const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
+const Report = ({ report, presentation, access, pendingRequest }: ReportPageProps) => {
    const requestForm = useForm({ reason: '' });
 
    return (
@@ -75,7 +77,15 @@ const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
                )}
             </div>
 
-            <Card className="gap-0 border border-border/70 p-6 print:border-0 print:bg-white print:p-0 print:text-black print:shadow-none">
+            {presentation && access.accessible && report.results ? (
+               <>
+                  <ReportCardDocument presentation={presentation} period={report.period_name} level={report.level}
+                     reference={String(report.id)} results={report.results} online={report.online_results} comments={report.staff_comments} summary={report.summary} />
+                  {access.exception_expires_at && <p className="text-sm text-muted-foreground print:hidden">
+                     Temporary access is active until {new Date(access.exception_expires_at).toLocaleString()}.
+                  </p>}
+               </>
+            ) : <Card className="gap-0 border border-border/70 p-6 print:border-0 print:bg-white print:p-0 print:text-black print:shadow-none">
                <div className="flex items-start gap-4 border-b pb-5 print:border-black">
                   <span className="rounded-xl bg-primary/10 p-3 text-primary print:hidden">
                      <ScrollText className="h-6 w-6" aria-hidden="true" />
@@ -122,57 +132,6 @@ const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
                   </section>
                )}
 
-               {access.accessible && report.results ? (
-                  <>
-                     <h2 className="mt-5 font-semibold">Physical exam results</h2>
-                     <div className="overflow-x-auto">
-                        <table className="mt-3 w-full min-w-[520px] text-sm">
-                           <thead className="border-b bg-muted/50 text-left print:bg-white print:text-black">
-                              <tr>
-                                 <th className="px-4 py-3 font-semibold">Learning area</th>
-                                 <th className="px-4 py-3 text-right font-semibold">Score</th>
-                                 <th className="px-4 py-3 font-semibold">Grade</th>
-                                 <th className="px-4 py-3 font-semibold">Teacher comment</th>
-                              </tr>
-                           </thead>
-                           <tbody>
-                              {report.results.map((result, index) => (
-                                 <tr key={`${result.item}-${index}`} className="border-b">
-                                    <td className="px-4 py-3 font-medium">
-                                       {result.item}
-                                       {Boolean(result.assessments?.length) && <ul className="mt-1 space-y-1 text-xs font-normal text-muted-foreground print:text-black">
-                                          {result.assessments?.map(assessment => <li key={assessment.title}>
-                                             {assessment.title} · {assessment.score} / {assessment.maximum}{assessment.grade ? ` · ${assessment.grade}` : ''}
-                                          </li>)}
-                                       </ul>}
-                                    </td>
-                                    <td className="px-4 py-3 text-right tabular-nums">{result.score ?? '—'}</td>
-                                    <td className="px-4 py-3">{result.grade ?? '—'}</td>
-                                    <td className="px-4 py-3">{result.comment ?? '—'}</td>
-                                 </tr>
-                              ))}
-                           </tbody>
-                        </table>
-                     </div>
-                     {Object.entries(report.staff_comments ?? {}).map(([section, comment]) => (
-                        <div key={section} className="mt-4 break-inside-avoid rounded-lg border p-4">
-                           <h3 className="font-semibold">{section === 'leadership' ? 'School leadership' : 'Academic office'}</h3>
-                           <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{comment}</p>
-                        </div>
-                     ))}
-                     {report.summary && (
-                        <div className="mt-6 rounded-xl bg-muted/40 p-4 print:border print:bg-white print:text-black">
-                           <h2 className="font-semibold">Report summary</h2>
-                           <p className="mt-2 text-sm leading-6">{report.summary}</p>
-                        </div>
-                     )}
-                     {access.exception_expires_at && (
-                        <p className="mt-4 text-sm text-muted-foreground print:hidden">
-                           Temporary access is active until {new Date(access.exception_expires_at).toLocaleString()}.
-                        </p>
-                     )}
-                  </>
-               ) : (
                   <div className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100 print:border-black print:bg-white print:text-black">
                      <div className="flex items-start gap-3">
                         <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
@@ -238,8 +197,7 @@ const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
                         )
                      )}
                   </div>
-               )}
-            </Card>
+            </Card>}
          </div>
       </>
    );

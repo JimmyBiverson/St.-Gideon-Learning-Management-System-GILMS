@@ -90,14 +90,6 @@ class SchoolFinanceController extends Controller
                 ->latest('id')
                 ->limit(50)
                 ->get() : [],
-            'reports' => in_array('reports.view', $permissions, true)
-                ? AcademicReport::query()
-                    ->where('institution_id', $institution->id)
-                    ->with(['student:id,name,email', 'academicPeriod:id,name'])
-                    ->latest('id')
-                    ->limit(50)
-                    ->get(['id', 'student_id', 'submitted_by', 'academic_period_id', 'period_name_snapshot', 'status'])
-                : [],
             'accessRequests' => in_array('reports.access.override', $permissions, true)
                 ? ReportAccessRequest::query()
                     ->where('institution_id', $institution->id)

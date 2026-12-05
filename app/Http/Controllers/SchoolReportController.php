@@ -14,6 +14,8 @@ use App\Models\ReportAccessRequest;
 use App\Models\User;
 use App\Services\AcademicMarkSubmissionService;
 use App\Services\AcademicGradingScale;
+use App\Services\ReportCardTemplate;
+use Illuminate\Support\Facades\DB;
 use App\Services\AcademicReportAccessService;
 use App\Services\InstitutionRoleAccess;
 use Illuminate\Http\RedirectResponse;
@@ -47,7 +49,7 @@ class SchoolReportController extends Controller
         $activeAssignments = InstitutionTeachingAssignment::query()
             ->where('institution_id', $institution->id)
             ->where('is_active', true)
-            ->with(['academicGroup:id,name,group_type', 'academicPeriod:id,name,level,grading_rules'])
+            ->with(['academicGroup:id,name,group_type', 'academicPeriod:id,name,level,grading_rules', 'lmsCourse:id,title'])
             ->orderBy('period_name_snapshot')
             ->orderBy('group_name_snapshot')
             ->orderBy('learning_area')
@@ -129,7 +131,15 @@ class SchoolReportController extends Controller
             ],
         ];
         $submissionCards = $submissionQuery->latest('id')->limit(500)->get()->map($submissionCard)->values();
-        $submissionsByAssignmentAndStudent = $submissionCards->groupBy(
+        $submissionsByAssignmentAndStudent = InstitutionAcademicMarkSubmission::query()
+            ->where('institution_id', $institution->id)->where('submitted_by', $actor->id)
+            ->whereIn('teaching_assignment_id', $entryAssignments->pluck('id'))
+            ->get(['id', 'teaching_assignment_id', 'student_id', 'physical_exam_id', 'score', 'grade', 'status', 'comment',
+                'review_note', 'academic_report_id', 'grading_rules_snapshot'])
+            ->map(fn ($mark) => [...$mark->only(['id', 'teaching_assignment_id', 'student_id', 'physical_exam_id', 'score',
+                'grade', 'status', 'comment', 'review_note', 'academic_report_id']),
+                'grading_scale' => AcademicGradingScale::display($mark->grading_rules_snapshot ?? []), 'exam_title' => null])
+            ->groupBy(
             fn (array $submission): string => "{$submission['teaching_assignment_id']}:{$submission['student_id']}",
         );
         $enrollmentsByPeriodAndGroup = $enrollments->groupBy(
@@ -140,16 +150,20 @@ class SchoolReportController extends Controller
             $enrollmentsByPeriodAndGroup,
             $submissionsByAssignmentAndStudent,
             $physicalExams,
+            $marks,
         ): array {
             $key = "{$assignment->academic_period_id}:{$assignment->academic_group_id}";
-            $learners = $enrollmentsByPeriodAndGroup->get($key, collect())
-                ->map(function (InstitutionAcademicEnrollment $enrollment) use ($assignment, $submissionsByAssignmentAndStudent): array {
-                    $submissions = $submissionsByAssignmentAndStudent->get("{$assignment->id}:{$enrollment->student_id}", collect());
+            $students = $assignment->lms_course_id
+                ? $marks->eligibleLearners($assignment)->orderBy('name')->get(['id', 'name', 'email'])
+                : $enrollmentsByPeriodAndGroup->get($key, collect())->pluck('student')->filter()->sortBy('name');
+            $learners = $students
+                ->map(function (User $student) use ($assignment, $submissionsByAssignmentAndStudent): array {
+                    $submissions = $submissionsByAssignmentAndStudent->get("{$assignment->id}:{$student->id}", collect());
 
                     return [
-                        'id' => $enrollment->student->id,
-                        'name' => $enrollment->student->name,
-                        'email' => $enrollment->student->email,
+                        'id' => $student->id,
+                        'name' => $student->name,
+                        'email' => $student->email,
                         'submissions' => $submissions->values(),
                     ];
                 })
@@ -158,6 +172,7 @@ class SchoolReportController extends Controller
             return [
                 'id' => $assignment->id,
                 'learning_area' => $assignment->learning_area,
+                'subject_title' => $assignment->lmsCourse?->title,
                 'course_code' => $assignment->course_code,
                 'group_name' => $assignment->group_name_snapshot,
                 'period_name' => $assignment->period_name_snapshot,
@@ -210,6 +225,10 @@ class SchoolReportController extends Controller
             $allAssignments = InstitutionTeachingAssignment::query()
                 ->where('institution_id', $institution->id)
                 ->get();
+            $courseEnrollments = \Modules\Course\Models\CourseEnrollment::query()->active()
+                ->whereIn('user_id', $enrollments->pluck('student_id')->unique())
+                ->whereIn('course_id', $allAssignments->pluck('lms_course_id')->filter()->unique())
+                ->get(['user_id', 'course_id'])->groupBy('user_id');
             $assignmentsByPeriodAndGroup = $allAssignments->groupBy(
                 fn (InstitutionTeachingAssignment $assignment): string => "{$assignment->academic_period_id}:{$assignment->academic_group_id}",
             );
@@ -224,6 +243,7 @@ class SchoolReportController extends Controller
                 $reportKeys,
                 $marks,
                 $physicalExams,
+                $courseEnrollments,
             ): array {
                 $key = "{$enrollment->academic_period_id}:{$enrollment->academic_group_id}";
                 $allGroupAssignments = $assignmentsByPeriodAndGroup->get($key, collect());
@@ -233,6 +253,9 @@ class SchoolReportController extends Controller
                         $physicalExams->get($assignment->id, collect()),
                     )->isNotEmpty())
                     ->pluck('id');
+                $allGroupAssignments = $marks->recordedOrEnrolledAssignments($allGroupAssignments,
+                    $allGroupAssignments->filter(fn ($assignment) => $approvedMarks->has("{$key}:{$enrollment->student_id}:{$assignment->id}"))->pluck('id'),
+                    $courseEnrollments->get($enrollment->student_id, collect())->pluck('course_id'));
                 $groupAssignments = $marks->expectedAssignments($allGroupAssignments, $approvedAssignmentIds);
                 $approvedCount = $groupAssignments->filter(
                     fn (InstitutionTeachingAssignment $assignment): bool => $approvedAssignmentIds->contains($assignment->id),
@@ -258,6 +281,7 @@ class SchoolReportController extends Controller
                 'academic_level' => $institution->academic_level,
             ],
             'permissions' => $permissions,
+            'reportTemplate' => $canManageAcademics ? ReportCardTemplate::preview($institution, $institution->report_template) : null,
             'assignments' => $assignments,
             'examAssignments' => $examAssignments->map(fn ($assignment) => [
                 'id' => $assignment->id,
@@ -326,6 +350,90 @@ class SchoolReportController extends Controller
         });
 
         return back()->with('success', 'Grading scale saved for new marks in this period.');
+    }
+
+    public function saveTemplate(Request $request, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $institution = $this->currentInstitution($request, $access);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:80'], 'school_name' => ['required', 'string', 'max:160'],
+            'title' => ['required', 'string', 'max:80'], 'accent' => ['required', 'regex:/^#[a-f0-9]{6}$/i'],
+            'footer' => ['nullable', 'string', 'max:180'], 'signer_name' => ['nullable', 'string', 'max:100'],
+            'signer_title' => ['nullable', 'string', 'max:60'],
+            'show_grade_key' => ['required', 'boolean'], 'show_teacher_comment' => ['required', 'boolean'],
+            'show_head_comment' => ['required', 'boolean'], 'show_online' => ['required', 'boolean'],
+            'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:512'],
+            'signature' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:256'],
+            'remove_logo' => ['nullable', 'boolean'], 'remove_signature' => ['nullable', 'boolean'],
+        ]);
+        $assets = [];
+        foreach (['logo', 'signature'] as $kind) {
+            if ($request->hasFile($kind)) {
+                $assets["{$kind}_path"] = $request->file($kind)->store("report-templates/{$institution->id}", 'local');
+                if (! $assets["{$kind}_path"]) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([$kind => 'The image could not be saved. Try again.']);
+                }
+            } elseif ($request->boolean("remove_{$kind}")) {
+                $assets["{$kind}_path"] = null;
+            }
+            unset($data[$kind], $data["remove_{$kind}"]);
+        }
+        foreach (['show_grade_key', 'show_teacher_comment', 'show_head_comment', 'show_online'] as $option) {
+            $data[$option] = $request->boolean($option);
+        }
+        DB::transaction(function () use ($institution, $data, $assets): void {
+            $locked = Institution::query()->lockForUpdate()->findOrFail($institution->id);
+            $locked->update(['report_template' => array_replace($locked->report_template ?? [], $data, $assets)]);
+        });
+
+        return back()->with('success', 'Report card template saved.');
+    }
+
+    public function saveMarksheet(Request $request, AcademicMarkSubmissionService $marks): RedirectResponse
+    {
+        $data = $request->validate([
+            'teaching_assignment_id' => ['required', 'integer'], 'physical_exam_id' => ['required', 'integer'],
+            'submit_sheet' => ['required', 'boolean'], 'rows' => ['required', 'array', 'min:1', 'max:1000'],
+            'rows.*.student_id' => ['required', 'integer', 'distinct'],
+            'rows.*.score' => ['required', 'numeric', 'min:0', 'max:999999.99', 'decimal:0,2'],
+        ]);
+        DB::transaction(function () use ($request, $data, $marks): void {
+            $drafts = collect();
+            foreach (collect($data['rows'])->sortBy('student_id') as $row) {
+                $draft = $marks->saveDraft($request->user(), (int) $data['teaching_assignment_id'], (int) $row['student_id'],
+                    ['score' => $row['score']], (int) $data['physical_exam_id']);
+                $drafts->push($draft);
+            }
+            if (! $data['submit_sheet']) {
+                return;
+            }
+            $eligible = $marks->eligibleLearners($drafts->first()->teachingAssignment)->pluck('id');
+            $lockedStudents = InstitutionAcademicMarkSubmission::where('physical_exam_id', $data['physical_exam_id'])
+                ->whereIn('status', ['submitted', 'approved'])->pluck('student_id');
+            if ($eligible->diff($lockedStudents)->diff($drafts->pluck('student_id'))->isNotEmpty()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['rows' => 'Enter a mark for each learner before submitting the sheet.']);
+            }
+            foreach ($drafts as $draft) {
+                $marks->submit($draft->id, $request->user());
+            }
+        });
+
+        return back()->with('success', $data['submit_sheet'] ? 'Marksheet submitted for review.' : 'Marksheet saved as a draft.');
+    }
+
+    public function reviewMarksheet(Request $request, AcademicMarkSubmissionService $marks): RedirectResponse
+    {
+        $data = $request->validate([
+            'marks' => ['required', 'array', 'min:1', 'max:1000'],
+            'marks.*' => ['required', 'integer', 'distinct'],
+        ]);
+        DB::transaction(function () use ($request, $data, $marks): void {
+            foreach (collect($data['marks'])->sort() as $id) {
+                $marks->review((int) $id, $request->user(), true, null);
+            }
+        });
+
+        return back()->with('success', 'Selected marks approved.');
     }
 
     public function saveCommentRules(Request $request, \App\Models\AcademicPeriod $period, string $section, InstitutionRoleAccess $access): RedirectResponse
@@ -563,6 +671,31 @@ class SchoolReportController extends Controller
         $reports->submit($report->id, request()->user());
 
         return back()->with('success', 'Academic report submitted for approval.');
+    }
+
+    public function publishReadyReports(Request $request, InstitutionRoleAccess $access, AcademicMarkSubmissionService $marks, AcademicReportAccessService $reports): RedirectResponse
+    {
+        $institution = $this->currentInstitution($request, $access);
+        $actor = $request->user();
+        abort_unless($access->hasPermission($actor, 'reports.approve', $institution, $request), 403);
+        $data = $request->validate([
+            'learners' => ['required', 'array', 'min:1', 'max:100'],
+            'learners.*.student_id' => ['required', 'integer'],
+            'learners.*.academic_period_id' => ['required', 'integer'],
+        ]);
+
+        DB::transaction(function () use ($data, $marks, $reports, $actor): void {
+            $learners = collect($data['learners'])->unique(fn ($row) => $row['student_id'].':'.$row['academic_period_id'])
+                ->sortBy(['academic_period_id', 'student_id']);
+            foreach ($learners as $learner) {
+                $report = $marks->compileReport((int) $learner['student_id'], (int) $learner['academic_period_id'], $actor);
+                $reports->submit($report->id, $actor);
+                $reports->approve($report->id, $actor);
+                $reports->publish($report->id, $actor);
+            }
+        });
+
+        return back()->with('success', 'Approved report cards published. Student access follows the fee-clearance rules.');
     }
 
     public function approve(AcademicReport $report, AcademicReportAccessService $reports): RedirectResponse

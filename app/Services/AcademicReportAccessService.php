@@ -309,6 +309,8 @@ class AcademicReportAccessService
             }
 
             if ($to === 'published') {
+                $institution = \App\Models\Institution::findOrFail($institutionId);
+                $metadata['template_snapshot'] = array_replace(ReportCardTemplate::defaults($institution), $institution->report_template ?? []);
                 $comments = $report->staff_comments ?? [];
                 $scores = collect($report->results)->pluck('score')->filter(fn ($score) => is_numeric($score));
                 if ($scores->isNotEmpty()) {

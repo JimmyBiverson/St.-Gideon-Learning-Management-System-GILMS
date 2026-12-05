@@ -98,6 +98,12 @@ Route::middleware(['web'])->group(function () {
             Route::get('reports', [SchoolReportController::class, 'index'])
                 ->middleware('institution.permission:reports.view')
                 ->name('reports.index');
+            Route::post('report-template', [SchoolReportController::class, 'saveTemplate'])
+                ->middleware('institution.permission:institution.academics.manage')->name('reports.template.save');
+            Route::post('marksheets', [SchoolReportController::class, 'saveMarksheet'])
+                ->middleware('institution.permission:reports.submit')->name('marksheets.save');
+            Route::post('marksheets/review', [SchoolReportController::class, 'reviewMarksheet'])
+                ->middleware('institution.permission:reports.approve')->name('marksheets.review');
             Route::post('mark-submissions', [SchoolReportController::class, 'storeMarkSubmission'])
                 ->middleware('institution.permission:reports.submit')
                 ->name('mark-submissions.store');
@@ -113,6 +119,9 @@ Route::middleware(['web'])->group(function () {
             Route::post('reports/compile', [SchoolReportController::class, 'compileReport'])
                 ->middleware('institution.permission:reports.publish')
                 ->name('reports.compile');
+            Route::post('reports/publish-ready', [SchoolReportController::class, 'publishReadyReports'])
+                ->middleware('institution.permission:reports.publish')
+                ->name('reports.publish-ready');
             Route::post('reports', [SchoolReportController::class, 'store'])
                 ->middleware('institution.permission:institution.academics.manage')
                 ->name('reports.store');
@@ -150,6 +159,8 @@ Route::middleware(['web'])->group(function () {
             Route::post('teaching-assignments', 'storeTeachingAssignment')
                 ->middleware('institution.permission:institution.academics.manage')
                 ->name('teaching-assignments.store');
+            Route::patch('teaching-assignments/{assignment}/subject', 'linkSubject')
+                ->middleware('institution.permission:institution.academics.manage')->name('teaching-assignments.subject');
             Route::patch('teaching-assignments/{assignment}/deactivate', 'deactivateTeachingAssignment')
                 ->middleware('institution.permission:institution.academics.manage')
                 ->name('teaching-assignments.deactivate');

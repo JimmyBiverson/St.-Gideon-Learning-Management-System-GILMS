@@ -126,6 +126,9 @@ class InstitutionAcademicRosterController extends Controller
                 ->limit(50)
                 ->get(['id', 'name', 'email']) : [],
             'staff' => $staff,
+            'subjects' => in_array('institution.academics.manage', $permissions, true)
+                ? $this->subjects($institution)->orderBy('title')->get(['id', 'title'])
+                : [],
             'enrollments' => $canManageLearners ? InstitutionAcademicEnrollment::query()
                 ->where('institution_id', $institution->id)
                 ->with([
@@ -142,6 +145,7 @@ class InstitutionAcademicRosterController extends Controller
                     'teacher:id,name,email',
                     'academicGroup:id,name,group_type',
                     'academicPeriod:id,name',
+                    'lmsCourse:id,title',
                 ])
                 ->latest('id')
                 ->limit(100)
@@ -447,6 +451,47 @@ class InstitutionAcademicRosterController extends Controller
         });
 
         return back()->with('success', 'Academic group deactivated. Historical enrollments remain unchanged.');
+    }
+
+    private function subjects(Institution $institution): \Illuminate\Database\Eloquent\Builder
+    {
+        return \Modules\Course\Models\Course::query()->where('status', 'approved')
+            ->whereHas('instructor.user.institutionMemberships', fn ($query) => $query
+                ->where('institution_id', $institution->id)->where('status', 'active'));
+    }
+
+    public function linkSubject(Request $request, InstitutionTeachingAssignment $assignment, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $institution = $this->currentInstitution($request, $access);
+        abort_unless($assignment->institution_id === $institution->id && $assignment->is_active, 404);
+        $data = $request->validate(['lms_course_id' => ['nullable', 'integer', 'min:1']]);
+        $courseId = isset($data['lms_course_id']) ? (int) $data['lms_course_id'] : null;
+        if ($courseId !== null) {
+            $this->subjects($institution)->findOrFail($courseId);
+        }
+
+        DB::transaction(function () use ($request, $assignment, $institution, $courseId): void {
+            AcademicPeriod::query()->lockForUpdate()->findOrFail($assignment->academic_period_id);
+            $locked = InstitutionTeachingAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
+            abort_unless($locked->is_active, 404);
+            if ($locked->lms_course_id === $courseId) {
+                return;
+            }
+            if ($locked->lms_course_id && $locked->markSubmissions()->exists()) {
+                throw ValidationException::withMessages(['lms_course_id' => 'This subject already has marks. Keep its link for this period.']);
+            }
+            if ($courseId && InstitutionTeachingAssignment::query()->where('institution_id', $institution->id)
+                ->where('academic_period_id', $locked->academic_period_id)->where('is_active', true)
+                ->where('lms_course_id', $courseId)->whereKeyNot($locked->id)->exists()) {
+                throw ValidationException::withMessages(['lms_course_id' => 'This subject is already linked to an assignment in the selected period.']);
+            }
+            $locked->update(['lms_course_id' => $courseId]);
+            $this->audit($institution, $request->user(), $locked->teacher_user_id, 'teaching_assignment.subject_linked', [
+                'assignment_id' => $locked->id, 'lms_course_id' => $courseId,
+            ]);
+        });
+
+        return back()->with('success', $courseId ? 'Subject linked to the teaching assignment.' : 'Subject link removed.');
     }
 
     public function deactivateTeachingAssignment(

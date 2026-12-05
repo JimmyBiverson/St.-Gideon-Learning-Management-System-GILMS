@@ -3,11 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\AcademicReport;
+use App\Models\Institution;
+use App\Models\InstitutionAcademicEnrollment;
 use App\Models\InstitutionMembership;
 use App\Models\ReportAccessRequest;
 use App\Services\AcademicReportAccessService;
 use App\Services\InstitutionRoleAccess;
 use App\Services\OnlineExamAccessService;
+use App\Services\ReportCardTemplate;
+use App\Services\AcademicGradingScale;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -41,6 +45,23 @@ class StudentAcademicReportController extends Controller
             ->where('status', 'pending')
             ->latest('id')
             ->first();
+        $presentation = null;
+        if ($access['accessible']) {
+            $group = $report->markSubmissions()->value('group_name_snapshot') ?? InstitutionAcademicEnrollment::query()
+                ->where('institution_id', $report->institution_id)->where('academic_period_id', $report->academic_period_id)
+                ->where('student_id', $report->student_id)->value('group_name_snapshot');
+            $scale = AcademicGradingScale::display($report->grading_rules_snapshot ?? []);
+            $mean = collect($report->results)->pluck('score')->filter(fn ($score) => is_numeric($score))->avg();
+            $presentation = [
+                'template' => ReportCardTemplate::preview(Institution::findOrFail($report->institution_id), $report->template_snapshot),
+                'learner' => $request->user()->name,
+                'group' => $group,
+                'year' => $report->academicPeriod->starts_on?->format('Y'),
+                'scale' => $scale,
+                'average' => $mean === null ? null : round($mean * 100 / $scale['maximum'], 2),
+                'grade' => $mean === null ? null : AcademicGradingScale::grade($mean, $scale),
+            ];
+        }
 
         return Inertia::render('student/report', [
             'report' => [
@@ -55,6 +76,7 @@ class StudentAcademicReportController extends Controller
                 'published_at' => $report->published_at?->toIso8601String(),
             ],
             'access' => $access,
+            'presentation' => $presentation,
             'pendingRequest' => $pendingRequest ? [
                 'id' => $pendingRequest->id,
                 'reason' => $pendingRequest->reason,

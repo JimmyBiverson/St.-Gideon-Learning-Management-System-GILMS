@@ -9,6 +9,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import DashboardLayout from '@/layouts/dashboard/layout';
+import type { ReportTemplate } from '@/components/report-card-document';
+import ReportTemplateEditor from './report-template-editor';
+import Marksheet from './marksheet';
 
 type Mark = {
    id: number;
@@ -27,9 +30,10 @@ type Learner = { id: number; name: string; email: string; submissions: Mark[] };
 type PhysicalExam = { id: number; title: string; maximum_score: string };
 type ExamAssignment = { id: number; label: string; teacher_id: number; physical_exams: PhysicalExam[] };
 
-type Assignment = {
+export type Assignment = {
    id: number;
    learning_area: string;
+   subject_title: string | null;
    course_code: string | null;
    group_name: string;
    period_name: string;
@@ -83,6 +87,7 @@ interface SchoolReportsProps extends SharedData {
    reports: Report[];
    reportFilters: { report_search?: string; report_status?: string };
    gradingPeriods: GradingPeriod[];
+   reportTemplate: ReportTemplate | null;
 }
 
 const academicUrl = '/dashboard/school-academics';
@@ -92,7 +97,7 @@ type CommentSection = keyof typeof commentLabels;
 type CommentRule = { minimum: number | string; comment: string };
 type CommentPeriod = { id: number; name: string; report_comment_rules: Partial<Record<CommentSection, CommentRule[]>> | null };
 type GradingBand = { minimum: number | string; maximum?: number | string; grade: string };
-type GradingScale = { maximum: number; bands: GradingBand[] };
+export type GradingScale = { maximum: number; bands: GradingBand[] };
 type GradingPeriod = GradingScale & { id: number; name: string; level: string };
 const commentSections = (permissions: string[]) => (Object.keys(commentLabels) as CommentSection[])
    .filter(section => permissions.includes(`reports.comments.${section}`));
@@ -408,6 +413,15 @@ const SchoolReports = (props: SchoolReportsProps) => {
    const can = (permission: string) => permissions.includes(permission);
    const [assignmentId, setAssignmentId] = useState(assignments[0]?.id.toString() ?? '');
    const [studentId, setStudentId] = useState('');
+   const [selectedReview, setSelectedReview] = useState<number[]>([]);
+   const [sheet, setSheet] = useState({ assignment: '', exam: '' });
+   const selectSheet = (assignment: string, exam: string) => setSheet({ assignment, exam });
+   const readyReports = props.compileTargets.filter(row => row.required_marks > 0 && row.required_marks === row.approved_marks && !row.has_report);
+   const publishReady = (rows: typeof readyReports) => {
+      router.post(`${academicUrl}/reports/publish-ready`, {
+         learners: rows.map(({ student_id, academic_period_id }) => ({ student_id, academic_period_id })),
+      }, { preserveScroll: true });
+   };
    const markForm = useForm({
       teaching_assignment_id: assignments[0]?.id.toString() ?? '',
       physical_exam_id: assignments[0]?.physical_exams[0]?.id.toString() ?? '',
@@ -486,9 +500,11 @@ const SchoolReports = (props: SchoolReportsProps) => {
          }))} />
          {(can('institution.academics.manage') || can('reports.submit')) &&
             <PhysicalExamSetup choices={props.examAssignments} markableIds={assignments.map(row => row.id)} onSelect={(assignment, exam) => {
-               selectAssignment(assignment, exam);
+               selectSheet(assignment, exam);
                document.getElementById('physical-mark-entry')?.scrollIntoView({ block: 'start' });
             }} />}
+         {can('reports.submit') && <Marksheet assignments={assignments} selection={sheet} onSelect={selectSheet} />}
+         {props.reportTemplate && <ReportTemplateEditor template={props.reportTemplate} level={props.institution.academic_level} />}
          {can('institution.academics.manage') && <Card className="space-y-3 p-5">
             <h2 className="font-semibold">Grading scales</h2>
             <p className="text-sm text-muted-foreground">Enter inclusive From and To percentages for each grade. Cover 0 through 100 without gaps or overlaps. For example, 50 to 60 can be C5. Decimals are rounded down to the whole percentage for these bands.</p>
@@ -501,9 +517,10 @@ const SchoolReports = (props: SchoolReportsProps) => {
             {props.commentPeriods.flatMap(period => commentSections(permissions).map(section => <CommentRules key={`${period.id}-${section}`} period={period} section={section} />))}
          </Card>}
          {can('reports.submit') && (
-            <Card id="physical-mark-entry" className="scroll-mt-24 border-border/70 p-5">
-               <div className="mb-5">
-                  <h2 className="flex items-center gap-2 font-semibold"><BookOpenCheck className="size-5 text-primary" /> Enter marks for an assigned learner</h2>
+            <details className="rounded-xl border bg-card p-5">
+               <summary className="cursor-pointer font-semibold">Earlier marks and individual corrections</summary>
+               <div className="my-5">
+                  <h2 className="flex items-center gap-2 font-semibold"><BookOpenCheck className="size-5 text-primary" /> Individual mark entry</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Drafts can be corrected; submitted marks are locked until a reviewer returns them.</p>
                </div>
                <form
@@ -590,7 +607,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
                      <Button type="submit" disabled={markForm.processing || !assignment || !selectedLearner || ['submitted', 'approved'].includes(selectedSubmission?.status ?? '')}>
                         {markForm.processing ? 'Saving…' : selectedSubmission?.status === 'rejected' ? 'Save corrected draft' : 'Save mark draft'}
                      </Button>
-                     <InputError message={markForm.errors.submission} />
+                     <InputError message={(markForm.errors as Record<string, string>).submission} />
                      {selectedSubmission?.status === 'draft' && (
                         <Button type="button" variant="outline" onClick={() => router.post(`${academicUrl}/mark-submissions/${selectedSubmission.id}/submit`, {}, { preserveScroll: true })}>
                            Submit for moderation
@@ -615,7 +632,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
                      </table>
                   </div>
                )}
-            </Card>
+            </details>
          )}
 
          {can('reports.approve') && (
@@ -624,8 +641,20 @@ const SchoolReports = (props: SchoolReportsProps) => {
                   <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5 text-primary" /> Mark moderation</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Reviewers cannot approve their own submissions. Returned marks require a reason and may be corrected by the assigned teacher.</p>
                </div>
+               {props.reviewQueue.length > 0 && <div className="mb-2 flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" onClick={() => setSelectedReview(selectedReview.length ? [] : props.reviewQueue.map(row => row.id))}>
+                     {selectedReview.length ? 'Clear selection' : 'Select all pending marks'}
+                  </Button>
+                  <Button type="button" disabled={!selectedReview.length} onClick={() => router.post(`${academicUrl}/marksheets/review`, { marks: selectedReview }, {
+                     preserveScroll: true, onSuccess: () => setSelectedReview([]),
+                  })}>Approve selected ({selectedReview.length})</Button>
+               </div>}
                <div className="divide-y">
-                  {props.reviewQueue.map((submission) => <MarkReview key={submission.id} submission={submission} />)}
+                  {props.reviewQueue.map((submission) => <div key={submission.id} className="flex items-start gap-3">
+                     <input className="mt-5" type="checkbox" aria-label={`Select mark for ${submission.student.name}`} checked={selectedReview.includes(submission.id)}
+                        onChange={event => setSelectedReview(event.target.checked ? [...selectedReview, submission.id] : selectedReview.filter(id => id !== submission.id))} />
+                     <div className="min-w-0 flex-1"><MarkReview submission={submission} /></div>
+                  </div>)}
                   {props.reviewQueue.length === 0 && <p className="border-t py-5 text-sm text-muted-foreground">No submitted marks are awaiting moderation.</p>}
                </div>
             </Card>
@@ -634,8 +663,11 @@ const SchoolReports = (props: SchoolReportsProps) => {
          {can('reports.publish') && (
             <Card className="border-border/70 p-5">
                <div className="mb-4">
-                  <h2 className="font-semibold">Compile approved marks into reports</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">Compile a report after the required physical exam marks are approved for each learning area. Subject results use points earned divided by available points, then apply the period’s grade bands.</p>
+                  <h2 className="font-semibold">Reports ready to issue</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">Each report uses the approved marks and the period’s grading and comment rules. Prepare a draft if you need to add an individual comment first.</p>
+                  {can('reports.approve') && readyReports.length > 1 && <Button type="button" className="mt-3" onClick={() => publishReady(readyReports.slice(0, 100))}>
+                     Publish {Math.min(readyReports.length, 100)} ready reports
+                  </Button>}
                </div>
                <div className="overflow-x-auto">
                   <table className="w-full min-w-[700px] text-sm">
@@ -655,16 +687,19 @@ const SchoolReports = (props: SchoolReportsProps) => {
                                  </td>
                                  <td className="px-3 py-3 text-right">
                                     {ready && (
-                                       <Button
+                                       <div className="flex flex-wrap justify-end gap-2"><Button
                                           type="button"
                                           size="sm"
+                                          variant="outline"
                                           onClick={() => router.post(`${academicUrl}/reports/compile`, {
                                              student_id: target.student_id,
                                              academic_period_id: target.academic_period_id,
                                           }, { preserveScroll: true })}
                                        >
-                                          Compile draft report
+                                          Prepare draft
                                        </Button>
+                                       {can('reports.approve') && <Button type="button" size="sm" onClick={() => publishReady([target])}>Publish report</Button>}
+                                       </div>
                                     )}
                                  </td>
                               </tr>

@@ -20,6 +20,7 @@ class InstitutionTeachingAssignment extends Model
         'assigned_by',
         'learning_area',
         'course_code',
+        'lms_course_id',
         'active_area_key',
         'period_name_snapshot',
         'level_snapshot',
@@ -44,6 +45,11 @@ class InstitutionTeachingAssignment extends Model
     public function teacher(): BelongsTo
     {
         return $this->belongsTo(User::class, 'teacher_user_id');
+    }
+
+    public function lmsCourse(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Course\Models\Course::class, 'lms_course_id');
     }
 
     public function assigner(): BelongsTo

@@ -33,11 +33,12 @@ interface Props extends SharedData {
    categories: ExamCategory[];
    instructors: Instructor[];
    periods: Array<{ id: number; name: string; level: string }>;
+   canOpenPhysicalExams: boolean;
 }
 
 const CreateExam = (props: Props) => {
    const { user } = useAuth();
-   const { categories, instructors, periods, system, translate } = props;
+   const { categories, instructors, periods, system, translate, canOpenPhysicalExams } = props;
    const { input } = translate;
 
    const { data, setData } = useForm({
@@ -89,11 +90,14 @@ const CreateExam = (props: Props) => {
                <h2 className="font-semibold">Online exam</h2>
                <p className="text-sm text-muted-foreground">Use the form below to build an exam students take online.</p>
             </Card>
-            <a className="rounded-xl border bg-card p-4 shadow-sm transition hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
+            {canOpenPhysicalExams ? <a className="rounded-xl border bg-card p-4 shadow-sm transition hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
                href="/dashboard/school-academics/reports#physical-exams">
                <h2 className="font-semibold text-primary">Physical exam</h2>
                <p className="text-sm text-muted-foreground">Choose an exam set by the academic office or create one for your class. Enter marks and let the grading scale calculate the grade.</p>
-            </a>
+            </a> : <Card className="gap-1 p-4">
+               <h2 className="font-semibold">Physical exam</h2>
+               <p className="text-sm text-muted-foreground">Ask your school administrator to add your teaching assignment in Academic rosters. You can then use this account to enter physical exam marks.</p>
+            </Card>}
          </div>
          <Card className="container p-4 md:p-6">
             <Form
