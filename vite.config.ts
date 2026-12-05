@@ -3,8 +3,30 @@ import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
-import { defineConfig } from 'vite';
+import { networkInterfaces } from 'node:os';
+import { defineConfig, type Plugin } from 'vite';
 import { createModuleViteAliases } from './vite-module-aliases';
+
+function allowLocalLaravelOrigins(): Plugin {
+   return {
+      name: 'gilms-local-laravel-origins',
+      apply: 'serve',
+      enforce: 'post',
+      configResolved(config) {
+         const cors = config.server.cors;
+         if (!cors || typeof cors === 'boolean' || !Array.isArray(cors.origin)) return;
+
+         // Laravel and Vite use separate ports during LAN testing. Keep
+         // Laravel's defaults and allow only PHP origins on this host's LAN IPs.
+         const addresses = Object.values(networkInterfaces()).flatMap(addresses => addresses ?? [])
+            .filter(({ family, address }) => family === 'IPv4' &&
+               /^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(address));
+         for (const { address } of addresses) {
+            cors.origin.push(`http://${address}:8000`, `http://${address}:8080`);
+         }
+      },
+   };
+}
 
 export default defineConfig({
    plugins: [
@@ -31,6 +53,7 @@ export default defineConfig({
       wayfinder({
          formVariants: true,
       }),
+      allowLocalLaravelOrigins(),
    ],
    resolve: {
       dedupe: ['react', 'react-dom'],
