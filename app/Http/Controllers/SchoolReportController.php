@@ -273,8 +273,22 @@ class SchoolReportController extends Controller
             'maximum' => ['required', 'numeric', 'min:1', 'max:999999.99'],
             'bands' => ['required', 'array', 'min:1', 'max:20'],
             'bands.*.minimum' => ['required', 'numeric', 'between:0,100', 'distinct'],
+            'bands.*.maximum' => ['required', 'integer', 'between:0,100'],
             'bands.*.grade' => ['required', 'string', 'max:12', 'distinct:ignore_case'],
         ]);
+        $rangeBands = collect($data['bands'])->sortBy(fn ($band) => (float) $band['minimum'])->values();
+        $next = 0;
+        foreach ($rangeBands as $band) {
+            if ((float) $band['minimum'] !== (float) $next || (int) $band['maximum'] < $next) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'bands' => 'Use whole-number ranges that start at 0 and have no gaps or overlap.',
+                ]);
+            }
+            $next = (int) $band['maximum'] + 1;
+        }
+        if ($next !== 101) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['bands' => 'The last grading range must end at 100%.']);
+        }
         $minimums = array_map('floatval', array_column($data['bands'], 'minimum'));
         if (count(array_unique($minimums)) !== count($minimums) || ! in_array(0.0, $minimums, true)) {
             throw \Illuminate\Validation\ValidationException::withMessages([

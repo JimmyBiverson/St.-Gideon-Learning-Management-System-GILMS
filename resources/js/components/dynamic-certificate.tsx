@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { resolveImageUrl } from '@/lib/media-url';
 
 interface DynamicCertificateProps {
    template: CertificateTemplate;
@@ -24,6 +25,7 @@ const DynamicCertificate = ({
    const dimensions = { width: 900, height: 600 };
 
    const { template_data } = template;
+   const logoSrc = resolveImageUrl(template.logo_path, '');
 
    const handleDownloadCertificate = async () => {
       if (!certificateRef.current) {
@@ -61,9 +63,9 @@ const DynamicCertificate = ({
       // Load logo first if it exists
       let logoImage: HTMLImageElement | null = null;
 
-      if (template.logo_path) {
+      if (logoSrc) {
          try {
-            logoImage = await loadImage(template.logo_path);
+            logoImage = await loadImage(logoSrc);
          } catch (error) {
             console.error('Failed to load logo:', error);
          }
@@ -112,9 +114,9 @@ const DynamicCertificate = ({
       // Load logo first if it exists
       let logoImage: HTMLImageElement | null = null;
 
-      if (template.logo_path) {
+      if (logoSrc) {
          try {
-            logoImage = await loadImage(template.logo_path);
+            logoImage = await loadImage(logoSrc);
          } catch (error) {
             console.error('Failed to load logo:', error);
          }
@@ -303,10 +305,10 @@ const DynamicCertificate = ({
 
             <div className="relative z-10">
                {/* Logo or Award Icon */}
-               {template.logo_path ? (
+               {logoSrc ? (
                   <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center">
                      <img
-                        src={template.logo_path}
+                        src={logoSrc}
                         alt="Logo"
                         className="h-full w-full object-contain"
                      />

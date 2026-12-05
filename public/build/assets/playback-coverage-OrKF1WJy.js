@@ -1,0 +1,1 @@
+function e(){let e=[],t;return{sample(n){if(!Number.isFinite(n))return;let r=performance.now();t&&n>t.time&&n-t.time<=(r-t.observedAt)/500+.5&&e.push([t.time,n]),t={time:n,observedAt:r}},resetSample(){t=void 0},played(){let t=0,n=0;for(let[r,i]of e.sort((e,t)=>e[0]-t[0]))t+=Math.max(0,i-Math.max(r,n)),n=Math.max(n,i);return t}}}export{e as t};

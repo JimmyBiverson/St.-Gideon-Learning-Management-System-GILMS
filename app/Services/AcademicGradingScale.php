@@ -15,7 +15,11 @@ final class AcademicGradingScale
             $minimum = is_array($entry) ? ($entry['minimum'] ?? null) : $entry;
             $grade = is_array($entry) ? ($entry['grade'] ?? null) : $key;
             if (is_numeric($minimum) && is_scalar($grade) && (string) $grade !== '') {
-                $bands[] = ['minimum' => (float) $minimum, 'grade' => (string) $grade];
+                $band = ['minimum' => (float) $minimum, 'grade' => (string) $grade];
+                if (is_array($entry) && is_numeric($entry['maximum'] ?? null)) {
+                    $band['maximum'] = (float) $entry['maximum'];
+                }
+                $bands[] = $band;
             }
         }
 
@@ -28,7 +32,8 @@ final class AcademicGradingScale
     {
         $percentage = 100 * $score / $scale['maximum'];
         foreach ($scale['bands'] as $band) {
-            if ($percentage >= $band['minimum']) {
+            $value = isset($band['maximum']) ? floor($percentage + 1e-9) : $percentage;
+            if ($value >= $band['minimum'] && $value <= ($band['maximum'] ?? 100)) {
                 return $band['grade'];
             }
         }

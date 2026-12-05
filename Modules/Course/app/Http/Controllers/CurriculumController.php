@@ -80,7 +80,9 @@ class CurriculumController extends Controller
     {
         $user = Auth::user();
 
-        $this->sectionService->createSectionLesson($request->validated(), $user->id);
+        $lesson = $this->sectionService->createSectionLesson($request->validated(), $user->id);
+        app(\App\Services\NotificationAudienceService::class)
+            ->courseContentAdded($lesson->course, 'lesson', $lesson->title, $user);
 
         return back()->with('success', 'Lesson added successfully');
     }

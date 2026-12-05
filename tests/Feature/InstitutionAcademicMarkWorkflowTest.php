@@ -27,9 +27,9 @@ it('grades existing instructors’ marks from the period scale and preserves the
     createMarkWorkflowEnrollment($institution, $period, $group, $student);
     $assignment = createMarkWorkflowAssignment($institution, $period, $group, $teacher, $admin, 'Mathematics');
     $bands = [
-        ['minimum' => 0, 'grade' => 'F9'],
-        ['minimum' => 50, 'grade' => 'C5'],
-        ['minimum' => 61, 'grade' => 'C4'],
+        ['minimum' => 0, 'maximum' => 49, 'grade' => 'F9'],
+        ['minimum' => 50, 'maximum' => 60, 'grade' => 'C5'],
+        ['minimum' => 61, 'maximum' => 100, 'grade' => 'C4'],
     ];
 
     $this->actingAs($admin)->put(route('school-academics.periods.grading-scale.update', $period), [

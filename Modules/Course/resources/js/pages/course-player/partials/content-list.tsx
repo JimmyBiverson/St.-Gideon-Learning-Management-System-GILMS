@@ -60,7 +60,7 @@ const ContentList = ({
    }
 
    const finishCourseHandler = () => {
-      router.get(courseRoute.play.finish(watchHistory.id));
+      router.post(courseRoute.play.finish.url(watchHistory.id));
    };
 
    return (

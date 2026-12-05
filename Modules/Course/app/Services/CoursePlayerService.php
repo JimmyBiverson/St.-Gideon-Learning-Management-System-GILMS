@@ -149,63 +149,6 @@ class CoursePlayerService
         }
 
         if ($watchHistory) {
-            $completedItems = $watchHistory->completed_watching ?: [];
-            if (is_string($completedItems)) {
-                $decoded = json_decode($completedItems, true);
-                $completedItems = is_array($decoded) ? $decoded : [];
-            }
-            $previousItemId = $watchHistory->current_watching_id;
-            $previousItemType = $watchHistory->current_watching_type;
-
-            // Mark previous item as completed when moving to a new item
-            if ($previousItemId && $previousItemId != $watching_id) {
-                $previousItemToComplete = [
-                    'id' => $previousItemId,
-                    'type' => $previousItemType,
-                ];
-
-                // Check if item is not already in completed items using array_filter
-                $isDuplicate = array_filter($completedItems, function ($item) use ($previousItemToComplete) {
-                    return (string) $item['id'] === (string) $previousItemToComplete['id'] && $item['type'] === $previousItemToComplete['type'];
-                });
-
-                if (empty($isDuplicate)) {
-                    $completedItems[] = $previousItemToComplete;
-                }
-            }
-
-            // Also mark all items before the current item as completed (for sequential progression)
-            $currentItemIndex = -1;
-            for ($i = 0; $i < count($allItems); $i++) {
-                if ((string) $allItems[$i]['id'] === (string) $watching_id && $allItems[$i]['type'] === $watching_type) {
-                    $currentItemIndex = $i;
-                    break;
-                }
-            }
-
-            // Mark all previous items in sequence as completed
-            if ($currentItemIndex > 0) {
-                for ($i = 0; $i < $currentItemIndex; $i++) {
-                    $itemToComplete = [
-                        'id' => $allItems[$i]['id'],
-                        'type' => $allItems[$i]['type'],
-                    ];
-
-                    // Check if item is not already completed
-                    $isDuplicate = array_filter($completedItems, function ($item) use ($itemToComplete) {
-                        return (string) $item['id'] === (string) $itemToComplete['id'] && $item['type'] === $itemToComplete['type'];
-                    });
-
-                    if (empty($isDuplicate)) {
-                        $completedItems[] = $itemToComplete;
-                    }
-                }
-            }
-
-            // Clean up duplicates and ensure consistent data types
-            $completedItems = $this->cleanupCompletedItems($completedItems);
-
-            $watchHistory->completed_watching = $completedItems;
             $watchHistory->prev_watching_id = $prevItem ? $prevItem['id'] : null;
             $watchHistory->prev_watching_type = $prevItem ? $prevItem['type'] : null;
             $watchHistory->current_watching_id = $watching_id;
@@ -242,7 +185,7 @@ class CoursePlayerService
 
         $visited = [];
         foreach ($completedItems as $item) {
-            if (isset($item['type'], $item['id'])) {
+            if (isset($item['type'], $item['id']) && ($watchHistory?->completion_date || ! empty($item['verified']))) {
                 $visited[$item['type'].':'.$item['id']] = true;
             }
         }
@@ -270,31 +213,26 @@ class CoursePlayerService
         ];
     }
 
-    /**
-     * Clean up completed items to remove duplicates and ensure consistent data types
-     */
-    private function cleanupCompletedItems(array $completedItems): array
+    public function recordCompletion(WatchHistory $history, string $type, int $itemId): WatchHistory
     {
-        $cleaned = [];
-        $seen = [];
-
-        foreach ($completedItems as $item) {
-            // Ensure consistent data types (string for ID)
-            $normalizedItem = [
-                'id' => (string) $item['id'],
-                'type' => $item['type'],
-            ];
-
-            // Create unique key for duplicate checking
-            $key = $normalizedItem['id'].'|'.$normalizedItem['type'];
-
-            // Only add if not already seen
-            if (! isset($seen[$key])) {
-                $seen[$key] = true;
-                $cleaned[] = $normalizedItem;
+        return \DB::transaction(function () use ($history, $type, $itemId): WatchHistory {
+            $locked = WatchHistory::query()->lockForUpdate()->findOrFail($history->id);
+            $saved = $locked->completed_watching;
+            $saved = is_string($saved) ? json_decode($saved, true) : $saved;
+            $items = collect(is_array($saved) ? $saved : [])
+                ->filter(fn ($item): bool => is_array($item) && isset($item['id'], $item['type'])
+                    && ($locked->completion_date !== null || ! empty($item['verified'])))
+                ->reject(fn (array $item): bool => $item['type'] === $type && (int) $item['id'] === $itemId)
+                ->values();
+            $items->push(['id' => (string) $itemId, 'type' => $type, 'verified' => true]);
+            $locked->completed_watching = $items->all();
+            $progress = $this->calculateCompletion($locked->course, $locked);
+            if ($progress['total_items'] > 0 && $progress['total_items'] === $progress['completed_items']) {
+                $locked->completion_date ??= now();
             }
-        }
+            $locked->save();
 
-        return $cleaned;
+            return $locked;
+        });
     }
 }

@@ -10,17 +10,14 @@ return [
     | is what the notification bell renders. These flags only control whether
     | an EMAIL is also sent alongside it.
     |
-    | Student email is off by default on purpose: mail is delivered
-    | synchronously during the request that scheduled the live class, so
-    | emailing a large cohort can make that request time out. Turn it on with
-    | NOTIFICATIONS_EMAIL_STUDENTS=true only once a queue worker is running.
+    | Set NOTIFICATIONS_EMAIL_STUDENTS=false to opt out of student email.
     */
 
     'email_admins' => env('NOTIFICATIONS_EMAIL_ADMINS', true),
 
     'email_instructors' => env('NOTIFICATIONS_EMAIL_INSTRUCTORS', true),
 
-    'email_students' => env('NOTIFICATIONS_EMAIL_STUDENTS', false),
+    'email_students' => env('NOTIFICATIONS_EMAIL_STUDENTS', true),
 
     /*
     |--------------------------------------------------------------------------

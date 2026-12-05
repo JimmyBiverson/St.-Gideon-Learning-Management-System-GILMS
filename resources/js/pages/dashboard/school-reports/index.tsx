@@ -84,7 +84,7 @@ const commentLabels = { leadership: 'School leadership', academics: 'Academic of
 type CommentSection = keyof typeof commentLabels;
 type CommentRule = { minimum: number | string; comment: string };
 type CommentPeriod = { id: number; name: string; report_comment_rules: Partial<Record<CommentSection, CommentRule[]>> | null };
-type GradingBand = { minimum: number | string; grade: string };
+type GradingBand = { minimum: number | string; maximum?: number | string; grade: string };
 type GradingScale = { maximum: number; bands: GradingBand[] };
 type GradingPeriod = GradingScale & { id: number; name: string; level: string };
 const commentSections = (permissions: string[]) => (Object.keys(commentLabels) as CommentSection[])
@@ -93,7 +93,12 @@ const commentSections = (permissions: string[]) => (Object.keys(commentLabels) a
 function GradingScaleForm({ period }: { period: GradingPeriod }) {
    const form = useForm({
       maximum: String(period.maximum),
-      bands: period.bands.length > 0 ? period.bands : [{ minimum: 0, grade: '' }],
+      bands: period.bands.length > 0
+         ? period.bands.map((band, index) => ({
+            ...band,
+            maximum: band.maximum ?? (index > 0 ? Math.ceil(Number(period.bands[index - 1].minimum)) - 1 : 100),
+         })).reverse()
+         : [{ minimum: 0, maximum: '', grade: '' }],
    });
 
    return (
@@ -109,10 +114,14 @@ function GradingScaleForm({ period }: { period: GradingPeriod }) {
                   onChange={event => form.setData('maximum', event.target.value)} />
             </div>
             {form.data.bands.map((band, index) => (
-               <div key={index} className="grid items-end gap-2 sm:grid-cols-[8rem_1fr_auto]">
+               <div key={index} className="grid items-end gap-2 sm:grid-cols-[6rem_6rem_1fr_auto]">
                   <label className="space-y-1 text-sm">From (%)
-                     <Input required type="number" min={0} max={100} step="0.01" value={band.minimum}
+                     <Input required type="number" min={0} max={100} step={1} value={band.minimum}
                         onChange={event => form.setData('bands', form.data.bands.map((row, i) => i === index ? { ...row, minimum: event.target.value } : row))} />
+                  </label>
+                  <label className="space-y-1 text-sm">To (%)
+                     <Input required type="number" min={0} max={100} step={1} value={band.maximum}
+                        onChange={event => form.setData('bands', form.data.bands.map((row, i) => i === index ? { ...row, maximum: event.target.value } : row))} />
                   </label>
                   <label className="space-y-1 text-sm">Grade
                      <Input required maxLength={12} placeholder="C5" value={band.grade}
@@ -125,7 +134,7 @@ function GradingScaleForm({ period }: { period: GradingPeriod }) {
             {Object.entries(form.errors).map(([field, message]) => <InputError key={field} message={message} />)}
             <div className="flex flex-wrap gap-2">
                <Button type="button" variant="outline" disabled={form.data.bands.length >= 20}
-                  onClick={() => form.setData('bands', [...form.data.bands, { minimum: '', grade: '' }])}>Add grade band</Button>
+                  onClick={() => form.setData('bands', [...form.data.bands, { minimum: '', maximum: '', grade: '' }])}>Add grade band</Button>
                <Button type="submit" disabled={form.processing}>Save grading scale</Button>
             </div>
          </form>
@@ -366,7 +375,11 @@ const SchoolReports = (props: SchoolReportsProps) => {
    const selectedSubmission = selectedLearner?.submission;
    const gradingScale = selectedSubmission?.grading_scale ?? assignment?.grading_scale;
    const automaticGrade = gradingScale && markForm.data.score !== ''
-      ? gradingScale.bands.find(band => 100 * Number(markForm.data.score) / gradingScale.maximum >= Number(band.minimum))?.grade
+      ? gradingScale.bands.find(band => {
+         const percentage = 100 * Number(markForm.data.score) / gradingScale.maximum;
+         const mark = band.maximum == null ? percentage : Math.floor(percentage + 1e-9);
+         return mark >= Number(band.minimum) && mark <= Number(band.maximum ?? 100);
+      })?.grade
       : undefined;
 
    const selectAssignment = (value: string) => {
@@ -419,7 +432,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
          }))} />
          {can('institution.academics.manage') && <Card className="space-y-3 p-5">
             <h2 className="font-semibold">Grading scales</h2>
-            <p className="text-sm text-muted-foreground">Add a grade at 0% and set the start of each higher band. For example, start C5 at 50% and the next grade at 61% to grade whole-number scores from 50 to 60 as C5. New marks use the current period scale.</p>
+            <p className="text-sm text-muted-foreground">Enter inclusive From and To percentages for each grade. Cover 0 through 100 without gaps or overlaps. For example, 50 to 60 can be C5. Decimals are rounded down to the whole percentage for these bands.</p>
             {props.gradingPeriods.length === 0 && <p className="text-sm text-muted-foreground">Create an academic period to set its scale.</p>}
             {props.gradingPeriods.map(period => <GradingScaleForm key={period.id} period={period} />)}
          </Card>}

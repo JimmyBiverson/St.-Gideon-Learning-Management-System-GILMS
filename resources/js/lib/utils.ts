@@ -118,7 +118,7 @@ export const getCompletedContents = (
          ? JSON.parse(watchHistory.completed_watching)
          : watchHistory.completed_watching || [];
 
-   return completed;
+   return completed.filter((item: CompletedContent) => watchHistory.completion_date || item.verified);
 };
 
 // Add completion calculation

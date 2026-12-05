@@ -558,7 +558,6 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
       name: '',
       starts_on: '',
       ends_on: '',
-      grading_rules: '[]',
    });
    const chargeForm = useForm({
       student_id: '',
@@ -677,12 +676,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                         <InputError message={periodForm.errors.ends_on} />
                      </div>
                   </div>
-                  <div className="space-y-2">
-                     <Label htmlFor="grading-rules">Grading rules snapshot (JSON)</Label>
-                     <Textarea id="grading-rules" rows={3} value={periodForm.data.grading_rules} onChange={(event) => periodForm.setData('grading_rules', event.target.value)} />
-                     <p className="text-xs text-muted-foreground">Enter the grading configuration your school uses, or [] if none is configured here.</p>
-                     <InputError message={periodForm.errors.grading_rules} />
-                  </div>
+                  <p className="text-sm text-muted-foreground">After creating the period, set its <Link className="underline underline-offset-2" href="/dashboard/school-academics/reports">grading ranges in Academic reports</Link>.</p>
                   <Button type="submit" disabled={periodForm.processing || !institutionLevel}>
                      {periodForm.processing ? 'Saving…' : 'Create period'}
                   </Button>

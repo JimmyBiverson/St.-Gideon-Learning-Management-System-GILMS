@@ -1,4 +1,6 @@
-import { Plyr } from 'plyr-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Plyr, type APITypes, type PlyrOptions, type PlyrSource } from 'plyr-react';
+import { trackPlaybackCoverage } from '@/lib/playback-coverage';
 import 'plyr-react/plyr.css';
 
 interface Props {
@@ -11,11 +13,10 @@ interface Props {
       }>;
    };
    translate?: any;
+   onComplete?: (playback: { duration: number; played: number }) => void;
 }
 
-const VideoPlayer = ({ source, translate }: Props) => {
-   // Common Plyr options for all video types
-   const plyrOptions = {
+const plyrOptions: PlyrOptions = {
       controls: [
          'play-large',
          'play',
@@ -29,7 +30,7 @@ const VideoPlayer = ({ source, translate }: Props) => {
       ],
       settings: ['quality', 'speed'],
       speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 2] },
-      resetOnEnd: true,
+      resetOnEnd: false,
       keyboard: { focused: true, global: true },
       displayDuration: true,
       tooltips: { controls: true, seek: true },
@@ -48,29 +49,39 @@ const VideoPlayer = ({ source, translate }: Props) => {
          toggleCaptions: 'Toggle Captions',
          toggleFullscreen: 'Toggle Fullscreen',
       },
-   };
+};
 
-   // Process the source for YouTube URLs
-   const processedSource = (() => {
-      const src = source.sources[0]?.src;
+const VideoPlayer = ({ source, translate, onComplete }: Props) => {
+   const api = useRef<APITypes>(null);
+   const [coverage] = useState(trackPlaybackCoverage);
+   const callback = useRef(onComplete);
+   useEffect(() => { callback.current = onComplete; }, [onComplete]);
+   const { src, type, provider } = source.sources[0] ?? {};
+   const mediaType = source.type;
+   const processedSource = useMemo<PlyrSource | null>(() => {
 
       if (!src) {
          return null;
       }
 
-      // Check if it's a YouTube URL
-      const isYouTube = src.includes('youtube.com') || src.includes('youtu.be');
+      let url: URL | undefined;
+      try { url = new URL(src); } catch {}
+      const host = url?.hostname.replace(/^www\./, '');
+      if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+         const id = url?.pathname.match(/\/(\d+)(?:\/|$)/)?.[1];
+         return id ? { type: 'video', sources: [{ src: id, provider: 'vimeo' }] } : null;
+      }
+      const isYouTube = host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be' || host === 'youtube-nocookie.com';
 
       if (!isYouTube) {
-         return source;
+         return { type: mediaType, sources: [{ src, type, provider }] };
       }
 
       // Extract video ID from YouTube URL
       const getYouTubeId = (url: string) => {
-         const regExp = /^.*(youtu.be\/|v\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-         const match = url.match(regExp);
-
-         return match && match[2].length === 11 ? match[2] : null;
+         const parsed = new URL(url);
+         const candidate = parsed.searchParams.get('v') ?? parsed.pathname.split('/').filter(Boolean).at(-1);
+         return candidate && /^[\w-]{11}$/.test(candidate) ? candidate : null;
       };
 
       const videoId = getYouTubeId(src);
@@ -88,7 +99,27 @@ const VideoPlayer = ({ source, translate }: Props) => {
             },
          ],
       };
-   })();
+   }, [src, type, provider, mediaType]);
+
+   useEffect(() => {
+      const player = api.current?.plyr;
+      if (!player?.on) return;
+      const sample = () => {
+         if (callback.current) coverage.sample(player.currentTime);
+      };
+      const finished = () => {
+         sample();
+         if (Number.isFinite(player.duration)) callback.current?.({ played: coverage.played(), duration: player.duration });
+      };
+      player.on('timeupdate', sample);
+      player.on('seeking', coverage.resetSample);
+      player.on('ended', finished);
+      return () => {
+         player.off('timeupdate', sample);
+         player.off('seeking', coverage.resetSample);
+         player.off('ended', finished);
+      };
+   }, [processedSource, coverage]);
 
    if (!processedSource) {
       return (
@@ -100,7 +131,7 @@ const VideoPlayer = ({ source, translate }: Props) => {
       );
    }
 
-   return <Plyr options={plyrOptions} source={processedSource} />;
+   return <Plyr ref={api} options={plyrOptions} source={processedSource} />;
 };
 
 export default VideoPlayer;

@@ -5,6 +5,7 @@ namespace Modules\Course\Services;
 use App\Models\Instructor;
 use App\Models\User;
 use App\Services\MediaService;
+use App\Services\NotificationAudienceService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
@@ -96,12 +97,19 @@ class CourseService extends MediaService
 
             case 'status':
                 $course->update($data);
+                if ($course->wasChanged('status')) {
+                    app(NotificationAudienceService::class)->courseStatusChanged($course, Auth::user());
+                }
 
-                if (array_key_exists('feedback', $data) && $data['feedback']) {
+                if (filled($data['feedback'] ?? null) || ($course->wasChanged('status') && in_array($course->status, ['approved', 'rejected'], true))) {
                     $instructor = Instructor::findOrFail($course->instructor_id);
                     $user = User::findOrFail($instructor->user_id);
-
-                    $user->notify(new CourseApprovalNotification($course, $data));
+                    $data['feedback'] = $data['feedback'] ?? 'Course status updated to '.$course->status.'.';
+                    try {
+                        $user->notify(new CourseApprovalNotification($course, $data));
+                    } catch (\Throwable $exception) {
+                        \Log::warning('Course approval notification delivery failed', ['user_id' => $user->id, 'exception' => $exception::class]);
+                    }
                 }
 
                 break;

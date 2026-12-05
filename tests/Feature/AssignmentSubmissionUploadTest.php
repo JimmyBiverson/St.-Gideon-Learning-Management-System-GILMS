@@ -140,18 +140,57 @@ it('opens a scheduled class for an enrolled learner before their first lesson', 
         ->assertOk()->assertInertia(fn ($page) => $page->component('Course/course-player/live-class/zoom-live-class', false)->where('watchHistory', null));
 });
 
-it('records completion only when every curriculum item has been visited', function () {
+it('records completion only after each lesson is completed and skips never grant progress', function () {
     $section = $this->course->sections()->create(['title' => 'Practice']);
     foreach (['Introduction', 'Practice'] as $title) {
         $lessons[] = $section->section_lessons()->create(['title' => $title, 'lesson_type' => 'text', 'course_id' => $this->course->id]);
     }
     $history = WatchHistory::create(['user_id' => $this->student->id, 'course_id' => $this->course->id, 'current_section_id' => $section->id,
         'current_watching_type' => 'lesson', 'current_watching_id' => $lessons[0]->id]);
-    $this->actingAs($this->student)->get(route('course.play.finish', $history))->assertSessionHas('error');
+    $this->actingAs($this->student)->post(route('course.play.finish', $history))->assertSessionHas('error');
     expect($history->fresh()->completion_date)->toBeNull();
-    $history->update(['current_watching_id' => $lessons[1]->id]);
-    $this->get(route('course.play.finish', $history))->assertSessionHas('success');
+    $this->get(route('course.play.start', ['lesson', $history, $lessons[1]]))->assertOk();
+    expect($history->fresh()->completed_watching)->toBeEmpty();
+    $this->post(route('course.play.lessons.complete', [$history, $lessons[1]]))->assertSessionHasNoErrors();
+    expect($history->fresh()->completion_date)->toBeNull();
+    $this->get(route('course.play.start', ['lesson', $history, $lessons[0]]))->assertOk();
+    $this->post(route('course.play.lessons.complete', [$history, $lessons[0]]))
+        ->assertRedirect(route('course.play.start', ['lesson', $history, $lessons[1]]));
     expect($history->fresh()->completion_date)->not->toBeNull();
+});
+
+it('requires playback progress for a video lesson before a certificate can unlock', function () {
+    $section = $this->course->sections()->create(['title' => 'Video']);
+    $lesson = $section->section_lessons()->create([
+        'title' => 'Video lesson', 'lesson_type' => 'video_url', 'lesson_src' => 'https://www.youtube.com/watch?v=A7XrwQ6jTZs',
+        'duration' => '00:01:00', 'course_id' => $this->course->id,
+    ]);
+    $history = WatchHistory::create(['user_id' => $this->student->id, 'course_id' => $this->course->id,
+        'current_section_id' => $section->id, 'current_watching_type' => 'lesson', 'current_watching_id' => $lesson->id]);
+    $this->actingAs($this->student)->get(route('course.play.start', ['lesson', $history, $lesson]))->assertOk();
+    $path = route('course.play.lessons.complete', [$history, $lesson]);
+    $this->post($path, ['duration' => 60, 'played' => 12])->assertSessionHasErrors('lesson_completion');
+    expect($history->fresh()->completion_date)->toBeNull();
+    $this->travel(60)->seconds();
+    $this->post($path, ['duration' => 60, 'played' => 60])->assertSessionHasNoErrors();
+    expect($history->fresh()->completion_date)->not->toBeNull();
+});
+
+it('notifies administrators when an instructor submits a course and enrolled learners when content is added', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'status' => 1]);
+    $this->student->update(['status' => 1]);
+    \Illuminate\Support\Facades\Notification::fake();
+    $service = app(\Modules\Course\Services\CourseService::class);
+    $this->actingAs($this->teacher);
+    $service->updateCourse((string) $this->course->id, ['tab' => 'status', 'status' => 'pending']);
+    \Illuminate\Support\Facades\Notification::assertSentTo($admin, \App\Notifications\CourseActivityNotification::class,
+        fn ($notification, $channels) => $channels === ['database', 'mail']);
+    $this->course->update(['status' => 'approved']);
+    app(\App\Services\NotificationAudienceService::class)
+        ->courseContentAdded($this->course, 'assignment', $this->assignment->title, $this->teacher);
+    \Illuminate\Support\Facades\Notification::assertSentTo($this->student, \App\Notifications\CourseActivityNotification::class,
+        fn ($notification, $channels) => $channels === ['database', 'mail']);
+    \Illuminate\Support\Facades\Notification::assertNothingSentTo($this->otherStudent);
 });
 
 it('stores an uploaded assignment file and lets its student and course instructor download it', function () {

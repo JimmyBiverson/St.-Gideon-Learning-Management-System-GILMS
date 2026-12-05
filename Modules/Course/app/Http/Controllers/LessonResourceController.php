@@ -16,7 +16,9 @@ class LessonResourceController extends Controller
      */
     public function store(CourseSectionLessonResourceRequest $request)
     {
-        $this->service->resourceStore($request->validated());
+        $resource = $this->service->resourceStore($request->validated());
+        app(\App\Services\NotificationAudienceService::class)
+            ->courseContentAdded($resource->section_lesson->course, 'lesson resource', $resource->title, $request->user());
 
         return back()->with('success', 'Resource created successfully');
     }

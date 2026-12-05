@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Notifications\CourseActivityNotification;
 use App\Notifications\LiveClassNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -13,6 +14,51 @@ use Modules\Course\Models\CourseLiveClass;
 
 class NotificationAudienceService
 {
+    public function courseStatusChanged(Course $course, ?User $actor): void
+    {
+        if ($course->status === 'pending') {
+            $this->deliverCourseActivity(
+                $this->adminsFor($actor), 'Subject awaiting approval', $course->title.' was submitted for review.',
+                route('courses.edit', $course->id, false), (bool) config('notifications.email_admins'),
+            );
+        } elseif ($course->status === 'approved' && $course->mode === 'public') {
+            $owner = $course->instructor?->user;
+            $institution = $owner ? app(InstitutionRoleAccess::class)->currentMembership($owner, request())?->institution : null;
+            if ($institution) {
+                $students = User::students()->active()->whereHas('institutionMemberships', fn ($query) => $query
+                    ->where('institution_id', $institution->id)->where('status', 'active'))->get();
+                $this->deliverCourseActivity($students, 'New subject available', $course->title.' is open for enrollment.',
+                    route('course.details', ['slug' => $course->slug, 'id' => $course->id], false),
+                    (bool) config('notifications.email_students'));
+            }
+        }
+    }
+
+    public function courseContentAdded(Course $course, string $kind, string $name, ?User $actor): void
+    {
+        if ($course->status !== 'approved') {
+            return;
+        }
+
+        $this->deliverCourseActivity(
+            $this->studentsFor($course->id, $actor?->id), 'New '.$kind.' in '.$course->title,
+            $name.' is available in your subject.',
+            route('student.course.show', ['id' => $course->id, 'tab' => $kind === 'assignment' ? 'assignments' : 'modules'], false),
+            (bool) config('notifications.email_students'),
+        );
+    }
+
+    private function deliverCourseActivity(Collection $users, string $title, string $body, string $path, bool $email): void
+    {
+        foreach ($users as $user) {
+            try {
+                $user->notify(new CourseActivityNotification($title, $body, $path, $email));
+            } catch (\Throwable $exception) {
+                Log::warning('Course notification delivery failed', ['user_id' => $user->id, 'exception' => $exception::class]);
+            }
+        }
+    }
+
     /**
      * Notify everyone concerned by a change to a live class.
      *

@@ -454,6 +454,7 @@ interface CourseApprovalValidation {
 }
 
 interface CompletedContent {
+   verified?: boolean;
    id: number | string;
    type: string;
 }

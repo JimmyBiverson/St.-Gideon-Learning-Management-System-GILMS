@@ -57,7 +57,9 @@ class CourseAssignmentController extends Controller
      */
     public function store(StoreAssignmentRequest $request)
     {
-        $this->assignmentService->createAssignment($request->validated());
+        $assignment = $this->assignmentService->createAssignment($request->validated());
+        app(\App\Services\NotificationAudienceService::class)
+            ->courseContentAdded($assignment->course, 'assignment', $assignment->title, $request->user());
 
         return back()->with('success', 'Assignment has been created.');
     }

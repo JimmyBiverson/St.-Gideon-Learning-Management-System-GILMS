@@ -1,6 +1,7 @@
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import VideoPlayer from '@/components/video-player';
 import courseLanguages from '@/data/course-languages';
+import { applyImageFallback, resolveImageUrl, resolveMediaUrl } from '@/lib/media-url';
 import { secondsToDuration, systemCurrency } from '@/lib/utils';
 import { usePage } from '@inertiajs/react';
 import {
@@ -28,30 +29,36 @@ const CoursePreview = () => {
             <div className="relative">
                <img
                   className="w-full rounded-lg"
-                  src={course.thumbnail ?? '/assets/images/blank-image.jpg'}
+                  src={resolveImageUrl(course.thumbnail || course.banner)}
+                  onError={event => applyImageFallback(event.currentTarget)}
                   alt=""
                />
 
                {course.preview && (
                   <Dialog>
                      <DialogTrigger asChild>
-                        <button className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-black/70 p-4 transition-transform hover:scale-110">
+                        <button type="button" aria-label="Play course preview" className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-black/70 p-4 transition-transform hover:scale-110">
                            <Play className="h-6 w-6 text-white" />
                         </button>
                      </DialogTrigger>
 
                      <DialogContent className="overflow-hidden p-0 md:min-w-3xl">
+                        <DialogTitle className="sr-only">Course video preview</DialogTitle>
                         <VideoPlayer
                            source={{
                               type: 'video' as const,
                               sources: [
                                  {
-                                    src: course.preview,
-                                    type: 'video/mp4' as const,
+                                    src: resolveMediaUrl(resolveImageUrl(course.preview, '')),
                                  },
                               ],
                            }}
                         />
+                        {/^https?:\/\//i.test(resolveImageUrl(course.preview, '')) && (
+                           <a href={course.preview} target="_blank" rel="noopener noreferrer" className="px-4 pb-4 text-sm font-medium text-primary underline">
+                              Open video at its source
+                           </a>
+                        )}
                      </DialogContent>
                   </Dialog>
                )}

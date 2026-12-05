@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Modules\Course\Models\CourseSection;
+use Modules\Course\Models\SectionLesson;
 use Modules\Course\Models\WatchHistory;
 use Modules\Course\Services\CoursePlayerService;
 use Modules\Course\Services\CourseReviewService;
@@ -83,6 +84,13 @@ class PlayerController extends Controller
 
         $watchHistory = $this->coursePlay->watchHistory($course, $lesson_id, $type, $user->id);
 
+        if ($type === 'lesson' && $watching instanceof SectionLesson) {
+            $sessionKey = "lesson_playback.{$watchHistory->id}";
+            if ((int) $request->session()->get($sessionKey.'.lesson') !== $watching->id) {
+                $request->session()->put($sessionKey, ['lesson' => $watching->id, 'started' => now()->timestamp]);
+            }
+        }
+
         return Inertia::render('Course/course-player/index', [
             'type' => $type,
             'course' => $course,
@@ -97,71 +105,49 @@ class PlayerController extends Controller
         ]);
     }
 
-    public function finish_course(WatchHistory $watch_history)
+    public function complete_lesson(Request $request, WatchHistory $watch_history, SectionLesson $lesson)
     {
-        $user = Auth::user();
-        abort_if($user->id !== $watch_history->user_id && $user->role !== 'admin', 403);
+        abort_unless($watch_history->user_id === $request->user()->id, 403);
+        abort_unless($lesson->course_id === $watch_history->course_id, 404);
+        abort_unless($watch_history->current_watching_type === 'lesson' && (int) $watch_history->current_watching_id === $lesson->id, 409);
 
-        $completedItems = $watch_history->completed_watching ?: [];
-        $lastItem = [
-            'id' => $watch_history->current_watching_id,
-            'type' => $watch_history->current_watching_type,
-        ];
-
-        // Check if lastItem already exists in completedItems
-        $itemExists = false;
-        foreach ($completedItems as $item) {
-            if ((string) $item['id'] === (string) $lastItem['id'] && $item['type'] === $lastItem['type']) {
-                $itemExists = true;
-                break;
+        if (in_array($lesson->lesson_type, ['video', 'video_url'], true)) {
+            $data = $request->validate([
+                'duration' => ['required', 'numeric', 'min:0.1', 'max:86400'],
+                'played' => ['required', 'numeric', 'min:0', 'max:86400'],
+            ]);
+            $session = $request->session()->get("lesson_playback.{$watch_history->id}", []);
+            $durationParts = explode(':', (string) $lesson->duration);
+            $configuredSeconds = array_reduce($durationParts, fn ($total, $part) => $total * 60 + (float) $part, 0);
+            $duration = max($configuredSeconds, (float) $data['duration']);
+            $elapsed = now()->timestamp - ($session['started'] ?? now()->timestamp);
+            if (($session['lesson'] ?? null) !== $lesson->id || (float) $data['played'] < $duration * 0.9 || $elapsed < max(1, $duration / 2 - 2)) {
+                return back()->withErrors(['lesson_completion' => 'Watch the lesson through to the end to record your progress.']);
             }
         }
 
-        // Add lastItem to completedItems if it doesn't exist
-        if (! $itemExists) {
-            $completedItems[] = $lastItem;
+        $history = $this->coursePlay->recordCompletion($watch_history, 'lesson', $lesson->id);
+        if ($history->next_watching_id) {
+            return redirect()->route('course.play.start', [
+                'type' => $history->next_watching_type,
+                'watch_history' => $history->id,
+                'lesson_id' => $history->next_watching_id,
+            ]);
         }
 
-        // Clean up duplicates and ensure consistent data types
-        $completedItems = $this->cleanupCompletedItems($completedItems);
+        return back()->with('success', $history->completion_date ? 'Course completed successfully.' : 'Lesson completed.');
+    }
 
-        $watch_history->completed_watching = $completedItems;
+    public function finish_course(WatchHistory $watch_history)
+    {
+        abort_unless(Auth::id() === $watch_history->user_id, 403);
         $progress = $this->coursePlay->calculateCompletion($watch_history->course, $watch_history);
         if (! $progress['total_items'] || $progress['completed_items'] < $progress['total_items']) {
-            $watch_history->save();
             return back()->with('error', 'Complete the remaining lessons and quizzes to finish this course.');
         }
         $watch_history->completion_date ??= now();
         $watch_history->save();
 
-        return back()->with('success', 'Course completed successfully');
-    }
-
-    /**
-     * Clean up completed items to remove duplicates and ensure consistent data types
-     */
-    private function cleanupCompletedItems(array $completedItems): array
-    {
-        $cleaned = [];
-        $seen = [];
-
-        foreach ($completedItems as $item) {
-            // Ensure consistent data types (string for ID)
-            $normalizedItem = [
-                'id' => (string) $item['id'],
-                'type' => $item['type'],
-            ];
-
-            // Create unique key for duplicate checking
-            $key = $normalizedItem['id'].'|'.$normalizedItem['type'];
-
-            // Only add if not already seen
-            if (! isset($seen[$key])) {
-                $seen[$key] = true;
-                $cleaned[] = $normalizedItem;
-            }
-        }
-
-        return $cleaned;
+        return back()->with('success', 'Course completed successfully.');
     }
 }

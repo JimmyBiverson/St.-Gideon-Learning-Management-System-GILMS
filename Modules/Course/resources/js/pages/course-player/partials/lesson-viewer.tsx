@@ -1,12 +1,14 @@
 import { Renderer } from '@/components/rich-editor';
 import { Card } from '@/components/ui/card';
 import VideoPlayer from '@/components/video-player';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { cn, getCompletedContents } from '@/lib/utils';
 import { streamUrl as lessonStreamUrl } from '@/routes/lesson/video';
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
 import DocumentViewer from './document-viewer';
+import BunnyLessonPlayer from './bunny-lesson-player';
 import EmbedViewer from './embed-viewer';
 import LessonControl from './lesson-control';
 
@@ -153,10 +155,28 @@ function useLessonVideoUrlRefresh(
 
 const LessonViewer = ({ lesson }: LessonViewerProps) => {
    const { props } = usePage<CoursePlayerProps>();
-   const { translate } = props;
+   const { translate, watchHistory, auth } = props;
    const { frontend } = translate;
    const videoContainerRef = useRef<HTMLDivElement>(null);
    const streamUrl = useLessonVideoUrlRefresh(lesson, videoContainerRef);
+   const [completionMessage, setCompletionMessage] = useState('');
+   const [savingCompletion, setSavingCompletion] = useState(false);
+   const isVideo = ['video', 'video_url'].includes(lesson.lesson_type);
+   const completed = getCompletedContents(watchHistory).some(item => item.type === 'lesson' && String(item.id) === String(lesson.id));
+   const canComplete = auth.user.role === 'student' && !completed && !savingCompletion;
+   const complete = (playback?: { played: number; duration: number }) => {
+      if (!canComplete) return;
+      if (isVideo && (!playback || playback.duration <= 0 || playback.played < playback.duration * 0.9)) {
+         setCompletionMessage('Watch at least 90% of the video and reach the end to complete this lesson.');
+         return;
+      }
+      setSavingCompletion(true);
+      setCompletionMessage('');
+      router.post(`/play-course/${watchHistory.id}/lessons/${lesson.id}/complete`, playback ?? {}, {
+         onError: () => setCompletionMessage('Progress could not be saved. Continue watching and try again.'),
+         onFinish: () => setSavingCompletion(false),
+      });
+   };
 
    return lesson ? (
       <Card className={cn('group lesson-container relative')}>
@@ -164,20 +184,14 @@ const LessonViewer = ({ lesson }: LessonViewerProps) => {
 
          {lesson.lesson_type === 'video' &&
             lesson.stream_url_type === 'iframe' && (
-               <iframe
-                  key={lesson.id}
-                  src={streamUrl}
-                  loading="lazy"
-                  allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
-                  allowFullScreen
-                  className="h-full w-full"
-               />
+               <BunnyLessonPlayer src={streamUrl || ''} title={lesson.title} onComplete={complete} />
             )}
 
          {['video_url', 'video'].includes(lesson.lesson_type) &&
             lesson.stream_url_type !== 'iframe' && (
                <div ref={videoContainerRef} className="h-full w-full">
                   <VideoPlayer
+                     onComplete={complete}
                      source={{
                         type: 'video' as const,
                         sources: [
@@ -217,6 +231,14 @@ const LessonViewer = ({ lesson }: LessonViewerProps) => {
                   className="h-full max-h-[calc(100vh-60px)] min-h-[80vh]"
                   src={lesson.lesson_src}
                />
+            </div>
+         )}
+         {auth.user.role === 'student' && (
+            <div className="flex flex-wrap items-center gap-3 border-t px-5 py-4 text-sm">
+               {completed ? 'Lesson completed' : isVideo
+                  ? 'Finish the video to continue to the next lesson.'
+                  : <Button type="button" disabled={savingCompletion} onClick={() => complete()}>Complete lesson</Button>}
+               {completionMessage && <p role="status" className="text-muted-foreground">{completionMessage}</p>}
             </div>
          )}
       </Card>

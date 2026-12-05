@@ -157,7 +157,8 @@ Route::middleware(['auth', 'role:student,instructor,admin'])->group(function () 
     Route::controller(PlayerController::class)->middleware(['course.enrollment'])->group(function () {
         Route::post('player/init/watch-history', 'intWatchHistory')->name('course.play.init');
         Route::get('play-course/{type}/{watch_history}/{lesson_id}', 'course_player')->name('course.play.start');
-        Route::get('play-course/finish/{watch_history}', 'finish_course')->name('course.play.finish');
+        Route::post('play-course/finish/{watch_history}', 'finish_course')->name('course.play.finish');
+        Route::post('play-course/{watch_history}/lessons/{lesson}/complete', 'complete_lesson')->name('course.play.lessons.complete');
 
         // Live class routes
         Route::get('live-classes/start/{id}', [LiveClassController::class, 'index'])->name('live-class.start');
