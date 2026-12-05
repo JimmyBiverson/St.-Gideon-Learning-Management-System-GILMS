@@ -19,9 +19,13 @@ type Mark = {
    review_note: string | null;
    academic_report_id: number | null;
    grading_scale: GradingScale;
+   physical_exam_id: number | null;
+   exam_title: string | null;
 };
 
-type Learner = { id: number; name: string; email: string; submission: Mark | null };
+type Learner = { id: number; name: string; email: string; submissions: Mark[] };
+type PhysicalExam = { id: number; title: string; maximum_score: string };
+type ExamAssignment = { id: number; label: string; teacher_id: number; physical_exams: PhysicalExam[] };
 
 type Assignment = {
    id: number;
@@ -32,6 +36,7 @@ type Assignment = {
    level: string;
    grading_scale: GradingScale;
    learners: Learner[];
+   physical_exams: PhysicalExam[];
 };
 
 type Report = {
@@ -62,6 +67,7 @@ interface SchoolReportsProps extends SharedData {
    institution: { name: string; academic_level: string | null };
    permissions: string[];
    assignments: Assignment[];
+   examAssignments: ExamAssignment[];
    markSubmissions: MarkSubmission[];
    reviewQueue: MarkSubmission[];
    compileTargets: Array<{
@@ -80,6 +86,7 @@ interface SchoolReportsProps extends SharedData {
 }
 
 const academicUrl = '/dashboard/school-academics';
+const fieldClass = 'h-10 w-full rounded-lg border border-input bg-background px-3 text-sm';
 const commentLabels = { leadership: 'School leadership', academics: 'Academic office' };
 type CommentSection = keyof typeof commentLabels;
 type CommentRule = { minimum: number | string; comment: string };
@@ -142,6 +149,44 @@ function GradingScaleForm({ period }: { period: GradingPeriod }) {
    );
 }
 
+function PhysicalExamSetup({ choices, markableIds, onSelect }: { choices: ExamAssignment[]; markableIds: number[]; onSelect: (assignment: string, exam: string) => void }) {
+   const form = useForm({ exam_assignment_id: '', exam_title: '', exam_maximum: '100' });
+   const selected = choices.find(choice => String(choice.id) === form.data.exam_assignment_id);
+
+   return <Card id="physical-exams" className="scroll-mt-24 space-y-3 p-5">
+      <h2 className="font-semibold">Physical exams</h2>
+      <p className="text-sm text-muted-foreground">Choose a class and learning area to see its exams or add one. Each exam has a maximum score and uses the period’s grade bands.</p>
+      {choices.length === 0 ? <p className="text-sm text-muted-foreground">Set up an active teaching assignment in Academic rosters before creating an exam.</p>
+      : <form className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_2fr_1fr_auto]" onSubmit={event => {
+         event.preventDefault();
+         form.post(`${academicUrl}/physical-exams`, { preserveScroll: true, onSuccess: () => form.reset('exam_title') });
+      }}>
+         <label className="space-y-1 text-sm">Class and learning area
+            <select required className={fieldClass} value={form.data.exam_assignment_id} onChange={event => form.setData('exam_assignment_id', event.target.value)}>
+               <option value="">Select a teaching assignment</option>
+               {choices.map(choice => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
+            </select>
+         </label>
+         <label className="space-y-1 text-sm">Exam title
+            <Input required maxLength={150} value={form.data.exam_title} onChange={event => form.setData('exam_title', event.target.value)} placeholder="End-of-term paper" />
+         </label>
+         <label className="space-y-1 text-sm">Maximum score
+            <Input required type="number" step="0.01" min={1} max={999999.99} value={form.data.exam_maximum} onChange={event => form.setData('exam_maximum', event.target.value)} />
+         </label>
+         <Button type="submit" disabled={form.processing}>Create physical exam</Button>
+         {Object.entries(form.errors).map(([key, message]) => <InputError key={key} message={message} />)}
+      </form>}
+      {selected && <div className="flex flex-wrap gap-2">
+         {selected.physical_exams.length === 0 && <p className="text-sm text-muted-foreground">No physical exams for this assignment yet.</p>}
+         {selected.physical_exams.map(exam => markableIds.includes(selected.id)
+            ? <Button key={exam.id} type="button" variant="outline" onClick={() => onSelect(String(selected.id), String(exam.id))}>
+               Enter marks for {exam.title} · {Number(exam.maximum_score)} points
+            </Button>
+            : <span key={exam.id} className="rounded-lg border px-3 py-2 text-sm">{exam.title} · {Number(exam.maximum_score)} points</span>)}
+      </div>}
+   </Card>;
+}
+
 function CommentRules({ period, section }: { period: CommentPeriod; section: CommentSection }) {
    const form = useForm({ rules: period.report_comment_rules?.[section] ?? [] as CommentRule[] });
    return <details className="rounded-lg border p-3">
@@ -184,13 +229,13 @@ function StaffComment({ report, section }: { report: Report; section: CommentSec
 
 function MarkEntry({
    learner,
+   submission,
    onEdit,
 }: {
    learner: Learner;
+   submission?: Mark;
    onEdit: () => void;
 }) {
-   const submission = learner.submission;
-
    return (
       <tr className="border-b last:border-0">
          <td className="px-3 py-3">
@@ -248,7 +293,7 @@ function MarkReview({ submission }: { submission: MarkSubmission }) {
          <div>
             <p className="font-medium">{submission.student.name} · {submission.teaching_assignment.learning_area}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-               {submission.academic_group.name} · {submission.academic_period.name} · {submission.score ?? 'No score'}{submission.grade ? ` · ${submission.grade}` : ''}
+               {submission.academic_group.name} · {submission.academic_period.name}{submission.exam_title ? ` · ${submission.exam_title}` : ''} · {submission.score ?? 'No score'}{submission.grade ? ` · ${submission.grade}` : ''}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">Submitted by {submission.submitted_by.name}{submission.comment ? ` · ${submission.comment}` : ''}</p>
          </div>
@@ -365,6 +410,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
    const [studentId, setStudentId] = useState('');
    const markForm = useForm({
       teaching_assignment_id: assignments[0]?.id.toString() ?? '',
+      physical_exam_id: assignments[0]?.physical_exams[0]?.id.toString() ?? '',
       student_id: '',
       score: '',
       grade: '',
@@ -372,8 +418,13 @@ const SchoolReports = (props: SchoolReportsProps) => {
    });
    const assignment = assignments.find((row) => row.id.toString() === assignmentId);
    const selectedLearner = assignment?.learners.find((learner) => learner.id.toString() === studentId);
-   const selectedSubmission = selectedLearner?.submission;
-   const gradingScale = selectedSubmission?.grading_scale ?? assignment?.grading_scale;
+   const physicalExam = assignment?.physical_exams.find(exam => String(exam.id) === markForm.data.physical_exam_id);
+   const findMark = (learner: Learner | undefined, exam = markForm.data.physical_exam_id) => learner?.submissions
+      .find(submission => String(submission.physical_exam_id ?? '') === exam);
+   const selectedSubmission = findMark(selectedLearner);
+   const assignmentScale = assignment?.grading_scale;
+   const gradingScale = selectedSubmission?.grading_scale
+      ?? (physicalExam && assignmentScale ? { ...assignmentScale, maximum: Number(physicalExam.maximum_score) } : assignmentScale);
    const automaticGrade = gradingScale && markForm.data.score !== ''
       ? gradingScale.bands.find(band => {
          const percentage = 100 * Number(markForm.data.score) / gradingScale.maximum;
@@ -382,11 +433,12 @@ const SchoolReports = (props: SchoolReportsProps) => {
       })?.grade
       : undefined;
 
-   const selectAssignment = (value: string) => {
+   const selectAssignment = (value: string, examId = assignments.find(row => String(row.id) === value)?.physical_exams[0]?.id.toString() ?? '') => {
       setAssignmentId(value);
       setStudentId('');
       markForm.setData({
          teaching_assignment_id: value,
+         physical_exam_id: examId,
          student_id: '',
          score: '',
          grade: '',
@@ -395,14 +447,16 @@ const SchoolReports = (props: SchoolReportsProps) => {
    };
 
    const editLearnerMark = (rowAssignment: Assignment, learner: Learner) => {
+      const submission = findMark(learner);
       setAssignmentId(rowAssignment.id.toString());
       setStudentId(learner.id.toString());
       markForm.setData({
+         ...markForm.data,
          teaching_assignment_id: rowAssignment.id.toString(),
          student_id: learner.id.toString(),
-         score: learner.submission?.score ?? '',
-         grade: learner.submission?.grade ?? '',
-         comment: learner.submission?.comment ?? '',
+         score: submission?.score ?? '',
+         grade: submission?.grade ?? '',
+         comment: submission?.comment ?? '',
       });
    };
 
@@ -430,6 +484,11 @@ const SchoolReports = (props: SchoolReportsProps) => {
          <WorkspaceSummary title="Report cards by status" entries={['Draft', 'Submitted', 'Approved', 'Published'].map(label => ({
             label, value: Number(props.reportTotals[label.toLowerCase()] ?? 0),
          }))} />
+         {(can('institution.academics.manage') || can('reports.submit')) &&
+            <PhysicalExamSetup choices={props.examAssignments} markableIds={assignments.map(row => row.id)} onSelect={(assignment, exam) => {
+               selectAssignment(assignment, exam);
+               document.getElementById('physical-mark-entry')?.scrollIntoView({ block: 'start' });
+            }} />}
          {can('institution.academics.manage') && <Card className="space-y-3 p-5">
             <h2 className="font-semibold">Grading scales</h2>
             <p className="text-sm text-muted-foreground">Enter inclusive From and To percentages for each grade. Cover 0 through 100 without gaps or overlaps. For example, 50 to 60 can be C5. Decimals are rounded down to the whole percentage for these bands.</p>
@@ -442,7 +501,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
             {props.commentPeriods.flatMap(period => commentSections(permissions).map(section => <CommentRules key={`${period.id}-${section}`} period={period} section={section} />))}
          </Card>}
          {can('reports.submit') && (
-            <Card className="border-border/70 p-5">
+            <Card id="physical-mark-entry" className="scroll-mt-24 border-border/70 p-5">
                <div className="mb-5">
                   <h2 className="flex items-center gap-2 font-semibold"><BookOpenCheck className="size-5 text-primary" /> Enter marks for an assigned learner</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Drafts can be corrected; submitted marks are locked until a reviewer returns them.</p>
@@ -473,6 +532,15 @@ const SchoolReports = (props: SchoolReportsProps) => {
                      </select>
                      <InputError message={markForm.errors.teaching_assignment_id} />
                   </div>
+                  {Boolean(assignment?.physical_exams.length) && <div className="space-y-2">
+                     <Label htmlFor="mark-physical-exam">Physical exam</Label>
+                     <select id="mark-physical-exam" className={fieldClass} value={markForm.data.physical_exam_id}
+                        onChange={event => selectAssignment(assignmentId, event.target.value)} required>
+                        <option value="">Choose an exam</option>
+                        {assignment?.physical_exams.map(exam => <option key={exam.id} value={exam.id}>{exam.title} · / {Number(exam.maximum_score)}</option>)}
+                     </select>
+                     <InputError message={markForm.errors.physical_exam_id} />
+                  </div>}
                   <div className="space-y-2">
                      <Label htmlFor="mark-student">Learner</Label>
                      <select
@@ -482,13 +550,14 @@ const SchoolReports = (props: SchoolReportsProps) => {
                         onChange={(event) => {
                            const value = event.target.value;
                            const learner = assignment?.learners.find((row) => row.id.toString() === value);
+                           const submission = findMark(learner);
                            setStudentId(value);
                            markForm.setData({
                               ...markForm.data,
                               student_id: value,
-                              score: learner?.submission?.score ?? '',
-                              grade: learner?.submission?.grade ?? '',
-                              comment: learner?.submission?.comment ?? '',
+                              score: submission?.score ?? '',
+                              grade: submission?.grade ?? '',
+                              comment: submission?.comment ?? '',
                            });
                         }}
                         required
@@ -503,12 +572,12 @@ const SchoolReports = (props: SchoolReportsProps) => {
                   <div className="grid grid-cols-2 gap-3">
                      <div className="space-y-2">
                         <Label htmlFor="mark-score">Score {gradingScale && `/ ${gradingScale.maximum}`}</Label>
-                        <Input id="mark-score" type="number" min="0" max={gradingScale?.maximum ?? 100} step="0.01" value={markForm.data.score} onChange={(event) => markForm.setData('score', event.target.value)} />
+                        <Input id="mark-score" required={Boolean(physicalExam)} type="number" min="0" max={gradingScale?.maximum ?? 100} step="0.01" value={markForm.data.score} onChange={(event) => markForm.setData('score', event.target.value)} />
                         <InputError message={markForm.errors.score} />
                      </div>
                      <div className="space-y-2">
-                        <Label htmlFor="mark-grade">{automaticGrade ? 'Automatic grade' : 'Grade'}</Label>
-                        <Input id="mark-grade" maxLength={12} readOnly={Boolean(automaticGrade)} value={automaticGrade ?? markForm.data.grade} onChange={(event) => markForm.setData('grade', event.target.value)} placeholder="A" />
+                        <Label htmlFor="mark-grade">{physicalExam || automaticGrade ? 'Automatic grade' : 'Grade'}</Label>
+                        <Input id="mark-grade" maxLength={12} readOnly={Boolean(physicalExam || automaticGrade)} value={automaticGrade ?? (physicalExam ? '' : markForm.data.grade)} onChange={(event) => markForm.setData('grade', event.target.value)} placeholder={physicalExam ? 'Calculated from score' : 'A'} />
                         <InputError message={markForm.errors.grade} />
                      </div>
                   </div>
@@ -539,7 +608,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
                         </thead>
                         <tbody>
                            {assignment.learners.map((learner) => (
-                              <MarkEntry key={learner.id} learner={learner} onEdit={() => editLearnerMark(assignment, learner)} />
+                              <MarkEntry key={learner.id} learner={learner} submission={findMark(learner)} onEdit={() => editLearnerMark(assignment, learner)} />
                            ))}
                            {assignment.learners.length === 0 && <tr><td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">No active learners are enrolled in this assigned group and period.</td></tr>}
                         </tbody>
@@ -566,7 +635,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
             <Card className="border-border/70 p-5">
                <div className="mb-4">
                   <h2 className="font-semibold">Compile approved marks into reports</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">A draft report is created only after every active learning area assigned to that learner’s group has an approved mark.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Compile a report after the required physical exam marks are approved for each learning area. Subject results use points earned divided by available points, then apply the period’s grade bands.</p>
                </div>
                <div className="overflow-x-auto">
                   <table className="w-full min-w-[700px] text-sm">

@@ -1,4 +1,5 @@
 import { Award, Calendar } from 'lucide-react';
+import { resolveImageUrl } from '@/lib/media-url';
 
 interface CertificatePreviewProps {
    template: {
@@ -53,7 +54,7 @@ const CertificatePreview = ({
             {(logoUrl || template.logo_path) && (
                <div className="certificate-logo mx-auto mb-4 flex h-16 items-center justify-center">
                   <img
-                     src={logoUrl || template.logo_path || ''}
+                     src={resolveImageUrl(logoUrl || template.logo_path, '')}
                      alt="Logo"
                      className="h-full w-full object-contain"
                   />

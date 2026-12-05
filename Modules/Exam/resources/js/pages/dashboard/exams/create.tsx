@@ -84,6 +84,17 @@ const CreateExam = (props: Props) => {
             className="mb-4"
          />
 
+         <div className="mb-4 grid gap-3 sm:grid-cols-2">
+            <Card className="gap-1 border-primary/50 p-4">
+               <h2 className="font-semibold">Online exam</h2>
+               <p className="text-sm text-muted-foreground">Use the form below to build an exam students take online.</p>
+            </Card>
+            <a className="rounded-xl border bg-card p-4 shadow-sm transition hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
+               href="/dashboard/school-academics/reports#physical-exams">
+               <h2 className="font-semibold text-primary">Physical exam</h2>
+               <p className="text-sm text-muted-foreground">Choose an exam set by the academic office or create one for your class. Enter marks and let the grading scale calculate the grade.</p>
+            </a>
+         </div>
          <Card className="container p-4 md:p-6">
             <Form
                {...store.form()}

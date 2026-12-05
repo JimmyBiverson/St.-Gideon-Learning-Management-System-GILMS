@@ -8,6 +8,7 @@ use App\Models\Institution;
 use App\Models\InstitutionAcademicEnrollment;
 use App\Models\InstitutionAcademicMarkSubmission;
 use App\Models\InstitutionAuditLog;
+use App\Models\InstitutionPhysicalExam;
 use App\Models\InstitutionTeachingAssignment;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -54,8 +55,9 @@ class AcademicMarkSubmissionService
         int $assignmentId,
         int $studentId,
         array $data,
+        ?int $physicalExamId = null,
     ): InstitutionAcademicMarkSubmission {
-        return DB::transaction(function () use ($teacher, $assignmentId, $studentId, $data): InstitutionAcademicMarkSubmission {
+        return DB::transaction(function () use ($teacher, $assignmentId, $studentId, $data, $physicalExamId): InstitutionAcademicMarkSubmission {
             $institutionId = $this->institutionIdFor($teacher);
             $institution = Institution::query()->findOrFail($institutionId);
             abort_unless($this->institutionAccess->hasPermission($teacher, 'reports.submit', $institution, request()), 403);
@@ -85,10 +87,15 @@ class AcademicMarkSubmissionService
             $period = AcademicPeriod::query()
                 ->where('institution_id', $institutionId)
                 ->findOrFail($assignment->academic_period_id);
+            $exam = $physicalExamId === null ? null : InstitutionPhysicalExam::query()
+                ->where('institution_id', $institutionId)
+                ->where('teaching_assignment_id', $assignment->id)
+                ->findOrFail($physicalExamId);
             $submission = InstitutionAcademicMarkSubmission::query()
                 ->where('institution_id', $institutionId)
                 ->where('teaching_assignment_id', $assignment->id)
                 ->where('student_id', $student->id)
+                ->where('physical_exam_id', $physicalExamId)
                 ->lockForUpdate()
                 ->first();
             $score = $data['score'] ?? null;
@@ -100,15 +107,26 @@ class AcademicMarkSubmissionService
             }
 
             $gradingRules = $submission?->grading_rules_snapshot ?? ($period->grading_rules ?? []);
+            if ($exam) {
+                $gradingRules['maximum_score'] = $exam->maximum_score;
+            }
             $scale = AcademicGradingScale::display($gradingRules);
             $maximumScore = $scale['maximum'];
             if ($score !== null && (float) $score > $maximumScore) {
                 throw ValidationException::withMessages([
-                    'score' => "The score cannot exceed the period's maximum of {$maximumScore}.",
+                    'score' => "The score cannot exceed the maximum of {$maximumScore}.",
                 ]);
             }
             if ($score !== null) {
                 $grade = AcademicGradingScale::grade((float) $score, $scale) ?? $grade;
+            }
+            if ($exam) {
+                $grade = $score === null ? null : AcademicGradingScale::grade((float) $score, $scale);
+                if ($grade === null) {
+                    throw ValidationException::withMessages([
+                        'score' => 'Enter a mark and make sure the academic period has a grading scale covering this score.',
+                    ]);
+                }
             }
 
             if ($submission && ! in_array($submission->status, ['draft', 'rejected'], true)) {
@@ -144,13 +162,14 @@ class AcademicMarkSubmissionService
                     'academic_period_id' => $assignment->academic_period_id,
                     'academic_group_id' => $assignment->academic_group_id,
                     'teaching_assignment_id' => $assignment->id,
+                    'physical_exam_id' => $physicalExamId,
                     'student_id' => $student->id,
                     'period_name_snapshot' => $assignment->period_name_snapshot,
                     'level_snapshot' => $assignment->level_snapshot,
                     'group_name_snapshot' => $assignment->group_name_snapshot,
                     'learning_area_snapshot' => $assignment->learning_area,
                     'course_code_snapshot' => $assignment->course_code,
-                    'grading_rules_snapshot' => $period->grading_rules ?? [],
+                    'grading_rules_snapshot' => $gradingRules,
                     ...$attributes,
                 ]);
             }
@@ -168,6 +187,17 @@ class AcademicMarkSubmissionService
 
             return $submission->refresh();
         });
+    }
+
+    public function reportMarks(Collection $approvedMarks, Collection $physicalExams): Collection
+    {
+        if ($physicalExams->isEmpty()) {
+            return $approvedMarks->whereNull('physical_exam_id')->take(1);
+        }
+
+        $marks = $approvedMarks->whereIn('physical_exam_id', $physicalExams->pluck('id'));
+
+        return $marks->count() === $physicalExams->count() ? $marks : collect();
     }
 
     public function submit(int $submissionId, User $teacher): InstitutionAcademicMarkSubmission
@@ -329,11 +359,14 @@ class AcademicMarkSubmissionService
                 ->where('status', 'approved')
                 ->whereNull('academic_report_id')
                 ->lockForUpdate()
+                ->with('physicalExam:id,title')
                 ->get();
-            $assignments = $this->expectedAssignments($allAssignments, $submissions->pluck('teaching_assignment_id'));
-            $submissions = $submissions
-                ->whereIn('teaching_assignment_id', $assignments->modelKeys())
-                ->keyBy('teaching_assignment_id');
+            $exams = InstitutionPhysicalExam::query()->where('institution_id', $institutionId)
+                ->whereIn('teaching_assignment_id', $allAssignments->modelKeys())->get()->groupBy('teaching_assignment_id');
+            $submissions = $submissions->groupBy('teaching_assignment_id')
+                ->map(fn (Collection $rows, int $id) => $this->reportMarks($rows, $exams->get($id, collect())))
+                ->filter(fn (Collection $rows) => $rows->isNotEmpty());
+            $assignments = $this->expectedAssignments($allAssignments, $submissions->keys());
 
             if ($assignments->contains(fn (InstitutionTeachingAssignment $assignment): bool => ! $submissions->has($assignment->id))) {
                 throw ValidationException::withMessages([
@@ -341,8 +374,29 @@ class AcademicMarkSubmissionService
                 ]);
             }
 
-            $results = $assignments->map(function (InstitutionTeachingAssignment $assignment) use ($submissions): array {
-                $submission = $submissions->get($assignment->id);
+            $scale = AcademicGradingScale::display($period->grading_rules ?? []);
+            $results = $assignments->map(function (InstitutionTeachingAssignment $assignment) use ($submissions, $scale): array {
+                $rows = $submissions->get($assignment->id);
+                $submission = $rows->first();
+                if ($submission->physical_exam_id) {
+                    $earned = (float) $rows->sum('score');
+                    $available = $rows->sum(fn ($row) => AcademicGradingScale::display($row->grading_rules_snapshot ?? [])['maximum']);
+                    $score = $earned / $available * $scale['maximum'];
+
+                    return [
+                        'item' => $submission->learning_area_snapshot,
+                        'course_code' => $submission->course_code_snapshot,
+                        'score' => round($score, 2),
+                        'grade' => AcademicGradingScale::grade($score, $scale),
+                        'comment' => $rows->pluck('comment')->filter()->implode(' · ') ?: null,
+                        'assessments' => $rows->map(fn ($row) => [
+                            'title' => $row->physicalExam?->title,
+                            'score' => (float) $row->score,
+                            'maximum' => AcademicGradingScale::display($row->grading_rules_snapshot ?? [])['maximum'],
+                            'grade' => $row->grade,
+                        ])->values()->all(),
+                    ];
+                }
 
                 return [
                     'item' => $submission->learning_area_snapshot,
@@ -352,6 +406,9 @@ class AcademicMarkSubmissionService
                     'comment' => $submission->comment,
                 ];
             })->all();
+            $scored = collect($results)->whereNotNull('score');
+            $overallScore = $scored->avg('score');
+            $overallGrade = $overallScore === null ? null : AcademicGradingScale::grade($overallScore, $scale);
 
             $report = AcademicReport::query()->create([
                 'institution_id' => $institutionId,
@@ -362,19 +419,22 @@ class AcademicMarkSubmissionService
                 'level_snapshot' => $period->level,
                 'grading_rules_snapshot' => $period->grading_rules ?? [],
                 'results' => $results,
+                'summary' => $submissions->flatten(1)->contains(fn ($row) => $row->physical_exam_id !== null) && $overallGrade !== null
+                    ? sprintf('Overall physical exam grade: %s (%.2f%% average across %d scored learning areas).', $overallGrade, $overallScore / $scale['maximum'] * 100, $scored->count())
+                    : null,
                 'online_results' => $this->onlineExamAccess->snapshotResults($student, $period->id),
                 'status' => 'draft',
             ]);
 
             InstitutionAcademicMarkSubmission::query()
                 ->where('institution_id', $institutionId)
-                ->whereIn('id', $submissions->modelKeys())
+                ->whereIn('id', $submissions->only($assignments->modelKeys())->flatten(1)->pluck('id'))
                 ->update(['academic_report_id' => $report->id]);
 
             $this->audit($institutionId, $actor, $student->id, 'academic_report.compiled', [
                 'report_id' => $report->id,
                 'period_id' => $period->id,
-                'mark_submission_ids' => $submissions->modelKeys(),
+                'mark_submission_ids' => $submissions->only($assignments->modelKeys())->flatten(1)->pluck('id')->all(),
             ]);
 
             return $report;

@@ -16,6 +16,7 @@ class InstitutionAcademicMarkSubmission extends Model
         'academic_period_id',
         'academic_group_id',
         'teaching_assignment_id',
+        'physical_exam_id',
         'student_id',
         'submitted_by',
         'reviewed_by',
@@ -60,6 +61,11 @@ class InstitutionAcademicMarkSubmission extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(User::class, 'student_id');
+    }
+
+    public function physicalExam(): BelongsTo
+    {
+        return $this->belongsTo(InstitutionPhysicalExam::class);
     }
 
     public function submittedBy(): BelongsTo

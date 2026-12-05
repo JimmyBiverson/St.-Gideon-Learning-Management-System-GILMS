@@ -133,6 +133,8 @@ Route::middleware(['auth', 'role:instructor,admin'])->prefix('dashboard')->group
 */
 Route::middleware(['auth', 'role:student,instructor,admin'])->group(function () {
     Route::get('lessons/{lesson}/document/{filename}', [CourseController::class, 'document'])->name('lessons.document');
+    Route::get('lessons/{lesson}/notes/download', [CourseController::class, 'downloadTopicText'])->name('lessons.notes.text');
+    Route::get('lesson-notes/{resource}/download', [CourseController::class, 'downloadTopicResource'])->name('lessons.notes.resource');
     Route::post('courses/course/enrollments', [CourseEnrollmentController::class, 'store'])->name('course-enrollments.store');
 
     // Course Coupon Verify

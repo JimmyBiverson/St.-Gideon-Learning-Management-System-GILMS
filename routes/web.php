@@ -101,6 +101,9 @@ Route::middleware(['web'])->group(function () {
             Route::post('mark-submissions', [SchoolReportController::class, 'storeMarkSubmission'])
                 ->middleware('institution.permission:reports.submit')
                 ->name('mark-submissions.store');
+            Route::post('physical-exams', [SchoolReportController::class, 'storePhysicalExam'])
+                ->middleware('institution.permission:reports.submit,institution.academics.manage')
+                ->name('physical-exams.store');
             Route::post('mark-submissions/{submission}/submit', [SchoolReportController::class, 'submitMark'])
                 ->middleware('institution.permission:reports.submit')
                 ->name('mark-submissions.submit');

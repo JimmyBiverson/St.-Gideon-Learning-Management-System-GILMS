@@ -6,6 +6,7 @@ use App\Models\AcademicPeriod;
 use App\Models\AcademicReport;
 use App\Models\InstitutionAcademicEnrollment;
 use App\Models\InstitutionAcademicMarkSubmission;
+use App\Models\InstitutionPhysicalExam;
 use App\Models\InstitutionTeachingAssignment;
 use App\Models\Institution;
 use App\Models\InstitutionMembership;
@@ -55,6 +56,10 @@ class SchoolReportController extends Controller
         $entryAssignments = in_array('reports.submit', $permissions, true)
             ? $activeAssignments->where('teacher_user_id', $actor->id)->values()
             : collect();
+        $canManageAcademics = in_array('institution.academics.manage', $permissions, true);
+        $examAssignments = $canManageAcademics ? $activeAssignments : $entryAssignments;
+        $physicalExams = InstitutionPhysicalExam::query()->where('institution_id', $institution->id)
+            ->orderBy('id')->get()->groupBy('teaching_assignment_id');
 
         $enrollments = InstitutionAcademicEnrollment::query()
             ->where('institution_id', $institution->id)
@@ -73,6 +78,7 @@ class SchoolReportController extends Controller
                 'academicPeriod:id,name',
                 'academicGroup:id,name',
                 'teachingAssignment:id,learning_area,course_code',
+                'physicalExam:id,title',
             ]);
 
         if (! $canReviewMarks) {
@@ -87,6 +93,8 @@ class SchoolReportController extends Controller
             'id' => $submission->id,
             'score' => $submission->score,
             'grade' => $submission->grade,
+            'physical_exam_id' => $submission->physical_exam_id,
+            'exam_title' => $submission->physicalExam?->title,
             'comment' => $submission->comment,
             'status' => $submission->status,
             'review_note' => $submission->review_note,
@@ -121,7 +129,7 @@ class SchoolReportController extends Controller
             ],
         ];
         $submissionCards = $submissionQuery->latest('id')->limit(500)->get()->map($submissionCard)->values();
-        $submissionsByAssignmentAndStudent = $submissionCards->keyBy(
+        $submissionsByAssignmentAndStudent = $submissionCards->groupBy(
             fn (array $submission): string => "{$submission['teaching_assignment_id']}:{$submission['student_id']}",
         );
         $enrollmentsByPeriodAndGroup = $enrollments->groupBy(
@@ -131,17 +139,18 @@ class SchoolReportController extends Controller
         $assignments = $entryAssignments->map(function (InstitutionTeachingAssignment $assignment) use (
             $enrollmentsByPeriodAndGroup,
             $submissionsByAssignmentAndStudent,
+            $physicalExams,
         ): array {
             $key = "{$assignment->academic_period_id}:{$assignment->academic_group_id}";
             $learners = $enrollmentsByPeriodAndGroup->get($key, collect())
                 ->map(function (InstitutionAcademicEnrollment $enrollment) use ($assignment, $submissionsByAssignmentAndStudent): array {
-                    $submission = $submissionsByAssignmentAndStudent->get("{$assignment->id}:{$enrollment->student_id}");
+                    $submissions = $submissionsByAssignmentAndStudent->get("{$assignment->id}:{$enrollment->student_id}", collect());
 
                     return [
                         'id' => $enrollment->student->id,
                         'name' => $enrollment->student->name,
                         'email' => $enrollment->student->email,
-                        'submission' => $submission,
+                        'submissions' => $submissions->values(),
                     ];
                 })
                 ->values();
@@ -154,6 +163,7 @@ class SchoolReportController extends Controller
                 'period_name' => $assignment->period_name_snapshot,
                 'level' => $assignment->level_snapshot,
                 'grading_scale' => AcademicGradingScale::display($assignment->academicPeriod->grading_rules ?? []),
+                'physical_exams' => $physicalExams->get($assignment->id, collect())->map->only(['id', 'title', 'maximum_score'])->values(),
                 'learners' => $learners,
             ];
         })->values();
@@ -195,8 +205,8 @@ class SchoolReportController extends Controller
                 ->where('institution_id', $institution->id)
                 ->where('status', 'approved')
                 ->whereNull('academic_report_id')
-                ->get(['academic_period_id', 'academic_group_id', 'student_id', 'teaching_assignment_id'])
-                ->keyBy(fn (InstitutionAcademicMarkSubmission $submission): string => "{$submission->academic_period_id}:{$submission->academic_group_id}:{$submission->student_id}:{$submission->teaching_assignment_id}");
+                ->get(['academic_period_id', 'academic_group_id', 'student_id', 'teaching_assignment_id', 'physical_exam_id'])
+                ->groupBy(fn (InstitutionAcademicMarkSubmission $submission): string => "{$submission->academic_period_id}:{$submission->academic_group_id}:{$submission->student_id}:{$submission->teaching_assignment_id}");
             $allAssignments = InstitutionTeachingAssignment::query()
                 ->where('institution_id', $institution->id)
                 ->get();
@@ -213,15 +223,19 @@ class SchoolReportController extends Controller
                 $assignmentsByPeriodAndGroup,
                 $reportKeys,
                 $marks,
+                $physicalExams,
             ): array {
                 $key = "{$enrollment->academic_period_id}:{$enrollment->academic_group_id}";
                 $allGroupAssignments = $assignmentsByPeriodAndGroup->get($key, collect());
                 $approvedAssignmentIds = $allGroupAssignments
-                    ->filter(fn (InstitutionTeachingAssignment $assignment): bool => $approvedMarks->has("{$enrollment->academic_period_id}:{$enrollment->academic_group_id}:{$enrollment->student_id}:{$assignment->id}"))
+                    ->filter(fn (InstitutionTeachingAssignment $assignment): bool => $marks->reportMarks(
+                        $approvedMarks->get("{$key}:{$enrollment->student_id}:{$assignment->id}", collect()),
+                        $physicalExams->get($assignment->id, collect()),
+                    )->isNotEmpty())
                     ->pluck('id');
                 $groupAssignments = $marks->expectedAssignments($allGroupAssignments, $approvedAssignmentIds);
                 $approvedCount = $groupAssignments->filter(
-                    fn (InstitutionTeachingAssignment $assignment): bool => $approvedMarks->has("{$enrollment->academic_period_id}:{$enrollment->academic_group_id}:{$enrollment->student_id}:{$assignment->id}"),
+                    fn (InstitutionTeachingAssignment $assignment): bool => $approvedAssignmentIds->contains($assignment->id),
                 )->count();
 
                 return [
@@ -245,6 +259,12 @@ class SchoolReportController extends Controller
             ],
             'permissions' => $permissions,
             'assignments' => $assignments,
+            'examAssignments' => $examAssignments->map(fn ($assignment) => [
+                'id' => $assignment->id,
+                'label' => "{$assignment->period_name_snapshot} · {$assignment->group_name_snapshot} · {$assignment->learning_area}",
+                'teacher_id' => $assignment->teacher_user_id,
+                'physical_exams' => $physicalExams->get($assignment->id, collect())->map->only(['id', 'title', 'maximum_score'])->values(),
+            ])->values(),
             'markSubmissions' => $submissionCards,
             'reviewQueue' => $reviewQueue->map($submissionCard)->values(),
             'compileTargets' => $compileTargets,
@@ -410,6 +430,7 @@ class SchoolReportController extends Controller
         $data = $request->validate([
             'teaching_assignment_id' => ['required', 'integer'],
             'student_id' => ['required', 'integer'],
+            'physical_exam_id' => ['nullable', 'integer', 'min:1'],
             'score' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
             'grade' => ['nullable', 'string', 'max:12'],
             'comment' => ['nullable', 'string', 'max:500'],
@@ -426,9 +447,45 @@ class SchoolReportController extends Controller
                 'grade' => $data['grade'] ?? null,
                 'comment' => $data['comment'] ?? null,
             ],
+            isset($data['physical_exam_id']) ? (int) $data['physical_exam_id'] : null,
         );
 
         return back()->with('success', 'Mark saved as a draft.');
+    }
+
+    public function storePhysicalExam(Request $request, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $institution = $this->currentInstitution($request, $access);
+        $actor = $request->user();
+        $canManage = $access->hasPermission($actor, 'institution.academics.manage', $institution, $request);
+        $data = $request->validate([
+            'exam_assignment_id' => ['required', 'integer'],
+            'exam_title' => ['required', 'string', 'max:150'],
+            'exam_maximum' => ['required', 'numeric', 'min:1', 'max:999999.99', 'decimal:0,2'],
+        ]);
+
+        \DB::transaction(function () use ($institution, $actor, $canManage, $data): void {
+            $assignment = InstitutionTeachingAssignment::query()->where('institution_id', $institution->id)
+                ->where('is_active', true)->when(! $canManage, fn ($query) => $query->where('teacher_user_id', $actor->id))
+                ->with('academicPeriod')->lockForUpdate()->findOrFail($data['exam_assignment_id']);
+            if (AcademicGradingScale::display($assignment->academicPeriod->grading_rules ?? [])['bands'] === []) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['exam_assignment_id' => 'An administrator must save the period’s grading scale before you create a physical exam.']);
+            }
+            $existing = InstitutionPhysicalExam::query()->where('institution_id', $institution->id)
+                ->where('teaching_assignment_id', $assignment->id)->where('title', $data['exam_title']);
+            if ($existing->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['exam_title' => 'This class and subject already have an exam with this name.']);
+            }
+            InstitutionPhysicalExam::query()->create([
+                'institution_id' => $institution->id,
+                'teaching_assignment_id' => $assignment->id,
+                'created_by' => $actor->id,
+                'title' => $data['exam_title'],
+                'maximum_score' => $data['exam_maximum'],
+            ]);
+        });
+
+        return back()->with('success', 'Physical exam saved. The assigned teacher can now select it and enter marks.');
     }
 
     public function submitMark(

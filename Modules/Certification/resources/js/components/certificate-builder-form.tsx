@@ -1,4 +1,5 @@
 import InputError from '@/components/input-error';
+import { resolveImageUrl } from '@/lib/media-url';
 import { Button } from '@/components/ui/button';
 import {
    Card,
@@ -131,7 +132,7 @@ const CertificateBuilderForm = ({
                               {logoPreview && (
                                  <div className="h-20 w-20 overflow-hidden rounded border">
                                     <img
-                                       src={logoPreview}
+                                       src={resolveImageUrl(logoPreview)}
                                        alt="Logo preview"
                                        className="h-full w-full object-contain"
                                     />

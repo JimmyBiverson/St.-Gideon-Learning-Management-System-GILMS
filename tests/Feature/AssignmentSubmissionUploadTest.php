@@ -95,6 +95,36 @@ it('creates a subject with an optional teaching document and serves it to an enr
     $this->get($lesson->lesson_src.'?download=1')->assertDownload('Term-work.pdf');
 });
 
+it('shows topic notes and serves their downloads only to enrolled learners and course staff', function () {
+    if (\DB::getDriverName() === 'sqlite') {
+        \DB::connection()->getPdo()->sqliteCreateFunction('TIME_TO_SEC', function (?string $duration): int {
+            [$hours, $minutes, $seconds] = array_pad(explode(':', $duration ?? ''), 3, 0);
+
+            return (int) $hours * 3600 + (int) $minutes * 60 + (int) $seconds;
+        }, 1);
+    }
+    $this->course->update(['mode' => 'public']);
+    Storage::fake('public');
+    Storage::disk('public')->put('lessons/notes.txt', 'Attached notes');
+    $lesson = $this->course->sections()->create(['title' => 'Week 1'])->section_lessons()->create([
+        'title' => 'Photosynthesis', 'course_id' => $this->course->id,
+        'lesson_type' => 'text', 'lesson_src' => '<p>Plants use light.</p>', 'status' => 1,
+    ]);
+    $resource = $lesson->resources()->create(['title' => 'Worksheet', 'type' => 'file', 'resource' => '/storage/lessons/notes.txt']);
+    $details = route('course.details', [$this->course->slug, $this->course->id]);
+    $text = route('lessons.notes.text', $lesson);
+    $file = route('lessons.notes.resource', $resource);
+
+    $this->actingAs($this->otherStudent)->get($details)->assertInertia(fn ($page) => $page->where('topicNotes', null));
+    $this->get($text)->assertForbidden();
+    $this->get($file)->assertForbidden();
+    $this->actingAs($this->student)->get($details)->assertInertia(fn ($page) => $page
+        ->where('topicNotes.0.topics.0.text', '<p>Plants use light.</p>')
+        ->where('topicNotes.0.topics.0.files.0.title', 'Worksheet'));
+    expect($this->get($text)->assertDownload('topic-'.$lesson->id.'-notes.txt')->streamedContent())->toBe('Plants use light.');
+    $this->get($file)->assertDownload('notes.txt');
+});
+
 it('accepts and serves a profile photo above the old upload limit', function () {
     Storage::fake('public');
     $this->actingAs($this->student)->post(route('student.profile.update'), [

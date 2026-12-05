@@ -11,8 +11,9 @@ import Curriculum from './partials/curriculum';
 import Details from './partials/details';
 import Instructor from './partials/instructor';
 import Overview from './partials/overview';
+import TopicNotes from './partials/topic-notes';
 
-const Show = ({ course, system, translate }: CourseDetailsProps) => {
+const Show = ({ course, system, translate, topicNotes }: CourseDetailsProps) => {
    const { button, frontend } = translate;
 
    const tabs = [
@@ -25,6 +26,11 @@ const Show = ({ course, system, translate }: CourseDetailsProps) => {
          value: 'curriculum',
          label: button.curriculum,
          Component: <Curriculum course={course} />,
+      },
+      {
+         value: 'notes',
+         label: 'Topic notes',
+         Component: <TopicNotes sections={topicNotes} />,
       },
       {
          value: 'details',

@@ -21,6 +21,7 @@ interface ReportPageProps extends SharedData {
          score: string | number | null;
          grade: string | null;
          comment: string | null;
+         assessments?: Array<{ title: string; score: number; maximum: number; grade: string | null }>;
       }> | null;
       online_results: Array<{
          exam: string;
@@ -137,7 +138,14 @@ const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
                            <tbody>
                               {report.results.map((result, index) => (
                                  <tr key={`${result.item}-${index}`} className="border-b">
-                                    <td className="px-4 py-3 font-medium">{result.item}</td>
+                                    <td className="px-4 py-3 font-medium">
+                                       {result.item}
+                                       {Boolean(result.assessments?.length) && <ul className="mt-1 space-y-1 text-xs font-normal text-muted-foreground print:text-black">
+                                          {result.assessments?.map(assessment => <li key={assessment.title}>
+                                             {assessment.title} · {assessment.score} / {assessment.maximum}{assessment.grade ? ` · ${assessment.grade}` : ''}
+                                          </li>)}
+                                       </ul>}
+                                    </td>
                                     <td className="px-4 py-3 text-right tabular-nums">{result.score ?? '—'}</td>
                                     <td className="px-4 py-3">{result.grade ?? '—'}</td>
                                     <td className="px-4 py-3">{result.comment ?? '—'}</td>
@@ -154,7 +162,7 @@ const Report = ({ report, access, pendingRequest }: ReportPageProps) => {
                      ))}
                      {report.summary && (
                         <div className="mt-6 rounded-xl bg-muted/40 p-4 print:border print:bg-white print:text-black">
-                           <h2 className="font-semibold">Report comment</h2>
+                           <h2 className="font-semibold">Report summary</h2>
                            <p className="mt-2 text-sm leading-6">{report.summary}</p>
                         </div>
                      )}

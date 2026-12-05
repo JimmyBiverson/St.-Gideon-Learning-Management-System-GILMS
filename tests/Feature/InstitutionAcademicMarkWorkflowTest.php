@@ -74,6 +74,56 @@ it('grades existing instructors’ marks from the period scale and preserves the
         ->missing('reports.0.results'));
 });
 
+it('lets a teacher use an admin-set physical exam and combines differently weighted papers into a graded report', function () {
+    $institution = Institution::factory()->create(['academic_level' => 'secondary']);
+    $admin = createMarkWorkflowMember($institution, 'admin', true);
+    $teacher = createMarkWorkflowMember($institution, 'instructor');
+    $otherTeacher = createMarkWorkflowMember($institution, 'instructor');
+    $student = createMarkWorkflowMember($institution, 'student');
+    $period = AcademicPeriod::factory()->create([
+        'institution_id' => $institution->id, 'level' => 'secondary',
+        'grading_rules' => ['maximum_score' => 100, 'scale' => [
+            ['minimum' => 0, 'maximum' => 49, 'grade' => 'F9'],
+            ['minimum' => 50, 'maximum' => 60, 'grade' => 'C5'],
+            ['minimum' => 61, 'maximum' => 100, 'grade' => 'C4'],
+        ]],
+    ]);
+    $group = createMarkWorkflowGroup($institution);
+    createMarkWorkflowEnrollment($institution, $period, $group, $student);
+    $assignment = createMarkWorkflowAssignment($institution, $period, $group, $teacher, $admin, 'Science');
+    $examUrl = route('school-academics.physical-exams.store');
+    $paper = ['exam_assignment_id' => $assignment->id, 'exam_title' => 'Paper 1', 'exam_maximum' => 40];
+    $this->actingAs($otherTeacher)->post($examUrl, $paper)->assertForbidden();
+    $this->actingAs($admin)->post($examUrl, $paper)->assertSessionHasNoErrors();
+    $this->actingAs($teacher)->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
+        ->where('assignments.0.physical_exams.0.title', 'Paper 1'));
+    $this->post($examUrl, [...$paper, 'exam_title' => 'Paper 2', 'exam_maximum' => 60])->assertSessionHasNoErrors();
+
+    foreach ([['Paper 1', 20, 'C5'], ['Paper 2', 50, 'C4']] as [$title, $score, $grade]) {
+        $exam = \App\Models\InstitutionPhysicalExam::where('title', $title)->firstOrFail();
+        $data = ['teaching_assignment_id' => $assignment->id, 'student_id' => $student->id, 'physical_exam_id' => $exam->id];
+        $markUrl = route('school-academics.mark-submissions.store');
+        $this->actingAs($teacher)->post($markUrl, [...$data, 'score' => 100])->assertSessionHasErrors('score');
+        $this->post($markUrl, [...$data, 'score' => $score, 'grade' => 'Ignored'])->assertSessionHasNoErrors();
+        $mark = \App\Models\InstitutionAcademicMarkSubmission::where('physical_exam_id', $exam->id)->sole();
+        expect($mark->grade)->toBe($grade);
+        $this->post(route('school-academics.mark-submissions.submit', $mark))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('school-academics.mark-submissions.review', $mark), ['decision' => 'approve'])->assertSessionHasNoErrors();
+        if ($title === 'Paper 1') {
+            $this->post(route('school-academics.reports.compile'), ['student_id' => $student->id, 'academic_period_id' => $period->id])
+                ->assertSessionHasErrors('student_id');
+        }
+    }
+
+    $this->post(route('school-academics.reports.compile'), ['student_id' => $student->id, 'academic_period_id' => $period->id])
+        ->assertSessionHasNoErrors();
+    $report = AcademicReport::where('student_id', $student->id)->sole();
+    expect((float) $report->results[0]['score'])->toBe(70.0)
+        ->and($report->results[0]['grade'])->toBe('C4')
+        ->and($report->results[0]['assessments'])->toHaveCount(2)
+        ->and($report->summary)->toContain('C4 (70.00%');
+});
+
 function createMarkWorkflowMember(Institution $institution, string $platformRole, bool $isDefault = false): User
 {
     $user = User::factory()->create([

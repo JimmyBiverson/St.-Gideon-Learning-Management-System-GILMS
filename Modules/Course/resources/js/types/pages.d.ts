@@ -48,4 +48,9 @@ interface CourseDetailsProps extends SharedData {
    wishlists: CourseWishlist[];
    reviews: Pagination<CourseReview>;
    totalReviews: CourseTotalReview;
+   topicNotes: Array<{
+      id: number;
+      title: string;
+      topics: Array<{ id: number; title: string; text: string | null; download: string | null; files: Array<{ title: string; url: string; download: boolean; view?: string | null }> }>;
+   }> | null;
 }
