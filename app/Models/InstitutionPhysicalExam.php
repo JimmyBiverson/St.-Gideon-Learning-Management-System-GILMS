@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class InstitutionPhysicalExam extends Model
 {
-    protected $fillable = ['institution_id', 'teaching_assignment_id', 'created_by', 'title', 'maximum_score', 'scheduled_on', 'instructions'];
+    protected $fillable = ['institution_id', 'teaching_assignment_id', 'created_by', 'title', 'maximum_score', 'scheduled_on', 'instructions', 'assessment_code'];
 
     protected $casts = ['maximum_score' => 'decimal:2', 'scheduled_on' => 'date'];
 

@@ -21,6 +21,8 @@ class InstitutionTeachingAssignment extends Model
         'learning_area',
         'course_code',
         'lms_course_id',
+        'include_in_total',
+        'include_in_aggregate',
         'active_area_key',
         'period_name_snapshot',
         'level_snapshot',
@@ -30,6 +32,8 @@ class InstitutionTeachingAssignment extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
+        'include_in_total' => 'boolean',
+        'include_in_aggregate' => 'boolean',
     ];
 
     public function academicPeriod(): BelongsTo

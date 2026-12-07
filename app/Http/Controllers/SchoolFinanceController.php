@@ -117,6 +117,8 @@ class SchoolFinanceController extends Controller
             'name' => ['required', 'string', 'max:80'],
             'starts_on' => ['required', 'date'],
             'ends_on' => ['required', 'date', 'after_or_equal:starts_on'],
+            'academic_year' => ['nullable', 'string', 'max:24'],
+            'use_primary_weights' => ['sometimes', 'boolean'],
             'grading_rules' => ['nullable', 'json'],
         ]);
 
@@ -143,7 +145,9 @@ class SchoolFinanceController extends Controller
             'name' => $data['name'],
             'starts_on' => $data['starts_on'],
             'ends_on' => $data['ends_on'],
-            'grading_rules' => $gradingRules,
+            'grading_rules' => ($data['use_primary_weights'] ?? false) && $level === 'primary'
+                ? [...$gradingRules, 'weighted' => \App\Services\WeightedAcademicResults::primaryDefaults()] : $gradingRules,
+            'academic_year' => $data['academic_year'] ?? null,
             'level' => $level,
         ]);
 

@@ -203,11 +203,16 @@ const AcademicRosters = (props: AcademicRostersProps) => {
       parent_id: '',
    });
    const enrollmentForm = useForm({
+      admission_number: '',
+      sex: '',
       student_id: '',
       academic_period_id: '',
       academic_group_id: '',
    });
+   const guardianForm = useForm({ student_id: '', guardian_email: '', remove: false });
    const assignmentForm = useForm({
+      include_in_total: true,
+      include_in_aggregate: true,
       teacher_user_id: '',
       academic_period_id: '',
       academic_group_id: '',
@@ -269,6 +274,21 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                Institution level is required before creating groups. Existing custom academic terminology remains unchanged.
             </div>
          )}
+         {can('institution.students.manage') && <details className="rounded-xl border bg-card p-4">
+            <summary className="cursor-pointer font-semibold">Guardian access to report cards</summary>
+            <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={event => {
+               event.preventDefault();
+               guardianForm.post(`${rosterUrl}/guardians`, { preserveScroll: true });
+            }}>
+               <label className="grid gap-1 text-sm">Learner<select required className="h-9 rounded border bg-background px-2" value={guardianForm.data.student_id} onChange={event => guardianForm.setData('student_id', event.target.value)}>
+                  <option value="">Choose a learner</option>{students.map(student => <option key={student.id} value={student.id}>{student.name}</option>)}
+               </select></label>
+               <label className="grid gap-1 text-sm">Guardian account email<Input required type="email" value={guardianForm.data.guardian_email} onChange={event => guardianForm.setData('guardian_email', event.target.value)} /></label>
+               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={guardianForm.data.remove} onChange={event => guardianForm.setData('remove', event.target.checked)} /> Remove existing access</label>
+               <Button disabled={guardianForm.processing}>Save guardian access</Button>
+               {Object.entries(guardianForm.errors).map(([key, message]) => <InputError key={key} message={message} />)}
+            </form>
+         </details>}
 
          <div className="grid gap-5 xl:grid-cols-2">
             {can('institution.academics.manage') && (
@@ -383,6 +403,10 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                      </div>
                      <PeriodSelect id="enrollment-period" periods={periods} value={enrollmentForm.data.academic_period_id} onChange={(value) => enrollmentForm.setData('academic_period_id', value)} error={enrollmentForm.errors.academic_period_id} />
                      <GroupSelect id="enrollment-group" groups={groups} value={enrollmentForm.data.academic_group_id} onChange={(value) => enrollmentForm.setData('academic_group_id', value)} error={enrollmentForm.errors.academic_group_id} />
+                     <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="grid gap-1 text-sm">Admission no. or LIN (optional)<Input maxLength={40} value={enrollmentForm.data.admission_number} onChange={event => enrollmentForm.setData('admission_number', event.target.value)} /></label>
+                        <label className="grid gap-1 text-sm">Sex for the report card (optional)<Input maxLength={20} value={enrollmentForm.data.sex} onChange={event => enrollmentForm.setData('sex', event.target.value)} /></label>
+                     </div>
                      <Button type="submit" disabled={enrollmentForm.processing || students.length === 0 || periods.length === 0 || activeGroups.length === 0}>
                         {enrollmentForm.processing ? 'Enrolling…' : 'Enroll learner'}
                      </Button>
@@ -436,7 +460,10 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                         <Label htmlFor="assignment-code">{tertiary ? 'Course code' : 'Subject code (optional)'}</Label>
                         <Input id="assignment-code" required={tertiary} maxLength={30} value={assignmentForm.data.course_code} onChange={(event) => assignmentForm.setData('course_code', event.target.value)} placeholder={tertiary ? 'IS2101' : 'Optional'} />
                         <InputError message={assignmentForm.errors.course_code} />
+                        <p className="text-xs text-muted-foreground">Use the same subject codes when mapping compulsory aggregate subjects.</p>
                      </div>
+                     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={assignmentForm.data.include_in_total} onChange={event => assignmentForm.setData('include_in_total', event.target.checked)} /> Include this subject in total and average</label>
+                     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={assignmentForm.data.include_in_aggregate} onChange={event => assignmentForm.setData('include_in_aggregate', event.target.checked)} /> Eligible for aggregate</label>
                      <div className="xl:col-span-5">
                         <Button type="submit" disabled={assignmentForm.processing || staff.length === 0 || periods.length === 0 || activeGroups.length === 0}>
                            {assignmentForm.processing ? 'Assigning…' : 'Assign teacher'}

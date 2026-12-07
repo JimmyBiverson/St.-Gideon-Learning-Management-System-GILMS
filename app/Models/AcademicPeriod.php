@@ -18,6 +18,7 @@ class AcademicPeriod extends Model
         'level',
         'starts_on',
         'ends_on',
+        'academic_year',
         'grading_rules',
         'fee_clearance_percentage',
         'online_exam_allowance',

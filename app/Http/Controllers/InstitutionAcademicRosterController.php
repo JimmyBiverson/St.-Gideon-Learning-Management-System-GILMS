@@ -246,6 +246,8 @@ class InstitutionAcademicRosterController extends Controller
             'student_id' => ['required', 'integer'],
             'academic_period_id' => ['required', 'integer'],
             'academic_group_id' => ['required', 'integer'],
+            'admission_number' => ['nullable', 'string', 'max:40'],
+            'sex' => ['nullable', 'string', 'max:20'],
         ]);
 
         $institution = $this->currentInstitution($request, $access);
@@ -288,7 +290,7 @@ class InstitutionAcademicRosterController extends Controller
         $actor = $request->user();
         abort_unless($actor instanceof User, 401);
 
-        DB::transaction(function () use ($institution, $actor, $student, $period, $group): void {
+        DB::transaction(function () use ($institution, $actor, $student, $period, $group, $data): void {
             $enrollment = InstitutionAcademicEnrollment::query()->create([
                 'institution_id' => $institution->id,
                 'academic_period_id' => $period->id,
@@ -300,6 +302,8 @@ class InstitutionAcademicRosterController extends Controller
                 'level_snapshot' => $period->level,
                 'group_name_snapshot' => $group->name,
                 'group_type_snapshot' => $group->group_type,
+                'admission_number' => $data['admission_number'] ?? null,
+                'sex' => $data['sex'] ?? null,
             ]);
 
             $this->audit($institution, $actor, $student->id, 'academic_enrollment.created', [
@@ -315,6 +319,30 @@ class InstitutionAcademicRosterController extends Controller
         return back()->with('success', 'Learner enrolled in the academic group.');
     }
 
+    public function linkGuardian(Request $request, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $institution = $this->currentInstitution($request, $access);
+        $data = $request->validate(['student_id' => ['required', 'integer'], 'guardian_email' => ['required', 'email', 'max:255'],
+            'remove' => ['sometimes', 'boolean']]);
+        $members = User::query()->whereHas('institutionMemberships', fn ($query) => $query
+            ->where('institution_id', $institution->id)->where('status', 'active'));
+        $student = (clone $members)->students()->findOrFail($data['student_id']);
+        $guardian = $members->where('email', $data['guardian_email'])->firstOrFail();
+        abort_if($student->id === $guardian->id, 422, 'A learner cannot be linked to their own account.');
+        $link = ['institution_id' => $institution->id, 'guardian_id' => $guardian->id, 'student_id' => $student->id];
+        DB::transaction(function () use ($request, $institution, $student, $link, $data): void {
+            if ($data['remove'] ?? false) {
+                DB::table('institution_guardian_learners')->where($link)->delete();
+            } else {
+                DB::table('institution_guardian_learners')->upsert($link, array_keys($link), ['guardian_id']);
+            }
+            $this->audit($institution, $request->user(), $student->id, ($data['remove'] ?? false) ? 'guardian.unlinked' : 'guardian.linked',
+                ['guardian_id' => $link['guardian_id']]);
+        });
+
+        return back()->with('success', ($data['remove'] ?? false) ? 'Guardian access removed.' : 'Guardian linked to this learner.');
+    }
+
     public function storeTeachingAssignment(Request $request, InstitutionRoleAccess $access): RedirectResponse
     {
         $institution = $this->currentInstitution($request, $access);
@@ -324,6 +352,8 @@ class InstitutionAcademicRosterController extends Controller
             'academic_group_id' => ['required', 'integer'],
             'learning_area' => ['required', 'string', 'max:100'],
             'course_code' => [$institution->academic_level === 'tertiary' ? 'required' : 'nullable', 'string', 'max:30'],
+            'include_in_total' => ['sometimes', 'boolean'],
+            'include_in_aggregate' => ['sometimes', 'boolean'],
         ]);
 
         $period = AcademicPeriod::query()
@@ -389,6 +419,8 @@ class InstitutionAcademicRosterController extends Controller
                 'assigned_by' => $actor->id,
                 'learning_area' => $learningArea,
                 'course_code' => $data['course_code'] ?? null,
+                'include_in_total' => $data['include_in_total'] ?? true,
+                'include_in_aggregate' => $data['include_in_aggregate'] ?? true,
                 'active_area_key' => $activeAreaKey,
                 'period_name_snapshot' => $period->name,
                 'level_snapshot' => $period->level,

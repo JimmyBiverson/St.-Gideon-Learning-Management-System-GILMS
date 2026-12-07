@@ -69,10 +69,11 @@ const Report = ({ report, presentation, access, pendingRequest }: ReportPageProp
                         <Printer aria-hidden="true" /> Print
                      </Button>
                      <Button asChild>
-                        <a href={`/student/reports/${report.id}/download`}>
-                           <Download aria-hidden="true" /> Download report
+                        <a href={access.accessible ? `/student/reports/${report.id}/document?pdf=1` : `/student/reports/${report.id}/download`}>
+                           <Download aria-hidden="true" /> {access.accessible ? 'Download PDF' : 'Download online results'}
                         </a>
                      </Button>
+                     {access.accessible && <Button asChild variant="outline"><a href={`/student/reports/${report.id}/document`}>Report card layout</a></Button>}
                   </div>
                )}
             </div>

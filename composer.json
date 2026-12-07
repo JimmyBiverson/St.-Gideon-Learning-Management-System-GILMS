@@ -11,6 +11,8 @@
     "require": {
         "php": "^8.3",
         "anhskohbo/no-captcha": "^3.8",
+        "chillerlan/php-qrcode": "~5.0",
+        "dompdf/dompdf": "~3.1",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/ai": "^0.6.7",
         "laravel/framework": "^13.0",

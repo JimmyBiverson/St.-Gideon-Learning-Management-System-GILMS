@@ -22,6 +22,8 @@ class InstitutionAcademicEnrollment extends Model
         'level_snapshot',
         'group_name_snapshot',
         'group_type_snapshot',
+        'admission_number',
+        'sex',
     ];
 
     public function academicPeriod(): BelongsTo

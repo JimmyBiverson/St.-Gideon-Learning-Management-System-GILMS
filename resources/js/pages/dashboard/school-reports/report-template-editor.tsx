@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 const fields = [
    ['name', 'Template name'], ['school_name', 'School name'], ['title', 'Report title'],
    ['signer_name', 'Signatory name'], ['signer_title', 'Signatory title'], ['footer', 'Footer text'],
+   ['address', 'School address'], ['telephone', 'Telephone'], ['contact_email', 'School email'], ['motto', 'School motto'],
+   ['teacher_name', 'Class teacher name'], ['teacher_label', 'Class teacher label'],
 ] as const;
 const sections = [
    ['show_grade_key', 'Grade key'], ['show_teacher_comment', 'Class teacher / academic office comment'],
@@ -34,6 +36,7 @@ export default function ReportTemplateEditor({ template, level }: { template: Re
 
    return <details className="rounded-xl border bg-card p-5">
       <summary className="cursor-pointer font-semibold">Report card design</summary>
+      <a className="mt-2 inline-block text-sm text-primary underline" href="/student/reports/sample/document" target="_blank" rel="noreferrer">View the saved print template</a>
       <div className="mt-5 grid items-start gap-6 xl:grid-cols-[minmax(18rem,1fr)_minmax(0,2fr)]">
          <form className="space-y-4" onSubmit={event => {
             event.preventDefault();

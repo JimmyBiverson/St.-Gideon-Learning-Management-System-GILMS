@@ -31,6 +31,10 @@ class AcademicReport extends Model
         'submitted_at',
         'approved_at',
         'published_at',
+        'academic_summary',
+        'reviewed_by',
+        'reviewed_at',
+        'revision',
     ];
 
     protected $casts = [
@@ -42,6 +46,8 @@ class AcademicReport extends Model
         'submitted_at' => 'datetime',
         'approved_at' => 'datetime',
         'published_at' => 'datetime',
+        'academic_summary' => 'array',
+        'reviewed_at' => 'datetime',
     ];
 
     public function academicPeriod(): BelongsTo
@@ -72,5 +78,10 @@ class AcademicReport extends Model
     public function markSubmissions(): HasMany
     {
         return $this->hasMany(InstitutionAcademicMarkSubmission::class);
+    }
+
+    public function versions(): HasMany
+    {
+        return $this->hasMany(AcademicReportVersion::class);
     }
 }

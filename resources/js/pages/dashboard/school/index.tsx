@@ -491,6 +491,8 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
    const can = (permission: string) => permissions.includes(permission);
    const periodForm = useForm({
       name: '',
+      academic_year: '',
+      use_primary_weights: institutionLevel === 'primary',
       starts_on: '',
       ends_on: '',
    });
@@ -598,6 +600,12 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                      <Label htmlFor="period-name">Period name</Label>
                      <Input id="period-name" required maxLength={80} value={periodForm.data.name} onChange={(event) => periodForm.setData('name', event.target.value)} placeholder="Term 1, 2026" />
                      <InputError message={periodForm.errors.name} />
+                     <label className="block space-y-1 text-sm">Academic year (optional)
+                        <Input maxLength={24} value={periodForm.data.academic_year} onChange={event => periodForm.setData('academic_year', event.target.value)} placeholder="2027" />
+                     </label>
+                     {institutionLevel === 'primary' && <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={periodForm.data.use_primary_weights} onChange={event => periodForm.setData('use_primary_weights', event.target.checked)} /> Start with the primary MOT 40% / EOT 60% policy
+                     </label>}
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                      <div className="space-y-2">

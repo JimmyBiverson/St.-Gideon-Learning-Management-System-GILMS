@@ -15,6 +15,8 @@ use Modules\Store\Http\Controllers\ProductController;
 
 // Web Routes - Apply global web middleware
 Route::middleware(['web'])->group(function () {
+    Route::get('verify/report/{token}', [\App\Http\Controllers\AcademicReportDocumentController::class, 'verify'])
+        ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:30,1')->name('academic-report.verify');
     Route::get('storage/{mediaId}/{filename}', function (int $mediaId, string $filename) {
         $media = \Spatie\MediaLibrary\MediaCollections\Models\Media::query()
             ->where('disk', 'public')->where('file_name', $filename)->findOrFail($mediaId);
@@ -74,6 +76,10 @@ Route::middleware(['web'])->group(function () {
                 ->name('periods.access-policy.update');
             Route::put('periods/{period}/individual-policy', [SchoolFinanceController::class, 'updateIndividualPolicy'])
                 ->middleware('institution.permission:finance.access-policy.manage')->name('periods.individual-policy.update');
+            Route::put('periods/{period}/weighted-policy', [\App\Http\Controllers\WeightedAcademicController::class, 'savePolicy'])
+                ->middleware('institution.permission:institution.academics.manage')->name('periods.weighted-policy');
+            Route::post('weighted-marks/{assignment}', [\App\Http\Controllers\WeightedAcademicController::class, 'saveSheet'])
+                ->middleware('institution.permission:reports.submit')->name('weighted-marks.save');
             Route::put('periods/{period}/grading-scale', [SchoolReportController::class, 'saveGradingScale'])
                 ->middleware('institution.permission:institution.academics.manage')->name('periods.grading-scale.update');
             Route::put('periods/{period}/comment-rules/{section}', [SchoolReportController::class, 'saveCommentRules'])
@@ -119,6 +125,10 @@ Route::middleware(['web'])->group(function () {
             Route::post('reports/compile', [SchoolReportController::class, 'compileReport'])
                 ->middleware('institution.permission:reports.publish')
                 ->name('reports.compile');
+            Route::get('report-documents/class', [\App\Http\Controllers\AcademicReportDocumentController::class, 'bulk'])
+                ->middleware('institution.permission:reports.publish')->name('report-documents.bulk');
+            Route::get('reports/{report}/document', [\App\Http\Controllers\AcademicReportDocumentController::class, 'staff'])
+                ->middleware('institution.permission:reports.approve,reports.publish')->name('report-documents.staff');
             Route::post('reports/publish-ready', [SchoolReportController::class, 'publishReadyReports'])
                 ->middleware('institution.permission:reports.publish')
                 ->name('reports.publish-ready');
@@ -131,6 +141,10 @@ Route::middleware(['web'])->group(function () {
             Route::post('reports/{report}/approve', [SchoolReportController::class, 'approve'])
                 ->middleware('institution.permission:reports.approve')
                 ->name('reports.approve');
+            Route::post('reports/{report}/review', [SchoolReportController::class, 'reviewReport'])
+                ->middleware('institution.permission:reports.approve')->name('reports.review');
+            Route::post('reports/{report}/revision', [SchoolReportController::class, 'reviseReport'])
+                ->middleware('institution.permission:reports.publish')->name('reports.revise');
             Route::post('reports/{report}/publish', [SchoolReportController::class, 'publish'])
                 ->middleware('institution.permission:reports.publish')
                 ->name('reports.publish');
@@ -159,6 +173,8 @@ Route::middleware(['web'])->group(function () {
             Route::post('enrollments', 'storeEnrollment')
                 ->middleware('institution.permission:institution.students.manage')
                 ->name('enrollments.store');
+            Route::post('guardians', 'linkGuardian')
+                ->middleware('institution.permission:institution.students.manage')->name('guardians.link');
             Route::post('teaching-assignments', 'storeTeachingAssignment')
                 ->middleware('institution.permission:institution.academics.manage')
                 ->name('teaching-assignments.store');

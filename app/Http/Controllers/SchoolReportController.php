@@ -43,7 +43,8 @@ class SchoolReportController extends Controller
             || array_intersect(['reports.comments.leadership', 'reports.comments.academics'], $permissions) !== [];
         $filters = $request->validate([
             'report_search' => ['nullable', 'string', 'max:100'],
-            'report_status' => ['nullable', 'in:draft,submitted,approved,published'],
+            'period_id' => ['nullable', 'integer', 'min:1'],
+            'report_status' => ['nullable', 'in:draft,submitted,reviewed,approved,published,revoked'],
         ]);
 
         $activeAssignments = InstitutionTeachingAssignment::query()
@@ -134,10 +135,10 @@ class SchoolReportController extends Controller
         $submissionsByAssignmentAndStudent = InstitutionAcademicMarkSubmission::query()
             ->where('institution_id', $institution->id)->where('submitted_by', $actor->id)
             ->whereIn('teaching_assignment_id', $entryAssignments->pluck('id'))
-            ->get(['id', 'teaching_assignment_id', 'student_id', 'physical_exam_id', 'score', 'grade', 'status', 'comment',
+            ->get(['id', 'teaching_assignment_id', 'student_id', 'physical_exam_id', 'score', 'grade', 'status', 'assessment_state', 'comment',
                 'review_note', 'academic_report_id', 'grading_rules_snapshot'])
             ->map(fn ($mark) => [...$mark->only(['id', 'teaching_assignment_id', 'student_id', 'physical_exam_id', 'score',
-                'grade', 'status', 'comment', 'review_note', 'academic_report_id']),
+                'grade', 'status', 'assessment_state', 'comment', 'review_note', 'academic_report_id']),
                 'grading_scale' => AcademicGradingScale::display($mark->grading_rules_snapshot ?? []), 'exam_title' => null])
             ->groupBy(
             fn (array $submission): string => "{$submission['teaching_assignment_id']}:{$submission['student_id']}",
@@ -156,14 +157,16 @@ class SchoolReportController extends Controller
             $students = $assignment->lms_course_id
                 ? $marks->eligibleLearners($assignment)->orderBy('name')->get(['id', 'name', 'email'])
                 : $enrollmentsByPeriodAndGroup->get($key, collect())->pluck('student')->filter()->sortBy('name');
+            $admissions = $enrollmentsByPeriodAndGroup->get($key, collect())->keyBy('student_id');
             $learners = $students
-                ->map(function (User $student) use ($assignment, $submissionsByAssignmentAndStudent): array {
+                ->map(function (User $student) use ($assignment, $submissionsByAssignmentAndStudent, $admissions): array {
                     $submissions = $submissionsByAssignmentAndStudent->get("{$assignment->id}:{$student->id}", collect());
 
                     return [
                         'id' => $student->id,
                         'name' => $student->name,
                         'email' => $student->email,
+                        'admission' => $admissions->get($student->id)?->admission_number,
                         'submissions' => $submissions->values(),
                     ];
                 })
@@ -178,13 +181,17 @@ class SchoolReportController extends Controller
                 'period_name' => $assignment->period_name_snapshot,
                 'level' => $assignment->level_snapshot,
                 'grading_scale' => AcademicGradingScale::display($assignment->academicPeriod->grading_rules ?? []),
-                'physical_exams' => $physicalExams->get($assignment->id, collect())->map->only(['id', 'title', 'maximum_score'])->values(),
+                'physical_exams' => $physicalExams->get($assignment->id, collect())->map->only(['id', 'title', 'maximum_score', 'assessment_code'])->values(),
+                'weighted' => $assignment->academicPeriod->grading_rules['weighted'] ?? null,
                 'learners' => $learners,
             ];
         })->values();
 
         $compileTargets = collect();
         $reportQuery = AcademicReport::query()->where('institution_id', $institution->id);
+        if (filled($filters['period_id'] ?? null)) {
+            $reportQuery->where('academic_period_id', $filters['period_id']);
+        }
         if (! $canPreviewReports && in_array('reports.submit', $permissions, true)) {
             $reportQuery->whereExists(function ($query) use ($actor): void {
                 $query->from('institution_academic_enrollments as enrollment')
@@ -211,11 +218,13 @@ class SchoolReportController extends Controller
             ->latest('id')
             ->limit(100)
             ->get([
-                'id', 'student_id', 'submitted_by', 'academic_period_id', 'period_name_snapshot', 'status',
+                'id', 'student_id', 'submitted_by', 'academic_period_id', 'period_name_snapshot', 'status', 'academic_summary', 'revision',
                 ...($canPreviewReports ? ['results', 'online_results', 'summary', 'staff_comments'] : []),
             ]);
 
         if ($canCompileReports) {
+            $weightedPeriods = AcademicPeriod::where('institution_id', $institution->id)->whereNotNull('grading_rules->weighted')
+                ->get(['id', 'grading_rules'])->mapWithKeys(fn ($period) => [$period->id => array_column($period->grading_rules['weighted']['assessments'], 'code')]);
             $approvedMarks = InstitutionAcademicMarkSubmission::query()
                 ->where('institution_id', $institution->id)
                 ->where('status', 'approved')
@@ -234,6 +243,8 @@ class SchoolReportController extends Controller
             );
             $reportKeys = AcademicReport::query()
                 ->where('institution_id', $institution->id)
+                ->where(fn ($query) => $query->where('status', '!=', 'draft')->orWhere('revision', 1)
+                    ->orWhereJsonLength('results', '>', 0))
                 ->get(['academic_period_id', 'student_id'])
                 ->mapWithKeys(fn (AcademicReport $report): array => ["{$report->academic_period_id}:{$report->student_id}" => true]);
 
@@ -244,14 +255,23 @@ class SchoolReportController extends Controller
                 $marks,
                 $physicalExams,
                 $courseEnrollments,
+                $weightedPeriods,
             ): array {
                 $key = "{$enrollment->academic_period_id}:{$enrollment->academic_group_id}";
                 $allGroupAssignments = $assignmentsByPeriodAndGroup->get($key, collect());
                 $approvedAssignmentIds = $allGroupAssignments
-                    ->filter(fn (InstitutionTeachingAssignment $assignment): bool => $marks->reportMarks(
-                        $approvedMarks->get("{$key}:{$enrollment->student_id}:{$assignment->id}", collect()),
-                        $physicalExams->get($assignment->id, collect()),
-                    )->isNotEmpty())
+                    ->filter(function (InstitutionTeachingAssignment $assignment) use ($weightedPeriods, $physicalExams, $approvedMarks, $marks, $key, $enrollment): bool {
+                        $codes = $weightedPeriods->get($enrollment->academic_period_id);
+                        $papers = $physicalExams->get($assignment->id, collect());
+                        if ($codes) {
+                            $papers = $papers->whereIn('assessment_code', $codes);
+                            if ($papers->count() !== count($codes)) {
+                                return false;
+                            }
+                        }
+
+                        return $marks->reportMarks($approvedMarks->get("{$key}:{$enrollment->student_id}:{$assignment->id}", collect()), $papers)->isNotEmpty();
+                    })
                     ->pluck('id');
                 $allGroupAssignments = $marks->recordedOrEnrolledAssignments($allGroupAssignments,
                     $allGroupAssignments->filter(fn ($assignment) => $approvedMarks->has("{$key}:{$enrollment->student_id}:{$assignment->id}"))->pluck('id'),
@@ -270,6 +290,7 @@ class SchoolReportController extends Controller
                     'required_marks' => $groupAssignments->count(),
                     'approved_marks' => $approvedCount,
                     'has_report' => $reportKeys->has("{$enrollment->academic_period_id}:{$enrollment->student_id}"),
+                    'weighted' => $weightedPeriods->has($enrollment->academic_period_id),
                 ];
             })->unique(fn (array $target): string => "{$target['academic_period_id']}:{$target['student_id']}")
                 ->values();
@@ -295,12 +316,15 @@ class SchoolReportController extends Controller
             'compileTargets' => $compileTargets,
             'reports' => $reports,
             'reportFilters' => $filters,
+            'analytics' => $canPreviewReports && filled($filters['period_id'] ?? null) ? $this->analytics($institution->id, (int) $filters['period_id']) : null,
             'gradingPeriods' => in_array('institution.academics.manage', $permissions, true)
                 ? AcademicPeriod::where('institution_id', $institution->id)->latest('starts_on')
                     ->get(['id', 'name', 'level', 'grading_rules'])
                     ->map(fn (AcademicPeriod $period) => [
                         'id' => $period->id, 'name' => $period->name, 'level' => $period->level,
                         ...AcademicGradingScale::display($period->grading_rules ?? []),
+                        'weighted' => $period->grading_rules['weighted'] ?? null,
+                        'defaultWeighted' => \App\Services\WeightedAcademicResults::primaryDefaults(),
                     ])
                 : [],
             'reportTotals' => $reportQuery->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
@@ -309,6 +333,24 @@ class SchoolReportController extends Controller
                     ->get(['id', 'name', 'report_comment_rules'])
                 : [],
         ]);
+    }
+
+    private function analytics(int $institutionId, int $periodId): array
+    {
+        $reports = AcademicReport::where('institution_id', $institutionId)->where('academic_period_id', $periodId)
+            ->whereNotNull('academic_summary')->get(['academic_summary', 'results', 'status']);
+        $averages = $reports->pluck('academic_summary.average')->filter(fn ($value) => $value !== null);
+        $subjects = $reports->flatMap(fn ($report) => $report->results);
+
+        return [
+            'average' => $averages->isEmpty() ? null : round($averages->avg(), 1), 'highest' => $averages->max(), 'lowest' => $averages->min(),
+            'missing' => InstitutionAcademicMarkSubmission::where('institution_id', $institutionId)->where('academic_period_id', $periodId)
+                ->where('assessment_state', 'pending')->count(),
+            'published' => $reports->where('status', 'published')->count(), 'prepared' => $reports->count(),
+            'gradeDistribution' => $subjects->pluck('grade')->filter()->countBy()->all(),
+            'divisionDistribution' => $reports->pluck('academic_summary.division')->filter()->countBy()->all(),
+            'subjects' => $subjects->whereNotNull('score')->groupBy('item')->map(fn ($rows) => round($rows->avg('score'), 1))->sortDesc()->all(),
+        ];
     }
 
     public function saveGradingScale(Request $request, AcademicPeriod $period, InstitutionRoleAccess $access): RedirectResponse
@@ -360,6 +402,9 @@ class SchoolReportController extends Controller
             'name' => ['required', 'string', 'max:80'], 'school_name' => ['required', 'string', 'max:160'],
             'title' => ['required', 'string', 'max:80'], 'accent' => ['required', 'regex:/^#[a-f0-9]{6}$/i'],
             'footer' => ['nullable', 'string', 'max:180'], 'signer_name' => ['nullable', 'string', 'max:100'],
+            'motto' => ['nullable', 'string', 'max:120'], 'address' => ['nullable', 'string', 'max:180'],
+            'telephone' => ['nullable', 'string', 'max:80'], 'contact_email' => ['nullable', 'email', 'max:120'],
+            'teacher_name' => ['nullable', 'string', 'max:100'], 'teacher_label' => ['nullable', 'string', 'max:60'],
             'signer_title' => ['nullable', 'string', 'max:60'],
             'show_grade_key' => ['required', 'boolean'], 'show_teacher_comment' => ['required', 'boolean'],
             'show_head_comment' => ['required', 'boolean'], 'show_online' => ['required', 'boolean'],
@@ -693,6 +738,7 @@ class SchoolReportController extends Controller
             'learners' => ['required', 'array', 'min:1', 'max:100'],
             'learners.*.student_id' => ['required', 'integer'],
             'learners.*.academic_period_id' => ['required', 'integer'],
+            'prepare_only' => ['sometimes', 'boolean'],
         ]);
 
         DB::transaction(function () use ($data, $marks, $reports, $actor): void {
@@ -700,13 +746,19 @@ class SchoolReportController extends Controller
                 ->sortBy(['academic_period_id', 'student_id']);
             foreach ($learners as $learner) {
                 $report = $marks->compileReport((int) $learner['student_id'], (int) $learner['academic_period_id'], $actor);
+                if ($data['prepare_only'] ?? false) {
+                    continue;
+                }
+                if (isset($report->grading_rules_snapshot['weighted'])) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['learners' => 'Prepare weighted report drafts and review them before publication.']);
+                }
                 $reports->submit($report->id, $actor);
                 $reports->approve($report->id, $actor);
                 $reports->publish($report->id, $actor);
             }
         });
 
-        return back()->with('success', 'Approved report cards published. Student access follows the fee-clearance rules.');
+        return back()->with('success', ($data['prepare_only'] ?? false) ? 'Report drafts prepared and rankings refreshed.' : 'Approved report cards published. Student access follows the fee-clearance rules.');
     }
 
     public function approve(AcademicReport $report, AcademicReportAccessService $reports): RedirectResponse
@@ -714,6 +766,47 @@ class SchoolReportController extends Controller
         $reports->approve($report->id, request()->user());
 
         return back()->with('success', 'Academic report approved.');
+    }
+
+    public function reviewReport(AcademicReport $report, AcademicReportAccessService $reports): RedirectResponse
+    {
+        $reports->reviewReport($report->id, request()->user());
+
+        return back()->with('success', 'Report reviewed and ready for approval.');
+    }
+
+    public function reviseReport(Request $request, AcademicReport $report, InstitutionRoleAccess $access, \App\Services\ReportVerificationService $verification): RedirectResponse
+    {
+        $institution = $this->currentInstitution($request, $access);
+        abort_unless($report->institution_id === $institution->id, 404);
+        abort_unless($access->hasPermission($request->user(), 'reports.approve', $institution, $request), 403);
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:500'], 'action' => ['required', Rule::in(['reopen', 'revoke'])],
+        ]);
+        DB::transaction(function () use ($request, $report, $data, $verification): void {
+            $locked = AcademicReport::query()->lockForUpdate()->findOrFail($report->id);
+            abort_unless($locked->status === 'published', 409);
+            $version = $locked->versions()->where('revision', $locked->revision)->first() ?? $verification->issue($locked);
+            if ($data['action'] === 'revoke') {
+                $version->update(['status' => 'revoked']);
+                $locked->update(['status' => 'revoked']);
+            } else {
+                if (! $locked->markSubmissions()->exists()) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['reason' => 'Only reports compiled from marks can be reopened for correction.']);
+                }
+                $version->update(['status' => 'superseded']);
+                $locked->markSubmissions()->update(['academic_report_id' => null, 'status' => 'rejected', 'review_note' => $data['reason']]);
+                $locked->update(['revision' => $locked->revision + 1, 'status' => 'draft', 'results' => [], 'academic_summary' => null,
+                    'submitted_at' => null, 'reviewed_at' => null, 'approved_at' => null, 'published_at' => null,
+                    'submitted_by' => $request->user()->id, 'reviewed_by' => null, 'approved_by' => null, 'published_by' => null,
+                    'staff_comments' => null, 'template_snapshot' => null]);
+            }
+            \App\Models\InstitutionAuditLog::create(['institution_id' => $locked->institution_id, 'actor_user_id' => $request->user()->id,
+                'subject_user_id' => $locked->student_id, 'action' => 'report.'.$data['action'],
+                'details' => ['report_id' => $locked->id, 'version' => $version->revision, 'reason' => $data['reason']], 'created_at' => now()]);
+        });
+
+        return back()->with('success', $data['action'] === 'revoke' ? 'Published report revoked.' : 'Report reopened. Corrected marks must be reviewed and published again.');
     }
 
     public function publish(AcademicReport $report, AcademicReportAccessService $reports): RedirectResponse

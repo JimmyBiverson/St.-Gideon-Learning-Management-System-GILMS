@@ -1,6 +1,8 @@
 export type ReportTemplate = {
    name: string; school_name: string; title: string; accent: string; footer: string | null;
    signer_name: string | null; signer_title: string | null; logo: string | null; signature: string | null;
+   address?: string | null; telephone?: string | null; contact_email?: string | null; motto?: string | null;
+   teacher_name?: string | null; teacher_label?: string | null;
    show_grade_key: boolean; show_teacher_comment: boolean; show_head_comment: boolean; show_online: boolean;
 };
 
@@ -33,10 +35,14 @@ export default function ReportCardDocument({ presentation, period, level, refere
    return <article className="mx-auto max-w-[210mm] overflow-hidden rounded-sm border border-slate-200 bg-white px-4 py-6 text-slate-950 shadow-sm sm:px-8 print:max-w-none print:border-0 print:p-0 print:shadow-none">
       <header className="flex items-center gap-4 border-b-4 pb-4" style={{ borderColor: template.accent }}>
          {template.logo && <img src={template.logo} alt="School badge" className="size-16 shrink-0 object-contain" />}
-         <p className="flex-1 font-serif text-xl font-bold sm:text-3xl">{template.school_name}</p>
+         <div className="flex-1 text-center">
+            <p className="text-xl font-bold text-[#103B9C] sm:text-3xl">{template.school_name}</p>
+            <p className="text-xs">{[template.address, template.telephone, template.contact_email].filter(Boolean).join(' · ')}</p>
+            {template.motto && <p className="mt-1 border-x-4 border-[#EF233C] bg-[#111827] px-2 py-1 text-xs font-semibold text-white">{template.motto}</p>}
+         </div>
          {sample && <span className="rounded border border-slate-300 px-2 py-1 text-xs font-semibold">Sample</span>}
       </header>
-      <h1 className="my-3 border-l-4 bg-[#102339] px-3 py-2 text-center font-serif text-xl font-bold text-white print:border-y print:bg-white print:text-slate-950" style={{ borderLeftColor: template.accent }}>{template.title}</h1>
+      <h1 className="my-3 px-3 py-2 text-center text-xl font-bold text-white print:border-y" style={{ backgroundColor: template.accent }}>{template.title}</h1>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 border border-slate-300 p-3 text-sm">
          <div><dt className="font-semibold">Learner</dt><dd>{learner}</dd></div>
          <div><dt className="font-semibold">{groupLabel}</dt><dd>{group ?? '—'}</dd></div>

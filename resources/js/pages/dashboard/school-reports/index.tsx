@@ -12,6 +12,8 @@ import DashboardLayout from '@/layouts/dashboard/layout';
 import type { ReportTemplate } from '@/components/report-card-document';
 import ReportTemplateEditor from './report-template-editor';
 import Marksheet from './marksheet';
+import WeightedPolicy, { type AssessmentPolicy } from './weighted-policy';
+import WeightedMarks from './weighted-marks';
 
 type Mark = {
    id: number;
@@ -24,10 +26,11 @@ type Mark = {
    grading_scale: GradingScale;
    physical_exam_id: number | null;
    exam_title: string | null;
+   assessment_state?: 'pending' | 'completed' | 'absent' | 'exempted';
 };
 
-type Learner = { id: number; name: string; email: string; submissions: Mark[] };
-type PhysicalExam = { id: number; title: string; maximum_score: string };
+type Learner = { id: number; name: string; email: string; admission: string | null; submissions: Mark[] };
+type PhysicalExam = { id: number; title: string; maximum_score: string; assessment_code?: string | null };
 type ExamAssignment = { id: number; label: string; teacher_id: number; physical_exams: PhysicalExam[] };
 
 export type Assignment = {
@@ -41,6 +44,7 @@ export type Assignment = {
    grading_scale: GradingScale;
    learners: Learner[];
    physical_exams: PhysicalExam[];
+   weighted: AssessmentPolicy | null;
 };
 
 type Report = {
@@ -48,6 +52,8 @@ type Report = {
    id: number;
    submitted_by: number | null;
    status: string;
+   academic_summary: { group_id: number; average: number | null; aggregate: number | null; division: string | null; complete: boolean } | null;
+   revision: number;
    results?: { item: string; score?: number | string | null; grade?: string | null; comment?: string | null }[];
    online_results?: { exam: string; score: number; total_marks: number }[] | null;
    summary?: string | null;
@@ -83,9 +89,14 @@ interface SchoolReportsProps extends SharedData {
       required_marks: number;
       approved_marks: number;
       has_report: boolean;
+      weighted: boolean;
    }>;
    reports: Report[];
-   reportFilters: { report_search?: string; report_status?: string };
+   reportFilters: { report_search?: string; report_status?: string; period_id?: string };
+   analytics?: {
+      average: number | null; highest: number | null; lowest: number | null; missing: number; prepared: number; published: number;
+      gradeDistribution: Record<string, number>; divisionDistribution: Record<string, number>; subjects: Record<string, number>;
+   } | null;
    gradingPeriods: GradingPeriod[];
    reportTemplate: ReportTemplate | null;
    initialSheet: { assignment: string; exam: string };
@@ -99,7 +110,7 @@ type CommentRule = { minimum: number | string; comment: string };
 type CommentPeriod = { id: number; name: string; report_comment_rules: Partial<Record<CommentSection, CommentRule[]>> | null };
 type GradingBand = { minimum: number | string; maximum?: number | string; grade: string };
 export type GradingScale = { maximum: number; bands: GradingBand[] };
-type GradingPeriod = GradingScale & { id: number; name: string; level: string };
+type GradingPeriod = GradingScale & { id: number; name: string; level: string; weighted: AssessmentPolicy | null; defaultWeighted: AssessmentPolicy };
 const commentSections = (permissions: string[]) => (Object.keys(commentLabels) as CommentSection[])
    .filter(section => permissions.includes(`reports.comments.${section}`));
 
@@ -347,10 +358,13 @@ function ReportWorkflow({
    const action = report.status === 'draft' && canSubmit
       ? 'submit'
       : report.status === 'submitted' && permissions.includes('reports.approve')
-        ? 'approve'
+        ? report.academic_summary ? 'review' : 'approve'
+        : report.status === 'reviewed' && permissions.includes('reports.approve')
+          ? 'approve'
         : report.status === 'approved' && permissions.includes('reports.publish')
           ? 'publish'
           : null;
+   const revision = useForm({ action: 'reopen', reason: '' });
 
    return (
       <div className="flex flex-col gap-3 border-t py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -358,7 +372,11 @@ function ReportWorkflow({
             <p className="font-medium">{report.student.name}</p>
             <p className="mt-1 text-sm text-muted-foreground">{report.period_name_snapshot} · {report.student.email}</p>
          </div>
-         <div className="flex items-center gap-3">
+         <div className="flex flex-wrap items-center gap-3">
+            {(permissions.includes('reports.approve') || permissions.includes('reports.publish')) && <a className="text-sm text-primary underline"
+               href={`${academicUrl}/reports/${report.id}/document`} target="_blank" rel="noreferrer">Preview report card</a>}
+            {report.status === 'published' && report.academic_summary && permissions.includes('reports.publish') && <a className="text-sm text-primary underline"
+               href={`${academicUrl}/report-documents/class?period=${report.academic_period.id}&group=${report.academic_summary.group_id}`}>Print class reports</a>}
             <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold capitalize">{report.status}</span>
             {action ? (
                <Button
@@ -366,11 +384,27 @@ function ReportWorkflow({
                   size="sm"
                   onClick={() => router.post(`${academicUrl}/reports/${report.id}/${action}`, {}, { preserveScroll: true })}
                >
-                  {action === 'submit' ? 'Submit for approval' : action === 'approve' ? 'Approve report' : 'Publish report'}
+                  {action === 'submit' ? 'Submit for review' : action === 'review' ? 'Mark as reviewed' : action === 'approve' ? 'Approve report' : 'Publish report'}
                </Button>
             ) : report.status === 'published' ? (
                <span className="text-sm font-medium text-emerald-700 dark:text-emerald-300">Published · student access follows financial clearance</span>
             ) : null}
+            {report.status === 'published' && permissions.includes('reports.approve') && permissions.includes('reports.publish') && <details>
+               <summary className="cursor-pointer text-sm text-primary">Correction or revocation</summary>
+               <form className="mt-2 min-w-48 space-y-2" onSubmit={event => {
+                  event.preventDefault();
+                  if (window.confirm('This removes the published report from the student portal. Continue?')) {
+                     revision.post(`${academicUrl}/reports/${report.id}/revision`, { preserveScroll: true });
+                  }
+               }}>
+                  <label className="grid text-sm">Action<select className={fieldClass} value={revision.data.action} onChange={event => revision.setData('action', event.target.value)}>
+                     <option value="reopen">Reopen for correction</option><option value="revoke">Revoke report</option>
+                  </select></label>
+                  <label className="grid text-sm">Reason<Input minLength={10} maxLength={500} required value={revision.data.reason} onChange={event => revision.setData('reason', event.target.value)} /></label>
+                  <InputError message={revision.errors.reason} />
+                  <Button variant="outline" size="sm" disabled={revision.processing}>Save decision</Button>
+               </form>
+            </details>}
          </div>
       </div>
    );
@@ -431,10 +465,12 @@ const SchoolReports = (props: SchoolReportsProps) => {
       }
    }, [initialAssignment, initialExam]);
    const selectSheet = (assignment: string, exam: string) => setSheet({ assignment, exam });
-   const readyReports = props.compileTargets.filter(row => row.required_marks > 0 && row.required_marks === row.approved_marks && !row.has_report);
-   const publishReady = (rows: typeof readyReports) => {
+   const readyReports = props.compileTargets.filter(row => !row.weighted && row.required_marks > 0 && row.required_marks === row.approved_marks && !row.has_report);
+   const readyWeighted = props.compileTargets.filter(row => row.weighted && row.required_marks > 0 && row.required_marks === row.approved_marks && !row.has_report);
+   const publishReady = (rows: typeof readyReports, prepare_only = false) => {
       router.post(`${academicUrl}/reports/publish-ready`, {
          learners: rows.map(({ student_id, academic_period_id }) => ({ student_id, academic_period_id })),
+         prepare_only,
       }, { preserveScroll: true });
    };
    const markForm = useForm({
@@ -518,13 +554,17 @@ const SchoolReports = (props: SchoolReportsProps) => {
                selectSheet(assignment, exam);
                document.getElementById('physical-mark-entry')?.scrollIntoView({ block: 'start' });
             }} />}
-         {can('reports.submit') && <Marksheet assignments={assignments} selection={sheet} onSelect={selectSheet} />}
+         {can('reports.submit') && <WeightedMarks assignments={assignments} />}
+         {can('reports.submit') && assignments.some(row => !row.weighted) && <Marksheet assignments={assignments.filter(row => !row.weighted)} selection={sheet} onSelect={selectSheet} />}
          {props.reportTemplate && <ReportTemplateEditor template={props.reportTemplate} level={props.institution.academic_level} />}
          {can('institution.academics.manage') && <Card className="space-y-3 p-5">
             <h2 className="font-semibold">Grading scales</h2>
             <p className="text-sm text-muted-foreground">Enter inclusive From and To percentages for each grade. Cover 0 through 100 without gaps or overlaps. For example, 50 to 60 can be C5. Decimals are rounded down to the whole percentage for these bands.</p>
             {props.gradingPeriods.length === 0 && <p className="text-sm text-muted-foreground">Create an academic period to set its scale.</p>}
             {props.gradingPeriods.map(period => <GradingScaleForm key={period.id} period={period} />)}
+            <h3 className="font-semibold">Weighted assessment policies</h3>
+            <p className="text-sm text-muted-foreground">Set the assessment weights and grading policy before teachers enter marks. The primary preset is MOT 40% and EOT 60%.</p>
+            {props.gradingPeriods.map(period => <WeightedPolicy key={period.id} period={period} />)}
          </Card>}
          {commentSections(permissions).length > 0 && <Card className="space-y-3 p-5">
             <h2 className="font-semibold">Report card comment ranges</h2>
@@ -683,6 +723,9 @@ const SchoolReports = (props: SchoolReportsProps) => {
                   {can('reports.approve') && readyReports.length > 1 && <Button type="button" className="mt-3" onClick={() => publishReady(readyReports.slice(0, 100))}>
                      Publish {Math.min(readyReports.length, 100)} ready reports
                   </Button>}
+                  {can('reports.approve') && readyWeighted.length > 1 && <Button type="button" variant="outline" className="mt-3" onClick={() => publishReady(readyWeighted.slice(0, 100), true)}>
+                     Prepare {Math.min(readyWeighted.length, 100)} weighted report drafts
+                  </Button>}
                </div>
                <div className="overflow-x-auto">
                   <table className="w-full min-w-[700px] text-sm">
@@ -713,7 +756,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
                                        >
                                           Prepare draft
                                        </Button>
-                                       {can('reports.approve') && <Button type="button" size="sm" onClick={() => publishReady([target])}>Publish report</Button>}
+                                       {!target.weighted && can('reports.approve') && <Button type="button" size="sm" onClick={() => publishReady([target])}>Publish report</Button>}
                                        </div>
                                     )}
                                  </td>
@@ -734,6 +777,11 @@ const SchoolReports = (props: SchoolReportsProps) => {
                   <p className="mt-1 text-sm text-muted-foreground">Published status does not override the student-period financial access decision.</p>
                </div>
                <form method="get" action={`${academicUrl}/reports`} className="mb-3 flex flex-wrap items-end gap-3">
+                  {props.gradingPeriods.length > 0 && <label className="grid gap-2 text-sm">Academic period
+                     <select className={fieldClass} name="period_id" defaultValue={props.reportFilters.period_id ?? ''}>
+                        <option value="">All periods</option>{props.gradingPeriods.map(period => <option key={period.id} value={period.id}>{period.name}</option>)}
+                     </select>
+                  </label>}
                   <div className="min-w-48 flex-1 space-y-2">
                      <Label htmlFor="report-search">Find a learner’s report</Label>
                      <Input id="report-search" name="report_search" defaultValue={props.reportFilters.report_search} placeholder="Name or email" maxLength={100} />
@@ -744,12 +792,23 @@ const SchoolReports = (props: SchoolReportsProps) => {
                         <option value="">All statuses</option>
                         <option value="draft">Draft</option>
                         <option value="submitted">Submitted</option>
+                        <option value="reviewed">Reviewed</option>
                         <option value="approved">Approved</option>
                         <option value="published">Published</option>
+                        <option value="revoked">Revoked</option>
                      </select>
                   </div>
                   <Button type="submit" variant="outline">Filter reports</Button>
                </form>
+               {props.analytics && <details className="my-4 rounded-lg border p-3"><summary className="cursor-pointer font-medium">Performance for the selected period</summary>
+                  <div className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+                     <p>Average {props.analytics.average ?? '—'}% · High {props.analytics.highest ?? '—'}% · Low {props.analytics.lowest ?? '—'}%</p>
+                     <p>{props.analytics.missing} saved pending marks</p><p>{props.analytics.published} / {props.analytics.prepared} published</p>
+                     <p>Subject averages {Object.entries(props.analytics.subjects).map(([subject, value]) => `${subject} ${value}%`).join(' · ') || '—'}</p>
+                     <p>Grades {Object.entries(props.analytics.gradeDistribution).map(([grade, value]) => `${grade} ${value}`).join(' · ') || '—'}</p>
+                     <p>Divisions {Object.entries(props.analytics.divisionDistribution).map(([division, value]) => `${division} ${value}`).join(' · ') || '—'}</p>
+                  </div>
+               </details>}
                <div className="divide-y">
                   {props.reports.map(report => <div key={report.id} className="space-y-3 pb-4">
                      <ReportWorkflow report={report} permissions={permissions} userId={props.auth.user.id} />

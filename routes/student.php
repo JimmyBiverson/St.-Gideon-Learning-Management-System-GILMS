@@ -13,8 +13,14 @@ Route::post('student/fees/payments', [StudentFinanceController::class, 'requestP
     ->name('student.fees.payments.store')->middleware(['role:student', 'verified']);
 Route::get('student/reports/sample', [StudentAcademicReportController::class, 'sample'])
     ->name('student.reports.sample')->middleware(['role:student', 'verified']);
+Route::get('student/reports/sample/document', [\App\Http\Controllers\AcademicReportDocumentController::class, 'sample'])
+    ->middleware(['role:student', 'verified'])->name('student.reports.sample-document');
 Route::get('student/reports/{report}/download', [StudentAcademicReportController::class, 'download'])
     ->name('student.reports.download')->middleware(['role:student', 'verified']);
+Route::get('student/reports/{report}/document', [\App\Http\Controllers\AcademicReportDocumentController::class, 'student'])
+    ->middleware('verified')->name('student.reports.document');
+Route::get('student/guardian-reports', [\App\Http\Controllers\AcademicReportDocumentController::class, 'guardians'])
+    ->middleware('verified')->name('student.guardian-reports');
 Route::get('student/reports/{report}', [StudentAcademicReportController::class, 'show'])
     ->name('student.reports.show')->middleware(['role:student', 'verified']);
 Route::post('student/reports/{periodId}/clearance-requests', [StudentAcademicReportController::class, 'requestAccess'])

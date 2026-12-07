@@ -142,6 +142,61 @@ function createMarkWorkflowMember(Institution $institution, string $platformRole
     return $user;
 }
 
+it('authorizes and versions weighted reports and serves PDF and QR verification without exposing learner information', function () {
+    $school = Institution::factory()->create(['academic_level' => 'primary']);
+    $admin = createMarkWorkflowMember($school, 'admin', true);
+    $teacher = createMarkWorkflowMember($school, 'instructor');
+    $learner = createMarkWorkflowMember($school, 'student');
+    $guardian = createMarkWorkflowMember($school, 'student');
+    $other = createMarkWorkflowMember($school, 'student');
+    $period = AcademicPeriod::factory()->create(['institution_id' => $school->id, 'level' => 'primary']);
+    $group = InstitutionAcademicGroup::factory()->create(['institution_id' => $school->id, 'name' => 'Primary 6', 'group_type' => 'class', 'level_snapshot' => 'primary']);
+    createMarkWorkflowEnrollment($school, $period, $group, $learner);
+    $assignment = createMarkWorkflowAssignment($school, $period, $group, $teacher, $admin, 'English');
+    $policy = \App\Services\WeightedAcademicResults::primaryDefaults();
+    $policyUrl = route('school-academics.periods.weighted-policy', $period);
+    $this->actingAs($teacher)->put($policyUrl, $policy)->assertForbidden();
+    $this->actingAs($admin)->put($policyUrl, $policy)->assertSessionHasNoErrors();
+    $payload = ['submit_sheet' => true, 'rows' => [
+        ['student_id' => $learner->id, 'code' => 'MOT', 'score' => 88, 'state' => 'completed'],
+        ['student_id' => $learner->id, 'code' => 'EOT', 'score' => 92, 'state' => 'completed'],
+    ]];
+    $submitUrl = route('school-academics.weighted-marks.save', $assignment);
+    $this->actingAs($admin)->post($submitUrl, $payload)->assertNotFound();
+    $this->actingAs($teacher)->post($submitUrl, $payload)->assertSessionHasNoErrors();
+    $this->actingAs($admin)->put($policyUrl, [...$policy, 'precision' => 1])->assertSessionHasErrors('assessments');
+    $this->post(route('school-academics.marksheets.review'), ['marks' => \App\Models\InstitutionAcademicMarkSubmission::pluck('id')->all()])->assertSessionHasNoErrors();
+    $compile = ['student_id' => $learner->id, 'academic_period_id' => $period->id];
+    $this->post(route('school-academics.reports.compile'), $compile)->assertSessionHasNoErrors();
+    $report = AcademicReport::where('student_id', $learner->id)->sole();
+    expect((float) $report->academic_summary['total'])->toBe(90.0)->and($report->results[0]['grade'])->toBe('D1');
+    $this->post(route('school-academics.reports.submit', $report))->assertSessionHasNoErrors();
+    $this->post(route('school-academics.reports.approve', $report))->assertSessionHasErrors('report');
+    foreach (['review', 'approve', 'publish'] as $step) {
+        $this->post(route('school-academics.reports.'.$step, $report))->assertSessionHasNoErrors();
+    }
+    $first = $report->versions()->sole();
+    $verify = route('academic-report.verify', $first->verification_token);
+    $this->get($verify)->assertOk()->assertSee('Authentic and published')->assertDontSee($learner->name);
+    $this->post(route('school-academics.rosters.guardians.link'), ['student_id' => $learner->id, 'guardian_email' => $guardian->email])->assertSessionHasNoErrors();
+    $document = route('student.reports.document', [$report, 'pdf' => 1]);
+    $this->actingAs($other)->get($document)->assertNotFound();
+    $pdf = $this->actingAs($learner)->get($document)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect(substr($pdf->getContent(), 0, 5))->toBe('%PDF-');
+    $this->actingAs($guardian)->get(route('student.guardian-reports'))->assertOk()->assertSee($learner->name);
+    $this->get($document)->assertOk();
+    $this->actingAs($admin)->post(route('school-academics.reports.revise', $report), ['action' => 'reopen', 'reason' => 'Correct scoring transcription.'])->assertSessionHasNoErrors();
+    $this->get($verify)->assertOk()->assertSee('Superseded')->assertDontSee($learner->name);
+    $this->actingAs($learner)->get($document)->assertNotFound();
+    $this->actingAs($teacher)->post($submitUrl, $payload)->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('school-academics.marksheets.review'), ['marks' => \App\Models\InstitutionAcademicMarkSubmission::pluck('id')->all()])->assertSessionHasNoErrors();
+    $this->post(route('school-academics.reports.compile'), $compile)->assertSessionHasNoErrors();
+    foreach (['submit', 'review', 'approve', 'publish'] as $step) {
+        $this->post(route('school-academics.reports.'.$step, $report))->assertSessionHasNoErrors();
+    }
+    expect($report->versions()->count())->toBe(2)->and($first->refresh()->snapshot['results'][0]['grade'])->toBe('D1');
+});
+
 it('marks LMS enrollees in one sheet, publishes their report cards, and gates each learner’s signed report', function () {
     \Illuminate\Support\Facades\Storage::fake('local');
     $institution = Institution::factory()->create(['academic_level' => 'primary']);

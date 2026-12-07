@@ -54,9 +54,18 @@ class AcademicReportAccessService
 
     public function approve(int $reportId, User $actor): AcademicReport
     {
-        return $this->transition($reportId, $actor, 'submitted', 'approved', [
+        $report = AcademicReport::where('institution_id', $this->institutionIdFor($actor))->findOrFail($reportId);
+
+        return $this->transition($reportId, $actor, isset($report->grading_rules_snapshot['weighted']) ? 'reviewed' : 'submitted', 'approved', [
             'approved_by' => $actor->id,
             'approved_at' => now(),
+        ]);
+    }
+
+    public function reviewReport(int $reportId, User $actor): AcademicReport
+    {
+        return $this->transition($reportId, $actor, 'submitted', 'reviewed', [
+            'reviewed_by' => $actor->id, 'reviewed_at' => now(),
         ]);
     }
 
@@ -307,6 +316,9 @@ class AcademicReportAccessService
                     'report' => "Only {$from} reports can be moved to {$to}.",
                 ]);
             }
+            if ($to === 'submitted' && $report->revision > 1 && ! $report->results) {
+                throw ValidationException::withMessages(['report' => 'Compile the approved corrected marks before submitting this revision.']);
+            }
 
             if ($to === 'published') {
                 $institution = \App\Models\Institution::findOrFail($institutionId);
@@ -314,10 +326,11 @@ class AcademicReportAccessService
                 $comments = $report->staff_comments ?? [];
                 $scores = collect($report->results)->pluck('score')->filter(fn ($score) => is_numeric($score));
                 if ($scores->isNotEmpty()) {
+                    $weighted = isset($report->grading_rules_snapshot['weighted']);
                     $maximum = (float) ($report->grading_rules_snapshot['maximum_score'] ?? $report->grading_rules_snapshot['max_score'] ?? 100);
-                    $percentage = $scores->avg() * 100 / ($maximum > 0 ? $maximum : 100);
+                    $percentage = $weighted ? ($report->academic_summary['average'] ?? null) : $scores->avg() * 100 / ($maximum > 0 ? $maximum : 100);
                     foreach ($report->academicPeriod->report_comment_rules ?? [] as $section => $rules) {
-                        if (isset($comments[$section])) {
+                        if ($percentage === null || isset($comments[$section])) {
                             continue;
                         }
                         $match = collect($rules)->sortByDesc('minimum', SORT_NUMERIC)->first(fn ($rule) => $percentage >= $rule['minimum']);
@@ -325,10 +338,20 @@ class AcademicReportAccessService
                             $comments[$section] = $match['comment'];
                         }
                     }
+                    if ($weighted && $percentage !== null) {
+                        $results = collect($report->results)->whereNotNull('score')->sortByDesc('score')->values();
+                        $best = $results->first();
+                        $weakest = $results->last();
+                        $comments['academics'] ??= "Strongest assessed subject: {$best['item']}. ".($best !== $weakest ? "Focus next on {$weakest['item']}." : 'Review the marked work before the next assessment.');
+                        $comments['leadership'] ??= "The term average is {$percentage}%. Use the subject results to plan the next steps in learning.";
+                    }
                 }
                 $metadata['staff_comments'] = $comments;
             }
             $report->update([...$metadata, 'status' => $to]);
+            if ($to === 'published') {
+                app(ReportVerificationService::class)->issue($report);
+            }
 
             return $report->refresh();
         });

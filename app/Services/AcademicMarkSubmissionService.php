@@ -117,13 +117,22 @@ class AcademicMarkSubmissionService
                 ->first();
             $score = $data['score'] ?? null;
             $grade = trim((string) ($data['grade'] ?? ''));
-            if ($score === null && $grade === '') {
+            $state = $data['assessment_state'] ?? 'completed';
+            $explicitStatus = $exam?->assessment_code && in_array($state, ['pending', 'absent', 'exempted'], true);
+            if ($explicitStatus) {
+                $score = null;
+                $grade = '';
+            }
+            if ($score === null && $grade === '' && ! $explicitStatus) {
                 throw ValidationException::withMessages([
                     'score' => 'Enter a score or a grade before saving a mark.',
                 ]);
             }
 
             $gradingRules = $submission?->grading_rules_snapshot ?? ($period->grading_rules ?? []);
+            if ($exam?->assessment_code && isset($gradingRules['weighted']['grades'])) {
+                $gradingRules['scale'] = $gradingRules['weighted']['grades'];
+            }
             if ($exam) {
                 $gradingRules['maximum_score'] = $exam->maximum_score;
             }
@@ -139,7 +148,7 @@ class AcademicMarkSubmissionService
             }
             if ($exam) {
                 $grade = $score === null ? null : AcademicGradingScale::grade((float) $score, $scale);
-                if ($grade === null) {
+                if ($grade === null && ! $explicitStatus) {
                     throw ValidationException::withMessages([
                         'score' => 'Enter a mark and make sure the academic period has a grading scale covering this score.',
                     ]);
@@ -162,6 +171,7 @@ class AcademicMarkSubmissionService
             $attributes = [
                 'score' => $score,
                 'grade' => $grade !== '' ? $grade : null,
+                'assessment_state' => $state,
                 'comment' => array_key_exists('comment', $data) ? $data['comment'] : $submission?->comment,
                 'submitted_by' => $teacher->id,
                 'status' => 'draft',
@@ -241,7 +251,7 @@ class AcademicMarkSubmissionService
                 ]);
             }
 
-            if ($submission->score === null && $submission->grade === null) {
+            if ($submission->score === null && $submission->grade === null && ! in_array($submission->assessment_state, ['absent', 'exempted'], true)) {
                 throw ValidationException::withMessages([
                     'submission' => 'Enter a score or grade before submitting this mark.',
                 ]);
@@ -336,6 +346,7 @@ class AcademicMarkSubmissionService
             $period = AcademicPeriod::query()
                 ->where('institution_id', $institutionId)
                 ->findOrFail($periodId);
+            $weighted = $period->grading_rules['weighted'] ?? null;
             $enrollment = InstitutionAcademicEnrollment::query()
                 ->where('institution_id', $institutionId)
                 ->where('academic_period_id', $period->id)
@@ -344,11 +355,12 @@ class AcademicMarkSubmissionService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (AcademicReport::query()
+            $previous = AcademicReport::query()
                 ->where('institution_id', $institutionId)
                 ->where('academic_period_id', $period->id)
                 ->where('student_id', $student->id)
-                ->exists()) {
+                ->lockForUpdate()->first();
+            if ($previous && ($previous->status !== 'draft' || $previous->revision < 2 || $previous->results !== [])) {
                 throw ValidationException::withMessages([
                     'student_id' => 'A report already exists for this learner and period.',
                 ]);
@@ -376,7 +388,7 @@ class AcademicMarkSubmissionService
                 ->where('status', 'approved')
                 ->whereNull('academic_report_id')
                 ->lockForUpdate()
-                ->with('physicalExam:id,title')
+                ->with('physicalExam:id,title,assessment_code')
                 ->get();
             $allAssignments = $this->recordedOrEnrolledAssignments(
                 $allAssignments, $submissions->pluck('teaching_assignment_id'), $student->enrollments()->active()->pluck('course_id'),
@@ -385,9 +397,11 @@ class AcademicMarkSubmissionService
                 throw ValidationException::withMessages(['student_id' => 'No reporting subjects apply to this learner.']);
             }
             $exams = InstitutionPhysicalExam::query()->where('institution_id', $institutionId)
+                ->when($weighted, fn ($query) => $query->whereIn('assessment_code', array_column($weighted['assessments'], 'code')))
                 ->whereIn('teaching_assignment_id', $allAssignments->modelKeys())->get()->groupBy('teaching_assignment_id');
             $submissions = $submissions->groupBy('teaching_assignment_id')
-                ->map(fn (Collection $rows, int $id) => $this->reportMarks($rows, $exams->get($id, collect())))
+                ->map(fn (Collection $rows, int $id) => $weighted && $exams->get($id, collect())->count() !== count($weighted['assessments'])
+                    ? collect() : $this->reportMarks($rows, $exams->get($id, collect())))
                 ->filter(fn (Collection $rows) => $rows->isNotEmpty());
             $assignments = $this->expectedAssignments($allAssignments, $submissions->keys());
 
@@ -398,9 +412,23 @@ class AcademicMarkSubmissionService
             }
 
             $scale = AcademicGradingScale::display($period->grading_rules ?? []);
-            $results = $assignments->map(function (InstitutionTeachingAssignment $assignment) use ($submissions, $scale): array {
+            $engine = app(WeightedAcademicResults::class);
+            $assignments->loadMissing('teacher:id,name');
+            $results = $assignments->map(function (InstitutionTeachingAssignment $assignment) use ($submissions, $scale, $weighted, $engine): array {
                 $rows = $submissions->get($assignment->id);
                 $submission = $rows->first();
+                if ($weighted) {
+                    $marks = $rows->mapWithKeys(fn ($row) => [$row->physicalExam?->assessment_code => ['score' => $row->score, 'state' => $row->assessment_state]])->all();
+                    $initials = collect(preg_split('/\s+/u', trim($assignment->teacher?->name ?? ''), -1, PREG_SPLIT_NO_EMPTY))
+                        ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)).'.')->implode('');
+
+                    return [
+                        'item' => $assignment->learning_area, 'course_code' => strtoupper($assignment->course_code ?? ''),
+                        'include_in_total' => $assignment->include_in_total, 'include_in_aggregate' => $assignment->include_in_aggregate,
+                        'teacher_initials' => $initials,
+                        ...$engine->subject($weighted, $marks),
+                    ];
+                }
                 if ($submission->physical_exam_id) {
                     $earned = (float) $rows->sum('score');
                     $available = $rows->sum(fn ($row) => AcademicGradingScale::display($row->grading_rules_snapshot ?? [])['maximum']);
@@ -433,7 +461,7 @@ class AcademicMarkSubmissionService
             $overallScore = $scored->avg('score');
             $overallGrade = $overallScore === null ? null : AcademicGradingScale::grade($overallScore, $scale);
 
-            $report = AcademicReport::query()->create([
+            $attributes = [
                 'institution_id' => $institutionId,
                 'academic_period_id' => $period->id,
                 'student_id' => $student->id,
@@ -442,12 +470,18 @@ class AcademicMarkSubmissionService
                 'level_snapshot' => $period->level,
                 'grading_rules_snapshot' => $period->grading_rules ?? [],
                 'results' => $results,
-                'summary' => $submissions->flatten(1)->contains(fn ($row) => $row->physical_exam_id !== null) && $overallGrade !== null
+                'academic_summary' => $weighted ? [
+                    ...$engine->term($weighted, $results),
+                    'group_id' => $enrollment->academic_group_id, 'group_name' => $enrollment->group_name_snapshot,
+                    'admission_number' => $enrollment->admission_number, 'sex' => $enrollment->sex,
+                ] : null,
+                'summary' => ! $weighted && $submissions->flatten(1)->contains(fn ($row) => $row->physical_exam_id !== null) && $overallGrade !== null
                     ? sprintf('Overall physical exam grade: %s (%.2f%% average across %d scored learning areas).', $overallGrade, $overallScore / $scale['maximum'] * 100, $scored->count())
                     : null,
                 'online_results' => $this->onlineExamAccess->snapshotResults($student, $period->id),
                 'status' => 'draft',
-            ]);
+            ];
+            $report = $previous ? tap($previous)->update($attributes) : AcademicReport::query()->create($attributes);
 
             InstitutionAcademicMarkSubmission::query()
                 ->where('institution_id', $institutionId)
@@ -460,8 +494,38 @@ class AcademicMarkSubmissionService
                 'mark_submission_ids' => $submissions->only($assignments->modelKeys())->flatten(1)->pluck('id')->all(),
             ]);
 
+            if ($weighted) {
+                $this->refreshRankings($report, $weighted, $engine);
+                $report->refresh();
+            }
+
             return $report;
         });
+    }
+
+    private function refreshRankings(AcademicReport $report, array $policy, WeightedAcademicResults $engine): void
+    {
+        $groupId = $report->academic_summary['group_id'];
+        $groups = [$groupId];
+        if (($policy['ranking_scope'] ?? 'stream') === 'class') {
+            $group = \App\Models\InstitutionAcademicGroup::where('institution_id', $report->institution_id)->findOrFail($groupId);
+            $classId = $group->parent_id ?? $groupId;
+            $groups = \App\Models\InstitutionAcademicGroup::where('institution_id', $report->institution_id)
+                ->where(fn ($query) => $query->where('id', $classId)->orWhere('parent_id', $classId))->pluck('id')->all();
+        }
+        $cohort = InstitutionAcademicEnrollment::query()->where('institution_id', $report->institution_id)
+            ->where('academic_period_id', $report->academic_period_id)->whereIn('academic_group_id', $groups)
+            ->where('status', 'active')->pluck('student_id');
+        $reports = AcademicReport::query()->where('institution_id', $report->institution_id)
+            ->where('academic_period_id', $report->academic_period_id)->whereIn('student_id', $cohort)
+            ->whereNotNull('academic_summary')->orderBy('id')->lockForUpdate()->get();
+        $ranked = $engine->rank($policy, $reports->mapWithKeys(fn ($member) => [$member->id => $member->academic_summary])->all());
+        foreach ($reports->where('status', '!=', 'published') as $member) {
+            $member->update(['academic_summary' => [
+                ...$member->academic_summary, 'position' => $ranked[$member->id]['position'] ?? null,
+                'ranked' => count($ranked), 'enrolled' => $cohort->count(),
+            ]]);
+        }
     }
 
     private function institutionIdFor(User $user): int

@@ -17,6 +17,7 @@ class InstitutionAcademicMarkSubmission extends Model
         'academic_group_id',
         'teaching_assignment_id',
         'physical_exam_id',
+        'assessment_state',
         'student_id',
         'submitted_by',
         'reviewed_by',

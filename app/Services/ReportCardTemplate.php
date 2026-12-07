@@ -13,7 +13,10 @@ final class ReportCardTemplate
             'name' => 'Academic report',
             'school_name' => $institution->name,
             'title' => 'Academic Report Card',
-            'accent' => '#17663b',
+            'accent' => '#1245BD',
+            'motto' => 'WHERE THERE IS A WILL THERE IS A WAY',
+            'address' => '', 'telephone' => '', 'contact_email' => '',
+            'teacher_name' => '', 'teacher_label' => 'Class teacher',
             'footer' => '',
             'signer_name' => '',
             'signer_title' => 'Headteacher',
@@ -40,6 +43,19 @@ final class ReportCardTemplate
                 }
             }
             unset($template["{$kind}_path"]);
+        }
+        if (! $template['logo'] && $institution->exists && Institution::where('status', 'active')->count() === 1) {
+            $fields = \App\Models\Setting::where('type', 'system')->first()?->fields ?? [];
+            $url = $fields['logo_light'] ?? $fields['logo_dark'] ?? '';
+            $path = parse_url($url, PHP_URL_PATH) ?: '';
+            if (preg_match('~^/storage/[0-9]+/[^/%\\\\]+\.(?:png|jpe?g|webp)$~i', $path)) {
+                $path = substr($path, strlen('/storage/'));
+                $public = Storage::disk('public');
+                if ($public->exists($path) && $public->size($path) <= 1024 * 1024
+                    && in_array($mime = $public->mimeType($path), ['image/png', 'image/jpeg', 'image/webp'], true)) {
+                    $template['logo'] = 'data:'.$mime.';base64,'.base64_encode($public->get($path));
+                }
+            }
         }
 
         return $template;
