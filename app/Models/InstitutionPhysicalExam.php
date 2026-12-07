@@ -6,7 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 
 class InstitutionPhysicalExam extends Model
 {
-    protected $fillable = ['institution_id', 'teaching_assignment_id', 'created_by', 'title', 'maximum_score'];
+    protected $fillable = ['institution_id', 'teaching_assignment_id', 'created_by', 'title', 'maximum_score', 'scheduled_on', 'instructions'];
 
-    protected $casts = ['maximum_score' => 'decimal:2'];
+    protected $casts = ['maximum_score' => 'decimal:2', 'scheduled_on' => 'date'];
+
+    public function teachingAssignment(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(InstitutionTeachingAssignment::class);
+    }
 }

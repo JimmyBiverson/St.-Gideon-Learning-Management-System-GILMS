@@ -8,6 +8,9 @@ use App\Services\AcademicReportAccessService;
 use App\Services\OnlineExamAccessService;
 use App\Services\SchoolFeeLedgerService;
 use App\Services\StudentService;
+use App\Services\InstitutionRoleAccess;
+use App\Services\PrimarySubjectCatalog;
+use App\Models\InstitutionPhysicalExam;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -34,7 +37,7 @@ class StudentController extends Controller
     /**
      * Display the student profile page.
      */
-    public function index(Request $request, string $tab)
+    public function index(Request $request, string $tab, InstitutionRoleAccess $institutionAccess, PrimarySubjectCatalog $catalog)
     {
         if ($tab !== 'courses' && ! $request->user()->hasVerifiedEmail()) {
             return redirect()
@@ -43,6 +46,20 @@ class StudentController extends Controller
         }
 
         $props = $this->studentService->getStudentData($tab);
+        if ($request->user()->role === 'student' && in_array($tab, ['exams', 'courses'], true)) {
+            $membership = $institutionAccess->currentMembership($request->user(), $request);
+            if ($tab === 'courses' && $membership?->institution?->academic_level === 'primary') {
+                $placement = $catalog->placement($membership);
+                $props['primaryCatalog'] = [
+                    'stages' => PrimarySubjectCatalog::STAGES, 'stage' => $membership->primary_stage,
+                    'class_name' => $placement?->group_name_snapshot,
+                    'subjects' => $catalog->subjects($membership, $placement),
+                ];
+            }
+            if ($tab === 'exams') {
+                $props['physicalExams'] = $membership ? $this->physicalExams($request, $membership->institution_id) : [];
+            }
+        }
 
         if ($tab === 'fees') {
             $props['feeStatement'] = $this->schoolFeeLedger->statement(
@@ -73,6 +90,45 @@ class StudentController extends Controller
             'tab' => $tab,
             'status' => $request->session()->get('status'),
         ]);
+    }
+
+    public function savePrimaryStage(Request $request, InstitutionRoleAccess $access)
+    {
+        $membership = $access->currentMembership($request->user(), $request);
+        abort_unless($membership?->institution?->academic_level === 'primary', 403);
+        $data = $request->validate(['stage' => ['required', \Illuminate\Validation\Rule::in(array_keys(PrimarySubjectCatalog::STAGES))]]);
+        $membership->forceFill(['primary_stage' => $data['stage']])->save();
+
+        return back()->with('success', 'Primary stage saved.');
+    }
+
+    private function physicalExams(Request $request, int $institutionId): array
+    {
+        $user = $request->user();
+        $placements = $user->academicEnrollments()->where('institution_id', $institutionId)->get()->keyBy('academic_period_id');
+        $courses = $user->enrollments()->active()->pluck('course_id');
+        $reports = $this->academicReports->publishedReportsFor($user)->keyBy('academic_period_id');
+
+        return InstitutionPhysicalExam::query()->where('institution_id', $institutionId)
+            ->whereHas('teachingAssignment', fn ($query) => $query->where(function ($assignment) use ($courses, $placements): void {
+                $assignment->whereIn('lms_course_id', $courses)->orWhere(fn ($offline) => $offline->whereNull('lms_course_id')
+                    ->whereIn('academic_period_id', $placements->keys())->whereIn('academic_group_id', $placements->pluck('academic_group_id')));
+            }))
+            ->with('teachingAssignment.lmsCourse:id,title')->latest('id')->get()
+            ->filter(function ($exam) use ($placements): bool {
+                $assignment = $exam->teachingAssignment;
+                $placement = $placements->get($assignment->academic_period_id);
+                return $placement
+                    ? $placement->status === 'active' && (int) $placement->academic_group_id === (int) $assignment->academic_group_id
+                    : $assignment->lms_course_id !== null;
+            })
+            ->map(fn ($exam) => [
+                'id' => $exam->id, 'title' => $exam->title, 'date' => $exam->scheduled_on?->toDateString(),
+                'instructions' => $exam->instructions, 'maximum_score' => $exam->maximum_score,
+                'subject' => $exam->teachingAssignment->lmsCourse?->title ?? $exam->teachingAssignment->learning_area,
+                'period' => $exam->teachingAssignment->period_name_snapshot,
+                'report_id' => $reports->get($exam->teachingAssignment->academic_period_id)?->id,
+            ])->values()->all();
     }
 
     public function show_course(int $id, string $tab)

@@ -19,6 +19,11 @@ use Inertia\Response;
 
 class StudentAcademicReportController extends Controller
 {
+    public function sample(): Response
+    {
+        return Inertia::render('student/report-sample');
+    }
+
     public function show(
         Request $request,
         AcademicReport $report,

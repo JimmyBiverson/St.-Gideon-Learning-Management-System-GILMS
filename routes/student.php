@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('student/fees/payments', [StudentFinanceController::class, 'requestPayment'])
     ->name('student.fees.payments.store')->middleware(['role:student', 'verified']);
+Route::get('student/reports/sample', [StudentAcademicReportController::class, 'sample'])
+    ->name('student.reports.sample')->middleware(['role:student', 'verified']);
 Route::get('student/reports/{report}/download', [StudentAcademicReportController::class, 'download'])
     ->name('student.reports.download')->middleware(['role:student', 'verified']);
 Route::get('student/reports/{report}', [StudentAcademicReportController::class, 'show'])
@@ -22,6 +24,7 @@ Route::get('student/{tab}', [StudentController::class, 'index'])->name('student.
 Route::get('student/courses/{id}/{tab}', [StudentController::class, 'show_course'])->name('student.course.show');
 Route::get('student/exams/{id}/{tab}', [StudentController::class, 'show_exam'])->name('student.exam.show');
 Route::post('student/profile', [StudentController::class, 'update_profile'])->name('student.profile.update');
+Route::patch('student/primary-stage', [StudentController::class, 'savePrimaryStage'])->middleware('role:student')->name('student.primary-stage.update');
 
 Route::controller(InstructorController::class)->middleware(['verified', 'smtpConfig:optional', 'collaborative'])->group(function () {
     Route::post('become-instructor', 'store')->name('become-instructor.store');

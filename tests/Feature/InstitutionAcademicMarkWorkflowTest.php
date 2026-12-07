@@ -164,15 +164,24 @@ it('marks LMS enrollees in one sheet, publishes their report cards, and gates ea
     }
     $period = AcademicPeriod::factory()->create([
         'institution_id' => $institution->id, 'level' => 'primary', 'fee_clearance_percentage' => 100,
+        'starts_on' => now()->subDay(), 'ends_on' => now()->addMonth(),
         'grading_rules' => ['maximum_score' => 100, 'scale' => [
             ['minimum' => 0, 'maximum' => 49, 'grade' => 'F9'], ['minimum' => 50, 'maximum' => 69, 'grade' => 'C5'],
             ['minimum' => 70, 'maximum' => 100, 'grade' => 'C4'],
         ]],
     ]);
-    $group = createMarkWorkflowGroup($institution);
+    $group = InstitutionAcademicGroup::factory()->create([
+        'institution_id' => $institution->id, 'name' => 'Primary 5', 'group_type' => 'class', 'level_snapshot' => 'primary',
+    ]);
     $assignment = createMarkWorkflowAssignment($institution, $period, $group, $teacher, $admin, 'Science');
+    $this->actingAs($admin)->patch(route('school-academics.rosters.groups.primary-stage', $group), ['stage' => 'upper_primary'])->assertSessionHasNoErrors();
     $this->actingAs($admin)->patch(route('school-academics.rosters.teaching-assignments.subject', $assignment), ['lms_course_id' => $course->id])
         ->assertSessionHasNoErrors();
+    foreach (['lower_primary' => 0, 'upper_primary' => 1] as $stage => $count) {
+        $this->actingAs($students[0])->patch(route('student.primary-stage.update'), ['stage' => $stage])->assertSessionHasNoErrors();
+        $this->get(route('student.index', 'courses'))->assertInertia(fn ($page) => $page->has('primaryCatalog.subjects', $count));
+    }
+    $this->actingAs($admin);
     $this->post(route('school-academics.reports.template.save'), [
         'name' => 'Primary Report', 'school_name' => 'St. Gideon Junior School', 'title' => 'Academic Report Card',
         'accent' => '#17663b', 'signer_name' => 'Sample Headteacher',
@@ -185,7 +194,15 @@ it('marks LMS enrollees in one sheet, publishes their report cards, and gates ea
     ])->assertSessionHasNoErrors();
     $examUrl = route('school-academics.physical-exams.store');
     $this->post($examUrl, ['exam_assignment_id' => $assignment->id, 'exam_title' => 'Admin paper', 'exam_maximum' => 40])->assertSessionHasNoErrors();
-    $this->actingAs($teacher)->post($examUrl, ['exam_assignment_id' => $assignment->id, 'exam_title' => 'Teacher paper', 'exam_maximum' => 60])->assertSessionHasNoErrors();
+    $this->actingAs($teacher)->post($examUrl, [
+        'exam_assignment_id' => $assignment->id, 'exam_title' => 'Teacher paper', 'exam_maximum' => 60,
+        'exam_date' => '2026-12-17', 'exam_instructions' => 'Bring your ruler.',
+    ])->assertSessionHasNoErrors()->assertRedirectContains('sheet_exam=');
+    $this->actingAs($students[0])->get(route('student.index', 'exams'))->assertInertia(fn ($page) => $page
+        ->has('physicalExams', 2)->where('physicalExams.0.instructions', 'Bring your ruler.')->where('physicalExams.0.report_id', null));
+    $this->actingAs($outsider)->get(route('student.index', 'exams'))->assertInertia(fn ($page) => $page->has('physicalExams', 0));
+    $this->actingAs($students[0])->get(route('student.reports.sample'))->assertInertia(fn ($page) => $page->component('student/report-sample'));
+    $this->actingAs($teacher);
     $this->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
         ->where('assignments.0.subject_title', 'Primary Science')->has('assignments.0.learners', 2)->where('reportTemplate', null));
     $exams = \App\Models\InstitutionPhysicalExam::orderBy('id')->get();

@@ -6,6 +6,8 @@ use App\Enums\PricingType;
 use App\Http\Controllers\Controller;
 use App\Models\Instructor;
 use App\Services\UserService;
+use App\Services\InstitutionRoleAccess;
+use App\Services\PrimarySubjectCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -54,9 +56,19 @@ class CourseEnrollmentController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreCourseEnrollmentRequest $request)
+    public function store(StoreCourseEnrollmentRequest $request, InstitutionRoleAccess $access, PrimarySubjectCatalog $catalog)
     {
-        $this->courseEnrollment->createCourseEnroll($request->validated());
+        $data = $request->validated();
+        $actor = $request->user();
+        if ($actor->role === 'student') {
+            abort_unless((int) $data['user_id'] === $actor->id, 403);
+            $membership = $access->currentMembership($actor, $request);
+            if ($membership?->institution?->academic_level === 'primary' && $catalog->restricted($membership, (int) $data['course_id'])
+                && ! $catalog->subjects($membership, $catalog->placement($membership))->contains('id', (int) $data['course_id'])) {
+                return back()->with('error', 'Choose a subject offered for your class or primary stage this term.');
+            }
+        }
+        $this->courseEnrollment->createCourseEnroll($data);
 
         return back()->with('success', 'Enrollment is successfully done in this course');
     }

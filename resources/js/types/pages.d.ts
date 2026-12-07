@@ -40,6 +40,16 @@ interface IntroPageProps extends SharedData {
 
 // pages/student/index
 interface StudentDashboardProps extends SharedData {
+   primaryCatalog?: {
+      stages: Record<string, string>;
+      stage: string | null;
+      class_name: string | null;
+      subjects: Array<{ id: number; title: string; slug: string }>;
+   };
+   physicalExams?: Array<{
+      id: number; title: string; subject: string; period: string; date: string | null;
+      instructions: string | null; maximum_score: string; report_id: number | null;
+   }>;
    tab: string;
    status?: string;
    instructor: Instructor;

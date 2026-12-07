@@ -282,6 +282,7 @@ class SchoolReportController extends Controller
             ],
             'permissions' => $permissions,
             'reportTemplate' => $canManageAcademics ? ReportCardTemplate::preview($institution, $institution->report_template) : null,
+            'initialSheet' => ['assignment' => (string) ($request->integer('sheet_assignment') ?: ''), 'exam' => (string) ($request->integer('sheet_exam') ?: '')],
             'assignments' => $assignments,
             'examAssignments' => $examAssignments->map(fn ($assignment) => [
                 'id' => $assignment->id,
@@ -570,9 +571,11 @@ class SchoolReportController extends Controller
             'exam_assignment_id' => ['required', 'integer'],
             'exam_title' => ['required', 'string', 'max:150'],
             'exam_maximum' => ['required', 'numeric', 'min:1', 'max:999999.99', 'decimal:0,2'],
+            'exam_date' => ['nullable', 'date_format:Y-m-d'],
+            'exam_instructions' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        \DB::transaction(function () use ($institution, $actor, $canManage, $data): void {
+        $exam = DB::transaction(function () use ($institution, $actor, $canManage, $data): InstitutionPhysicalExam {
             $assignment = InstitutionTeachingAssignment::query()->where('institution_id', $institution->id)
                 ->where('is_active', true)->when(! $canManage, fn ($query) => $query->where('teacher_user_id', $actor->id))
                 ->with('academicPeriod')->lockForUpdate()->findOrFail($data['exam_assignment_id']);
@@ -584,16 +587,24 @@ class SchoolReportController extends Controller
             if ($existing->exists()) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['exam_title' => 'This class and subject already have an exam with this name.']);
             }
-            InstitutionPhysicalExam::query()->create([
+            return InstitutionPhysicalExam::query()->create([
                 'institution_id' => $institution->id,
                 'teaching_assignment_id' => $assignment->id,
                 'created_by' => $actor->id,
                 'title' => $data['exam_title'],
                 'maximum_score' => $data['exam_maximum'],
+                'scheduled_on' => $data['exam_date'] ?? null,
+                'instructions' => $data['exam_instructions'] ?? null,
             ]);
         });
 
-        return back()->with('success', 'Physical exam saved. The assigned teacher can now select it and enter marks.');
+        $ownAssignment = $exam->teachingAssignment->teacher_user_id === $actor->id;
+
+        $destination = route('school-academics.reports.index', $ownAssignment
+            ? ['sheet_assignment' => $exam->teaching_assignment_id, 'sheet_exam' => $exam->id] : []);
+
+        return redirect()->to($destination.($ownAssignment ? '#physical-mark-entry' : ''))
+            ->with('success', 'Physical exam created. Eligible learners can now see it under Exams.');
     }
 
     public function submitMark(

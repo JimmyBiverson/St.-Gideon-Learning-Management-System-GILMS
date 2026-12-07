@@ -86,6 +86,7 @@ class InstitutionAcademicRosterController extends Controller
             'permissions' => $permissions,
             'studentSearch' => $studentSearch,
             'groupTypes' => $this->groupTypes($institution->academic_level),
+            'primaryStages' => $institution->academic_level === 'primary' ? \App\Services\PrimarySubjectCatalog::STAGES : null,
             'periods' => AcademicPeriod::query()
                 ->where('institution_id', $institution->id)
                 ->latest('starts_on')
@@ -458,6 +459,17 @@ class InstitutionAcademicRosterController extends Controller
         return \Modules\Course\Models\Course::query()->where('status', 'approved')
             ->whereHas('instructor.user.institutionMemberships', fn ($query) => $query
                 ->where('institution_id', $institution->id)->where('status', 'active'));
+    }
+
+    public function setPrimaryStage(Request $request, InstitutionAcademicGroup $group, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $institution = $this->currentInstitution($request, $access);
+        abort_unless($group->institution_id === $institution->id && $group->is_active
+            && $group->level_snapshot === 'primary' && $institution->academic_level === 'primary', 404);
+        $data = $request->validate(['stage' => ['nullable', Rule::in(array_keys(\App\Services\PrimarySubjectCatalog::STAGES))]]);
+        $group->forceFill(['primary_stage' => $data['stage'] ?? null])->save();
+
+        return back()->with('success', 'Class stage saved.');
     }
 
     public function linkSubject(Request $request, InstitutionTeachingAssignment $assignment, InstitutionRoleAccess $access): RedirectResponse

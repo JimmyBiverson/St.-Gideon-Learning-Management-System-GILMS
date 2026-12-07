@@ -18,6 +18,7 @@ export default function AcademicReports({
             <p className="mt-1 text-sm text-muted-foreground">
                Open your published report cards after your school fees are verified or the finance office grants access.
             </p>
+            <Link href="/student/reports/sample" className="mt-3 inline-block text-sm font-semibold text-primary underline">Preview or download a sample report</Link>
          </header>
 
          {reports.length > 0 ? (

@@ -1,6 +1,6 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { BookOpenCheck, ClipboardCheck, FileCheck2, GraduationCap, ShieldCheck } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import WorkspaceSummary from '@/components/workspace-summary';
 import { Button } from '@/components/ui/button';
@@ -88,6 +88,7 @@ interface SchoolReportsProps extends SharedData {
    reportFilters: { report_search?: string; report_status?: string };
    gradingPeriods: GradingPeriod[];
    reportTemplate: ReportTemplate | null;
+   initialSheet: { assignment: string; exam: string };
 }
 
 const academicUrl = '/dashboard/school-academics';
@@ -155,7 +156,7 @@ function GradingScaleForm({ period }: { period: GradingPeriod }) {
 }
 
 function PhysicalExamSetup({ choices, markableIds, onSelect }: { choices: ExamAssignment[]; markableIds: number[]; onSelect: (assignment: string, exam: string) => void }) {
-   const form = useForm({ exam_assignment_id: '', exam_title: '', exam_maximum: '100' });
+   const form = useForm({ exam_assignment_id: '', exam_title: '', exam_maximum: '100', exam_date: '', exam_instructions: '' });
    const selected = choices.find(choice => String(choice.id) === form.data.exam_assignment_id);
 
    return <Card id="physical-exams" className="scroll-mt-24 space-y-3 p-5">
@@ -164,7 +165,7 @@ function PhysicalExamSetup({ choices, markableIds, onSelect }: { choices: ExamAs
       {choices.length === 0 ? <p className="text-sm text-muted-foreground">Set up an active teaching assignment in Academic rosters before creating an exam.</p>
       : <form className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_2fr_1fr_auto]" onSubmit={event => {
          event.preventDefault();
-         form.post(`${academicUrl}/physical-exams`, { preserveScroll: true, onSuccess: () => form.reset('exam_title') });
+         form.post(`${academicUrl}/physical-exams`, { preserveScroll: true, onSuccess: () => form.reset('exam_title', 'exam_date', 'exam_instructions') });
       }}>
          <label className="space-y-1 text-sm">Class and learning area
             <select required className={fieldClass} value={form.data.exam_assignment_id} onChange={event => form.setData('exam_assignment_id', event.target.value)}>
@@ -179,6 +180,12 @@ function PhysicalExamSetup({ choices, markableIds, onSelect }: { choices: ExamAs
             <Input required type="number" step="0.01" min={1} max={999999.99} value={form.data.exam_maximum} onChange={event => form.setData('exam_maximum', event.target.value)} />
          </label>
          <Button type="submit" disabled={form.processing}>Create physical exam</Button>
+         <label className="space-y-1 text-sm">Exam date (optional)
+            <Input type="date" value={form.data.exam_date} onChange={event => form.setData('exam_date', event.target.value)} />
+         </label>
+         <label className="space-y-1 text-sm lg:col-span-3">Instructions for learners (optional)
+            <Input maxLength={2000} value={form.data.exam_instructions} onChange={event => form.setData('exam_instructions', event.target.value)} />
+         </label>
          {Object.entries(form.errors).map(([key, message]) => <InputError key={key} message={message} />)}
       </form>}
       {selected && <div className="flex flex-wrap gap-2">
@@ -414,7 +421,15 @@ const SchoolReports = (props: SchoolReportsProps) => {
    const [assignmentId, setAssignmentId] = useState(assignments[0]?.id.toString() ?? '');
    const [studentId, setStudentId] = useState('');
    const [selectedReview, setSelectedReview] = useState<number[]>([]);
-   const [sheet, setSheet] = useState({ assignment: '', exam: '' });
+   const [sheet, setSheet] = useState(props.initialSheet);
+   const initialAssignment = props.initialSheet.assignment;
+   const initialExam = props.initialSheet.exam;
+   useEffect(() => {
+      if (initialAssignment && initialExam) {
+         setSheet({ assignment: initialAssignment, exam: initialExam });
+         document.getElementById('physical-mark-entry')?.scrollIntoView({ block: 'start' });
+      }
+   }, [initialAssignment, initialExam]);
    const selectSheet = (assignment: string, exam: string) => setSheet({ assignment, exam });
    const readyReports = props.compileTargets.filter(row => row.required_marks > 0 && row.required_marks === row.approved_marks && !row.has_report);
    const publishReady = (rows: typeof readyReports) => {

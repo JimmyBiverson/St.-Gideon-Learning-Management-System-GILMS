@@ -18,6 +18,7 @@ type GroupOption = {
    level_snapshot: string;
    is_active: boolean;
    children_count: number;
+   primary_stage: string | null;
    parent: { id: number; name: string; group_type: string } | null;
 };
 
@@ -27,6 +28,7 @@ interface AcademicRostersProps extends SharedData {
    studentSearch: string;
    counts: { groups: number; enrollments: number; assignments: number };
    groupTypes: Array<{ value: string; label: string; parent_type: string | null }>;
+   primaryStages: Record<string, string> | null;
    periods: PeriodOption[];
    groups: GroupOption[];
    students: StudentOption[];
@@ -76,6 +78,22 @@ function SubjectLink({ assignment, subjects }: { assignment: AcademicRostersProp
          <InputError message={form.errors.lms_course_id} />
       </form>
    </details>;
+}
+
+function GroupStage({ group, stages }: { group: GroupOption; stages: Record<string, string> }) {
+   const form = useForm({ stage: group.primary_stage ?? '' });
+   return <form className="mt-2 flex flex-wrap items-center gap-2" onSubmit={event => {
+      event.preventDefault();
+      form.patch(`${rosterUrl}/groups/${group.id}/primary-stage`, { preserveScroll: true });
+   }}>
+      <select aria-label={`Primary stage for ${group.name}`} className="rounded border bg-background p-1 text-xs" value={form.data.stage}
+         onChange={event => form.setData('stage', event.target.value)}>
+         <option value="">{group.parent ? 'Use parent stage' : 'Choose primary stage'}</option>
+         {Object.entries(stages).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
+      <Button size="sm" variant="outline" disabled={form.processing || form.data.stage === (group.primary_stage ?? '')}>Save stage</Button>
+      <InputError message={form.errors.stage} />
+   </form>;
 }
 
 function PeriodSelect({
@@ -216,7 +234,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                      Academic rosters
                   </h1>
                   <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                     Build institution-level classes, forms, streams, programmes, and cohorts; enroll each learner once per period; then assign an authorized teacher to each learning area.
+                     Set up a class, assign its teacher, then link the LMS subject. Learners already enrolled in that subject appear in the teacher’s marksheet automatically.
                   </p>
                </div>
                <div className="rounded-xl border border-border/70 bg-background/80 px-4 py-3 text-sm">
@@ -229,6 +247,16 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                </div>
             </div>
          </section>
+
+         <nav aria-label="Roster setup" className="grid gap-3 md:grid-cols-3">
+            {[
+               ['#academic-groups', '1. Find or create the class', 'For primary, save Nursery, Lower primary, or Upper primary on the class.'],
+               ['#teaching-assignment', '2. Assign the teacher', 'Choose the current period, class, teacher, and subject.'],
+               ['#subject-links', '3. Link the course', 'In Teaching assignments, choose Link an LMS subject. Use manual enrollment for offline learners.'],
+            ].map(([link, title, help]) => <a key={link} href={link} className="rounded-xl border bg-card p-4 hover:border-primary">
+               <strong className="text-sm text-primary">{title}</strong><p className="mt-1 text-sm text-muted-foreground">{help}</p>
+            </a>)}
+         </nav>
 
          <div className="grid gap-3 sm:grid-cols-3">
             <SummaryCard icon={<Layers3 className="size-5" aria-hidden="true" />} label="Academic groups" value={props.counts.groups} />
@@ -248,7 +276,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                   <div className="mb-5 flex items-center gap-3">
                      <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><GraduationCap className="size-5" aria-hidden="true" /></span>
                      <div>
-                        <h2 className="font-semibold">Create an academic group</h2>
+                        <h2 id="create-class" className="font-semibold">Create a class or group</h2>
                         <p className="mt-1 text-sm text-muted-foreground">Group structure follows the institution level and preserves parent-child relationships.</p>
                      </div>
                   </div>
@@ -367,7 +395,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                   <div className="mb-5 flex items-center gap-3">
                      <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><BookOpen className="size-5" aria-hidden="true" /></span>
                      <div>
-                        <h2 className="font-semibold">Assign a teacher to a learning area</h2>
+                        <h2 id="teaching-assignment" className="scroll-mt-24 font-semibold">Assign a teacher to a subject</h2>
                         <p className="mt-1 text-sm text-muted-foreground">Only institution staff with result-submission permission can receive an assignment. A learning area has one active assignment in a group and period.</p>
                      </div>
                   </div>
@@ -422,7 +450,8 @@ const AcademicRosters = (props: AcademicRostersProps) => {
 
          <Card className="border-border/70 p-5">
             <div className="mb-4">
-               <h2 className="font-semibold">Academic groups</h2>
+               <h2 id="academic-groups" className="scroll-mt-24 font-semibold">Classes and groups</h2>
+               {can('institution.academics.manage') && <a href="#create-class" className="text-sm text-primary underline">Create a class</a>}
                <p className="mt-1 text-sm text-muted-foreground">Group names and levels are retained on enrollments even if the institution later changes its level.</p>
             </div>
             <div className="overflow-x-auto">
@@ -439,7 +468,10 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                   <tbody>
                      {groups.map((group) => (
                         <tr key={group.id} className="border-b last:border-0">
-                           <td className="px-3 py-3 font-medium">{group.parent ? `${group.parent.name} · ` : ''}{group.name}</td>
+                           <td className="px-3 py-3 font-medium">{group.parent ? `${group.parent.name} · ` : ''}{group.name}
+                              {props.primaryStages && group.level_snapshot === 'primary' && group.is_active && can('institution.academics.manage') &&
+                                 <GroupStage group={group} stages={props.primaryStages} />}
+                           </td>
                            <td className="px-3 py-3 capitalize">{group.group_type}</td>
                            <td className="px-3 py-3 capitalize">{group.level_snapshot}</td>
                            <td className="px-3 py-3">
@@ -499,7 +531,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
 
             <Card className="border-border/70 p-5">
                <div className="mb-4">
-                  <h2 className="font-semibold">Teaching assignments</h2>
+                  <h2 id="subject-links" className="scroll-mt-24 font-semibold">Teaching assignments and subject links</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Assignments are period-scoped and can be deactivated without deleting their history.</p>
                </div>
                <div className="overflow-x-auto">

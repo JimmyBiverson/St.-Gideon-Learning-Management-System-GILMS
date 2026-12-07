@@ -153,6 +153,9 @@ Route::middleware(['web'])->group(function () {
             Route::patch('groups/{group}/deactivate', 'deactivateGroup')
                 ->middleware('institution.permission:institution.academics.manage')
                 ->name('groups.deactivate');
+            Route::patch('groups/{group}/primary-stage', 'setPrimaryStage')
+                ->middleware('institution.permission:institution.academics.manage')
+                ->name('groups.primary-stage');
             Route::post('enrollments', 'storeEnrollment')
                 ->middleware('institution.permission:institution.students.manage')
                 ->name('enrollments.store');
