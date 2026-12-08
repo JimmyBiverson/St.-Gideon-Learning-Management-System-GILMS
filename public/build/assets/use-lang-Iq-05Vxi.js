@@ -1,1 +1,0 @@
-import{u as e}from"./app-BV02TL-I.js";function t(){let{props:t}=e();return t.translate}export{t};

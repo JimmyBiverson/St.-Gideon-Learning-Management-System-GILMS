@@ -15,6 +15,8 @@ use Modules\Store\Http\Controllers\ProductController;
 
 // Web Routes - Apply global web middleware
 Route::middleware(['web'])->group(function () {
+    Route::get('student/reports/sample/document', [\App\Http\Controllers\AcademicReportDocumentController::class, 'sample'])
+        ->middleware(['auth', 'throttle:30,1'])->name('student.reports.sample-document');
     Route::get('verify/report/{token}', [\App\Http\Controllers\AcademicReportDocumentController::class, 'verify'])
         ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:30,1')->name('academic-report.verify');
     Route::get('storage/{mediaId}/{filename}', function (int $mediaId, string $filename) {
@@ -106,6 +108,8 @@ Route::middleware(['web'])->group(function () {
                 ->name('reports.index');
             Route::post('report-template', [SchoolReportController::class, 'saveTemplate'])
                 ->middleware('institution.permission:institution.academics.manage')->name('reports.template.save');
+            Route::match(['get', 'post'], 'report-template/preview', [\App\Http\Controllers\AcademicReportDocumentController::class, 'templatePreview'])
+                ->middleware(['institution.permission:institution.academics.manage', 'throttle:30,1'])->name('reports.template.preview');
             Route::post('marksheets', [SchoolReportController::class, 'saveMarksheet'])
                 ->middleware('institution.permission:reports.submit')->name('marksheets.save');
             Route::post('marksheets/review', [SchoolReportController::class, 'reviewMarksheet'])

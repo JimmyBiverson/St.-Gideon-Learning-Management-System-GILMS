@@ -556,7 +556,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
             }} />}
          {can('reports.submit') && <WeightedMarks assignments={assignments} />}
          {can('reports.submit') && assignments.some(row => !row.weighted) && <Marksheet assignments={assignments.filter(row => !row.weighted)} selection={sheet} onSelect={selectSheet} />}
-         {props.reportTemplate && <ReportTemplateEditor template={props.reportTemplate} level={props.institution.academic_level} />}
+         {props.reportTemplate && <ReportTemplateEditor template={props.reportTemplate} />}
          {can('institution.academics.manage') && <Card className="space-y-3 p-5">
             <h2 className="font-semibold">Grading scales</h2>
             <p className="text-sm text-muted-foreground">Enter inclusive From and To percentages for each grade. Cover 0 through 100 without gaps or overlaps. For example, 50 to 60 can be C5. Decimals are rounded down to the whole percentage for these bands.</p>

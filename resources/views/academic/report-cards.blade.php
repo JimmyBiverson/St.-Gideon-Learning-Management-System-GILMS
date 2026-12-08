@@ -59,7 +59,7 @@ table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 </style>
 </head>
 <body>
-@if(!$pdf)<div class="controls"><a href="?{{ http_build_query([...request()->query(), 'pdf' => 1]) }}">Download PDF</a></div>@endif
+@if(!$pdf && !request()->boolean('embed') && request()->isMethod('get'))<div class="controls"><a href="?{{ http_build_query([...request()->query(), 'pdf' => 1]) }}">Download PDF</a></div>@endif
 <main class="wrap">
 @foreach($cards as $card)
     @include('academic.report-card', $card)

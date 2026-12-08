@@ -1,7 +1,8 @@
 import { useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import axios from 'axios';
 import InputError from '@/components/input-error';
-import ReportCardDocument, { type ReportTemplate } from '@/components/report-card-document';
+import type { ReportTemplate } from '@/components/report-card-document';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -16,33 +17,44 @@ const sections = [
    ['show_head_comment', 'Headteacher / school leadership comment'], ['show_online', 'Online results'],
 ] as const;
 
-function useImagePreview(file: File | null, saved: string | null, removed: boolean) {
-   const [local, setLocal] = useState<string | null>(null);
-   useEffect(() => {
-      if (!file) { setLocal(null); return; }
-      const url = URL.createObjectURL(file);
-      setLocal(url);
-      return () => URL.revokeObjectURL(url);
-   }, [file]);
-   return removed ? null : local ?? saved;
-}
+const previewUrl = '/dashboard/school-academics/report-template/preview';
 
-export default function ReportTemplateEditor({ template, level }: { template: ReportTemplate; level: string | null }) {
+export default function ReportTemplateEditor({ template }: { template: ReportTemplate }) {
    const { logo: savedLogo, signature: savedSignature, ...settings } = template;
    const form = useForm({ ...settings, logo: null as File | null, signature: null as File | null, remove_logo: false, remove_signature: false });
-   const logo = useImagePreview(form.data.logo, savedLogo, form.data.remove_logo);
-   const signature = useImagePreview(form.data.signature, savedSignature, form.data.remove_signature);
-   const tertiary = level === 'tertiary';
+   const [opened, setOpened] = useState(false);
+   const [preview, setPreview] = useState<string>();
+   const [version, setVersion] = useState(0);
+   const [updating, setUpdating] = useState(false);
+   const [previewError, setPreviewError] = useState('');
+   const updatePreview = async () => {
+      const data = new FormData();
+      Object.entries(form.data).forEach(([key, value]) =>
+         data.append(key, value instanceof File ? value : typeof value === 'boolean' ? (value ? '1' : '0') : String(value ?? '')));
+      setUpdating(true);
+      setPreviewError('');
+      try {
+         const response = await axios.post<string>(`${previewUrl}?embed=1`, data, { headers: { Accept: 'application/json' }, responseType: 'text' });
+         setPreview(response.data);
+      } catch {
+         setPreviewError('Check the template fields and image sizes before previewing.');
+      } finally {
+         setUpdating(false);
+      }
+   };
 
-   return <details className="rounded-xl border bg-card p-5">
+   return <details className="rounded-xl border bg-card p-5" onToggle={event => { if (event.currentTarget.open) setOpened(true); }}>
       <summary className="cursor-pointer font-semibold">Report card design</summary>
-      <a className="mt-2 inline-block text-sm text-primary underline" href="/student/reports/sample/document" target="_blank" rel="noreferrer">View the saved print template</a>
+      <a className="mt-2 inline-block text-sm text-primary underline" href={previewUrl} target="_blank" rel="noreferrer">View the saved print template</a>
       <div className="mt-5 grid items-start gap-6 xl:grid-cols-[minmax(18rem,1fr)_minmax(0,2fr)]">
          <form className="space-y-4" onSubmit={event => {
             event.preventDefault();
             form.post('/dashboard/school-academics/report-template', {
                forceFormData: true, preserveScroll: true,
-               onSuccess: () => form.reset('logo', 'signature', 'remove_logo', 'remove_signature'),
+               onSuccess: () => {
+                  form.reset('logo', 'signature', 'remove_logo', 'remove_signature');
+                  setPreview(undefined); setVersion(current => current + 1);
+               },
             });
          }}>
             {fields.map(([key, label], i) => <label key={key} className="block space-y-1 text-sm font-medium">{label}
@@ -57,7 +69,8 @@ export default function ReportTemplateEditor({ template, level }: { template: Re
                      form.setData({ ...form.data, [kind]: event.target.files?.[0] ?? null, [`remove_${kind}`]: false });
                   }} />
                </label>
-               {(kind === 'logo' ? logo : signature) && <Button variant="outline" size="sm" type="button"
+               {!(kind === 'logo' ? form.data.remove_logo : form.data.remove_signature) &&
+                  (kind === 'logo' ? form.data.logo || savedLogo : form.data.signature || savedSignature) && <Button variant="outline" size="sm" type="button"
                   onClick={() => form.setData({ ...form.data, [kind]: null, [`remove_${kind}`]: true })}>Remove image</Button>}
             </div>)}
             <fieldset className="space-y-2">
@@ -67,20 +80,14 @@ export default function ReportTemplateEditor({ template, level }: { template: Re
                </label>)}
             </fieldset>
             {Object.entries(form.errors).map(([key, message]) => <InputError key={key} message={message} />)}
-            <Button type="submit" disabled={form.processing}>Save template</Button>
+            <div className="flex flex-wrap gap-2">
+               <Button type="submit" disabled={form.processing}>Save template</Button>
+               <Button type="button" variant="outline" disabled={updating || form.processing} onClick={() => void updatePreview()}>Preview edits</Button>
+            </div>
+            {previewError && <InputError message={previewError} />}
          </form>
-         <ReportCardDocument sample period={tertiary ? 'Semester 1' : 'Term 1'} level={level ?? 'primary'} reference="SAMPLE"
-            presentation={{ template: { ...form.data, logo, signature }, learner: 'Sample Learner', group: tertiary ? 'Year 1' : level === 'secondary' ? 'Senior 2' : 'Primary 5',
-               year: String(new Date().getFullYear()), average: 70, grade: 'C4', scale: { maximum: 100, bands: [
-                  { minimum: 61, maximum: 100, grade: 'C4' }, { minimum: 50, maximum: 60, grade: 'C5' }, { minimum: 0, maximum: 49, grade: 'F9' },
-               ] } }}
-            results={[
-               { item: 'English', score: 72, grade: 'C4', comment: 'Good progress' },
-               { item: 'Mathematics', score: 60, grade: 'C5', comment: 'Keep practising' },
-               { item: 'Science', score: 78, grade: 'C4', comment: 'Strong practical work' },
-            ]}
-            online={[{ exam: 'Sample online quiz', score: 8, total_marks: 10, percentage: 80 }]}
-            comments={{ academics: 'Steady progress across the subjects.', leadership: 'Keep up the good work next term.' }} />
+         {opened && <iframe key={version} title="Report card print preview" sandbox="" className="h-[1120px] w-full rounded border bg-white"
+            src={preview ? undefined : `${previewUrl}?embed=1`} srcDoc={preview} />}
       </div>
    </details>;
 }

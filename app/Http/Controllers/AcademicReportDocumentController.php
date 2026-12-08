@@ -58,6 +58,29 @@ class AcademicReportDocumentController extends Controller
         return $this->render($request, [$documents->sample($institution)], $documents, 'gilms-sample-primary-report.pdf');
     }
 
+    public function templatePreview(Request $request, InstitutionRoleAccess $access, AcademicReportDocument $documents)
+    {
+        $institution = $access->currentMembership($request->user(), $request)?->institution;
+        abort_unless($institution, 404);
+        $card = $documents->sample($institution);
+        $template = \App\Services\ReportCardTemplate::preview($institution, $institution->report_template);
+        if ($request->isMethod('post')) {
+            $data = $request->validate(\App\Services\ReportCardTemplate::rules());
+            foreach (['logo', 'signature'] as $kind) {
+                if ($image = $request->file($kind)) {
+                    $template[$kind] = 'data:'.$image->getMimeType().';base64,'.base64_encode($image->get());
+                } elseif ($request->boolean("remove_{$kind}")) {
+                    $template[$kind] = null;
+                }
+                unset($data[$kind], $data["remove_{$kind}"]);
+            }
+            $template = array_replace($template, $data);
+        }
+        $card['template'] = $template;
+
+        return $this->render($request, [$card], $documents, 'gilms-template-preview.pdf');
+    }
+
     public function staff(Request $request, AcademicReport $report, InstitutionRoleAccess $access, AcademicReportDocument $documents)
     {
         $institution = $access->currentMembership($request->user(), $request)?->institution;

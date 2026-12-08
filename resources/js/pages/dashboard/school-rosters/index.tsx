@@ -29,6 +29,7 @@ interface AcademicRostersProps extends SharedData {
    counts: { groups: number; enrollments: number; assignments: number };
    groupTypes: Array<{ value: string; label: string; parent_type: string | null }>;
    primaryStages: Record<string, string> | null;
+   primaryCurriculum: Record<number, Array<{ code: string; name: string; aggregate_eligible: boolean | number }>>;
    periods: PeriodOption[];
    groups: GroupOption[];
    students: StudentOption[];
@@ -224,6 +225,9 @@ const AcademicRosters = (props: AcademicRostersProps) => {
       ? activeGroups.filter((group) => group.group_type === selectedGroupType.parent_type)
       : [];
    const tertiary = institution.academic_level === 'tertiary';
+   const assignmentGroup = groups.find(group => String(group.id) === assignmentForm.data.academic_group_id);
+   const curriculum = assignmentGroup ? props.primaryCurriculum[assignmentGroup.id]
+      ?? (assignmentGroup.parent_id ? props.primaryCurriculum[assignmentGroup.parent_id] : undefined) ?? [] : [];
 
    return (
       <div className="space-y-6">
@@ -262,7 +266,15 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                <strong className="text-sm text-primary">{title}</strong><p className="mt-1 text-sm text-muted-foreground">{help}</p>
             </a>)}
          </nav>
-
+         {props.primaryStages && Object.keys(props.primaryCurriculum).length > 0 && <details className="rounded-xl border bg-card p-4">
+            <summary className="cursor-pointer font-semibold">Uganda primary curriculum by class</summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+               {groups.filter(group => props.primaryCurriculum[group.id]?.length).map(group => <div key={group.id} className="rounded-md border p-3">
+                  <h3 className="text-sm font-semibold">{group.name}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{props.primaryCurriculum[group.id].map(area => area.name).join(' · ')}</p>
+               </div>)}
+            </div>
+         </details>}
          <div className="grid gap-3 sm:grid-cols-3">
             <SummaryCard icon={<Layers3 className="size-5" aria-hidden="true" />} label="Academic groups" value={props.counts.groups} />
             <SummaryCard icon={<Users className="size-5" aria-hidden="true" />} label="Period enrollments" value={props.counts.enrollments} />
@@ -451,6 +463,17 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                      </div>
                      <PeriodSelect id="assignment-period" periods={periods} value={assignmentForm.data.academic_period_id} onChange={(value) => assignmentForm.setData('academic_period_id', value)} error={assignmentForm.errors.academic_period_id} />
                      <GroupSelect id="assignment-group" groups={groups} value={assignmentForm.data.academic_group_id} onChange={(value) => assignmentForm.setData('academic_group_id', value)} error={assignmentForm.errors.academic_group_id} />
+                     {curriculum.length > 0 && <label className="grid gap-1 text-sm">Use a curriculum subject
+                        <select className="h-9 rounded border bg-background px-2" value={curriculum.some(area => area.code === assignmentForm.data.course_code) ? assignmentForm.data.course_code : ''}
+                           onChange={event => {
+                              const area = curriculum.find(row => row.code === event.target.value);
+                              if (area) assignmentForm.setData({ ...assignmentForm.data, course_code: area.code,
+                                 learning_area: area.name, include_in_aggregate: Boolean(area.aggregate_eligible) });
+                           }}>
+                           <option value="">Choose a prepared subject</option>
+                           {curriculum.map(area => <option key={area.code} value={area.code}>{area.name}</option>)}
+                        </select>
+                     </label>}
                      <div className="space-y-2">
                         <Label htmlFor="assignment-area">{tertiary ? 'Course unit' : 'Subject / learning area'}</Label>
                         <Input id="assignment-area" required maxLength={100} value={assignmentForm.data.learning_area} onChange={(event) => assignmentForm.setData('learning_area', event.target.value)} placeholder={tertiary ? 'Database Systems' : 'Mathematics'} />

@@ -87,6 +87,10 @@ class InstitutionAcademicRosterController extends Controller
             'studentSearch' => $studentSearch,
             'groupTypes' => $this->groupTypes($institution->academic_level),
             'primaryStages' => $institution->academic_level === 'primary' ? \App\Services\PrimarySubjectCatalog::STAGES : null,
+            'primaryCurriculum' => $institution->academic_level === 'primary'
+                ? DB::table('institution_curriculum_subjects')->where('institution_id', $institution->id)->orderBy('id')
+                    ->get(['academic_group_id', 'code', 'name', 'aggregate_eligible'])->groupBy('academic_group_id')
+                : [],
             'periods' => AcademicPeriod::query()
                 ->where('institution_id', $institution->id)
                 ->latest('starts_on')

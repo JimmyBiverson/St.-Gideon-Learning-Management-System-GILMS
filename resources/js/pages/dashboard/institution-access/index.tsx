@@ -153,7 +153,7 @@ const InstitutionAccess = () => {
                <CardHeader className="gap-2 border-b border-border">
                   <CardTitle>Board, staff, and learner roles</CardTitle>
                   <CardDescription>
-                     Role assignments are scoped to this institution, can be combined, and are recorded in the audit log.
+                     Use this screen to give an existing staff member a responsibility such as Headteacher, Class Teacher, or Bursar. Pick the person first, then choose only the roles they perform. Assign subjects and classes separately in Academic rosters.
                   </CardDescription>
                </CardHeader>
                <CardContent className="divide-y divide-border p-0">

@@ -126,7 +126,7 @@ class InstitutionRoleCatalog
                 'institution.courses.manage',
                 'reports.view',
                 'reports.approve',
-            ], ['secondary', 'tertiary']),
+            ]),
             'academic_registrar' => $role('Academic Registrar', 'Academics', 'Manages academic periods, assessment records, and approved publication.', [
                 'reports.comments.academics',
                 'institution.dashboard.view',

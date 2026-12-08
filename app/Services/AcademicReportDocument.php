@@ -73,6 +73,8 @@ final class AcademicReportDocument
             ...$engine->subject($policy, ['MOT' => ['state' => 'completed', 'score' => $row[1]], 'EOT' => ['state' => 'completed', 'score' => $row[2]]])], $subjects);
         $template = ReportCardTemplate::preview($institution, $institution->report_template);
         $template['signature'] = null;
+        $template['signer_name'] = null;
+        $template['teacher_name'] = null;
         $template['show_grade_key'] = true;
 
         return [

@@ -7,6 +7,24 @@ use Illuminate\Support\Facades\Storage;
 
 final class ReportCardTemplate
 {
+    public static function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:80'], 'school_name' => ['required', 'string', 'max:160'],
+            'title' => ['required', 'string', 'max:80'], 'accent' => ['required', 'regex:/^#[a-f0-9]{6}$/i'],
+            'footer' => ['nullable', 'string', 'max:180'], 'signer_name' => ['nullable', 'string', 'max:100'],
+            'motto' => ['nullable', 'string', 'max:120'], 'address' => ['nullable', 'string', 'max:180'],
+            'telephone' => ['nullable', 'string', 'max:80'], 'contact_email' => ['nullable', 'email', 'max:120'],
+            'teacher_name' => ['nullable', 'string', 'max:100'], 'teacher_label' => ['nullable', 'string', 'max:60'],
+            'signer_title' => ['nullable', 'string', 'max:60'],
+            'show_grade_key' => ['required', 'boolean'], 'show_teacher_comment' => ['required', 'boolean'],
+            'show_head_comment' => ['required', 'boolean'], 'show_online' => ['required', 'boolean'],
+            'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:512'],
+            'signature' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:256'],
+            'remove_logo' => ['nullable', 'boolean'], 'remove_signature' => ['nullable', 'boolean'],
+        ];
+    }
+
     public static function defaults(Institution $institution): array
     {
         return [

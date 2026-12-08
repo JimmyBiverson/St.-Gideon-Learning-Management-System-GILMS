@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Layout from './partials/layout';
-import ReportCardDocument, { type ReportPresentation } from '@/components/report-card-document';
+import type { ReportPresentation } from '@/components/report-card-document';
 
 interface ReportPageProps extends SharedData {
    report: {
@@ -65,23 +65,26 @@ const Report = ({ report, presentation, access, pendingRequest }: ReportPageProp
                </Link>
                {(access.accessible || report.online_results.length > 0) && (
                   <div className="flex gap-2">
-                     <Button type="button" variant="outline" onClick={() => window.print()}>
-                        <Printer aria-hidden="true" /> Print
+                     <Button type="button" variant="outline" onClick={() => access.accessible ? window.open(`/student/reports/${report.id}/document`, '_blank', 'noopener') : window.print()}>
+                        <Printer aria-hidden="true" /> {access.accessible ? 'Print view' : 'Print'}
                      </Button>
                      <Button asChild>
                         <a href={access.accessible ? `/student/reports/${report.id}/document?pdf=1` : `/student/reports/${report.id}/download`}>
                            <Download aria-hidden="true" /> {access.accessible ? 'Download PDF' : 'Download online results'}
                         </a>
                      </Button>
-                     {access.accessible && <Button asChild variant="outline"><a href={`/student/reports/${report.id}/document`}>Report card layout</a></Button>}
                   </div>
                )}
             </div>
 
             {presentation && access.accessible && report.results ? (
                <>
-                  <ReportCardDocument presentation={presentation} period={report.period_name} level={report.level}
-                     reference={String(report.id)} results={report.results} online={report.online_results} comments={report.staff_comments} summary={report.summary} />
+                  <iframe title="Published academic report card" src={`/student/reports/${report.id}/document?embed=1`}
+                     className="mx-auto block h-[1120px] w-full max-w-[210mm] rounded border bg-white" />
+                  {presentation.template.show_online && report.online_results.length > 0 && <Card className="space-y-2 p-4">
+                     <h2 className="font-semibold">Online exam results</h2>
+                     {report.online_results.map((result, index) => <p key={`${result.exam}-${index}`} className="text-sm">{result.exam} · {result.score}/{result.total_marks} ({result.percentage}%)</p>)}
+                  </Card>}
                   {access.exception_expires_at && <p className="text-sm text-muted-foreground print:hidden">
                      Temporary access is active until {new Date(access.exception_expires_at).toLocaleString()}.
                   </p>}

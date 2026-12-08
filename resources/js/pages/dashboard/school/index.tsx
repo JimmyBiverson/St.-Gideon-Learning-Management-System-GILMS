@@ -541,6 +541,10 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                </Button>
             )}
          </section>
+         {institutionLevel === 'primary' && <Card className="gap-2 p-4 text-sm">
+            <h2 className="font-semibold">Primary term setup</h2>
+            <p className="text-muted-foreground">Select the correct term before posting charges or payments. Use the school’s approved fee amounts and receipt references. For a new year, enter the official opening and closing dates once confirmed.</p>
+         </Card>}
 
          {can('finance.statements.view') && <WorkspaceSummary title="Payment totals across academic periods" money entries={[
             { label: 'Confirmed', value: Number(props.paymentTotals.confirmed ?? 0) },
