@@ -48,7 +48,7 @@ class ChunkedUploadController extends Controller
             $upload = $uploaderService->initiateUpload(
                 $request->input('filename'),
                 $request->input('mimetype'),
-                $request->input('filesize'),
+                (int) ceil($request->input('filesize')),
                 Auth::id(),
                 $metadata
             );

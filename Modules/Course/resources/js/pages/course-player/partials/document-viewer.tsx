@@ -1,7 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { AlertCircle, Download, ExternalLink } from 'lucide-react';
 import type { HTMLAttributes } from 'react';
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import WordPreview from './word-preview';
 import { resolveLearningResourceUrl } from '@/lib/media-url';
 
@@ -11,19 +11,17 @@ interface Props extends HTMLAttributes<HTMLDivElement> {
 }
 
 type DocumentType = 'pdf' | 'office' | 'image' | 'text' | 'unsupported';
+const VerticalPdfPreview = lazy(() => import('@/components/vertical-pdf-preview'));
 
 const DocumentViewer = ({ src, fileName, className, ...props }: Props) => {
-   src = resolveLearningResourceUrl(src);
+   src = resolveLearningResourceUrl(src.trim());
    const { props: pageProps } = usePage<SharedData>();
    const { translate } = pageProps;
    const { frontend } = translate;
    const documentInfo = useMemo(() => {
       const getFileExtension = (url: string): string => {
-         const urlWithoutQuery = url.split('?')[0];
-         const extension =
-            urlWithoutQuery.split('.').pop()?.toLowerCase() || '';
-
-         return extension;
+         const basename = url.split(/[?#]/, 1)[0].split('/').pop() || '';
+         return basename.match(/\.([a-z0-9]+)$/i)?.[1].toLowerCase() || '';
       };
 
       const getDocumentType = (extension: string): DocumentType => {
@@ -82,14 +80,9 @@ const DocumentViewer = ({ src, fileName, className, ...props }: Props) => {
       switch (documentInfo.type) {
          case 'pdf':
             return (
-               <iframe
-                  src={src}
-                  width="100%"
-                  height="100%"
-                  allowFullScreen
-                  title={frontend.pdf_document}
-                  className={baseClassName}
-               />
+               <Suspense fallback={<p role="status" className="p-4">Loading PDF…</p>}>
+                  <VerticalPdfPreview key={src} src={src} />
+               </Suspense>
             );
 
          case 'office': {
@@ -161,30 +154,9 @@ const DocumentViewer = ({ src, fileName, className, ...props }: Props) => {
                      {frontend.unsupported_document_format}
                   </h3>
                   <p className="mb-6 max-w-md text-center text-sm">
-                     {frontend.document_format_cannot_be_previewed.replace(
-                        '{extension}',
-                        documentInfo.extension,
-                     )}
+                     {documentInfo.extension ? frontend.document_format_cannot_be_previewed.replace('{extension}', documentInfo.extension)
+                        : 'The file type could not be identified. Download the original to open it.'}
                   </p>
-                  <div className="flex gap-3">
-                     <a
-                        href={src}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-white transition-colors hover:bg-blue-700"
-                     >
-                        <ExternalLink className="h-4 w-4" />
-                        {frontend.open_in_new_tab_button}
-                     </a>
-                     <a
-                        href={src}
-                        download={fileName}
-                        className="inline-flex items-center gap-2 rounded-md bg-gray-600 px-4 py-2 text-white transition-colors hover:bg-gray-700"
-                     >
-                        <Download className="h-4 w-4" />
-                        {frontend.download}
-                     </a>
-                  </div>
                </div>
             );
       }
@@ -200,7 +172,7 @@ const DocumentViewer = ({ src, fileName, className, ...props }: Props) => {
                <Download className="size-4" /> {frontend.download}
             </a>
          </div>}
-         {renderDocument()}
+         {src ? renderDocument() : <p role="status" className="p-6 text-center text-muted-foreground">The lesson file is missing. Ask the teacher to upload it again.</p>}
       </div>
    );
 };

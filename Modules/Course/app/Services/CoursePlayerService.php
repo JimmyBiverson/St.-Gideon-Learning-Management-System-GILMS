@@ -53,6 +53,18 @@ class CoursePlayerService
             $lesson->setAttribute('lesson_src', null);
         }
 
+        if ($lesson?->lesson_type === 'document') {
+            $filename = $lesson->getFirstMedia('learning_document')?->file_name
+                ?? $lesson->documentUpload()?->original_filename;
+            if (filled($filename)) {
+                $filename = basename(str_replace('\\', '/', $filename));
+                $lesson->setAttribute('document_filename', $filename);
+                $lesson->setAttribute('lesson_src', route('lessons.document', [$lesson, $filename], false));
+            }
+            $lesson->unsetRelation('chunkedUpload');
+            $lesson->unsetRelation('media');
+        }
+
         return $lesson;
     }
 

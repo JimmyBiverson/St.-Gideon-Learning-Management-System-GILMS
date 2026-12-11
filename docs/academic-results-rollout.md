@@ -17,6 +17,13 @@ Use **Preview report card** or **Print class reports** to download PDFs. Class e
 
 An authorized approver with publication permission can reopen a published report with a reason. Resubmit and moderate the corrected assessment marks, prepare the new revision, and repeat review, approval and publication. Each published revision has its own reference and verification token. Revoking a report removes portal access and updates the verification status.
 
+### Quick guide for school staff
+
+1. The administrator sets up the term, class, learners and subject teachers in **Academic finance & reports** and **Academic rosters**.
+2. The administrator opens **Results, moderation & reports → Report card design** to set the badge, wording and signatures. Use **Preview edits** to check the result and then save. GILMS generates each report card from the approved marks and the learner’s profile.
+3. The teacher opens **Weighted assessment marksheet**, selects the class and subject, enters MOT and EOT marks, then submits the sheet. A reviewer approves the marks. Authorized staff prepare the cohort reports, review, approve and publish them.
+4. Learners open **Report Cards** to see published results and download the PDF when cleared. To make an exception, the bursar opens **Academic finance & reports → Individual result access**, selects the learner and period, and enters the agreed verified fee percentage and reason. Use **Restore period policy** to remove the exception. The balance remains visible in the fees section.
+
 ## Deploy safely
 
 1. Review the development branch and rehearse deployment on staging. Verify backups of the target database and the storage/app files.
@@ -24,3 +31,9 @@ An authorized approver with publication permission can reopen a published report
 3. Verify the target database and canonical HTTPS APP_URL. With the backup ready, run **php artisan migrate --force** to apply pending migrations. The academic changes are in **2026_12_07_190000_extend_academic_result_processing.php**.
 4. Run **php artisan optimize:clear**, rebuild any caches required by your deployment, and restart application workers. Open a sample report, download a PDF, scan a published report’s QR code, and check access for a cleared learner, a held learner, and an unrelated account.
 5. If the application release needs to be rolled back, switch the application back to the prior release and preserve the expanded schema. Use database restoration only under the agreed recovery plan because a restore can replace writes made after the backup.
+
+### Private-server document and frontend checks
+
+- Build from the release source with `npm ci` and `npm run build`. Deploy the whole generated `public/build` tree with its manifest in the same release, and keep the previous hashed assets available while cached pages expire. Ensure the release has no `public/hot` marker. Serve `.js` and `.mjs` files with a JavaScript content type. If the landing page appears blank, inspect the browser Console and Network panels for script errors, missing chunks, or a JavaScript URL serving HTML.
+- Keep `storage/app` and the database together across releases. Point the document root at Laravel’s `public` directory. Verify the public storage link with `php artisan storage:link` if it is absent, keep private storage outside the public document root, and check storage credentials when using an object store. A missing file needs to be restored from backup or uploaded again.
+- Before switching traffic, sign in as a teacher and upload a PDF using **Subject → Curriculum → Add lesson → Document**. After saving, open that lesson in an enrolled learner’s account on desktop and mobile, then use **Download**. Verify that an unrelated account cannot open the authenticated lesson document URL. Use a PDF for papers that need an in-browser preview across devices.

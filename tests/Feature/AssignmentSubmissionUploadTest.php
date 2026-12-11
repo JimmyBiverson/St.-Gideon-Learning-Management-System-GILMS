@@ -95,6 +95,39 @@ it('creates a subject with an optional teaching document and serves it to an enr
     $this->get($lesson->lesson_src.'?download=1')->assertDownload('Term-work.pdf');
 });
 
+it('requires a finished document upload and opens it through the enrolled lesson even without a public upload URL', function () {
+    $section = $this->course->sections()->create(['title' => 'Handouts']);
+    $payload = ['title' => 'Term paper', 'course_id' => $this->course->id,
+        'course_section_id' => $section->id, 'lesson_type' => 'document'];
+    $this->actingAs($this->teacher)->post(route('lesson.store'), $payload)
+        ->assertSessionHasErrors('chunked_upload_id_new');
+    expect($section->section_lessons()->exists())->toBeFalse();
+
+    $filename = 'Term paper.pdf';
+    $content = "%PDF-1.4\n%%EOF";
+    Storage::fake('public');
+    $metadata = ['filename' => $filename, 'mimetype' => 'application/pdf'];
+    $uploadId = $this->postJson(route('chunked.upload.initialize'), $metadata + [
+        'storage' => 'local', 'filetype' => 'document', 'filesize' => strlen($content) / 1024, 'total_chunks' => 1,
+    ])->assertOk()->json('upload_id');
+    $this->postJson(route('chunked.upload.chunk', $uploadId), $metadata + [
+        'chunk_data' => 'data:application/pdf;base64,'.base64_encode($content), 'part_number' => 1,
+    ])->assertOk();
+    $this->postJson(route('chunked.upload.complete', $uploadId))->assertOk();
+    $upload = \App\Models\ChunkedUpload::findOrFail($uploadId);
+    $upload->update(['file_url' => null]);
+    $this->post(route('lesson.store'), $payload + ['chunked_upload_id_new' => $upload->id])->assertSessionHasNoErrors();
+    $lesson = $section->section_lessons()->sole();
+    $url = route('lessons.document', [$lesson, $filename], false);
+    $this->actingAs($this->student);
+    $watching = app(\Modules\Course\Services\CoursePlayerService::class)->getWatchingLesson((string) $lesson->id, 'lesson');
+    expect($watching->lesson_src)->toBe($url)->and($watching->document_filename)->toBe($filename);
+    $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect($this->get($url.'?download=1')->assertDownload($filename)->streamedContent())->toBe($content);
+    $this->actingAs($this->otherStudent)->get($url)->assertForbidden();
+    $this->actingAs($this->student)->get(route('lessons.document', [$lesson, 'some-other.pdf']))->assertNotFound();
+});
+
 it('shows topic notes and serves their downloads only to enrolled learners and course staff', function () {
     if (\DB::getDriverName() === 'sqlite') {
         \DB::connection()->getPdo()->sqliteCreateFunction('TIME_TO_SEC', function (?string $duration): int {

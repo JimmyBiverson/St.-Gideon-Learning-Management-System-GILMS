@@ -98,7 +98,7 @@ class ChunkInitiateRequest extends FormRequest
             'filesize' => [
                 'required',
                 'numeric',
-                'min:1',
+                'min:0.0009765625', // One byte, expressed in KiB by the uploader.
                 'max:'.$this->maxSize,
             ],
             'mimetype' => [

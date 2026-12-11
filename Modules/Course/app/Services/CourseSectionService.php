@@ -5,6 +5,8 @@ namespace Modules\Course\Services;
 use App\Models\ChunkedUpload;
 use App\Services\FileUploadService;
 use App\Services\MediaService;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Modules\Course\Models\Course;
 use Modules\Course\Models\CourseSection;
 use Modules\Course\Models\LessonResource;
@@ -70,6 +72,7 @@ class CourseSectionService extends MediaService
 
     public function createSectionLesson(array $data, string $user_id): SectionLesson
     {
+        $data = $this->documentLessonData($data, null, (int) $user_id);
         $lesson = SectionLesson::create($data);
 
         $this->lessonHandler($lesson, $data);
@@ -83,9 +86,35 @@ class CourseSectionService extends MediaService
     {
         $lesson = SectionLesson::findOrFail($id);
 
+        $data = $this->documentLessonData($data, $lesson, (int) Auth::id());
         $this->lessonHandler($lesson, $data);
 
         return $lesson;
+    }
+
+    private function documentLessonData(array $data, ?SectionLesson $lesson, int $userId): array
+    {
+        if ($data['lesson_type'] !== 'document') {
+            return $data;
+        }
+
+        $uploadId = $data['chunked_upload_id_new'] ?? null;
+        $legacyUrl = $data['lesson_src_new'] ?? null;
+        unset($data['lesson_src_new'], $data['lesson_src'], $data['embed_source']);
+
+        if ($uploadId || $legacyUrl) {
+            $upload = ChunkedUpload::where('user_id', $userId)->where('status', 'completed')
+                ->where('metadata->filetype', 'document')
+                ->when($uploadId, fn ($query) => $query->whereKey($uploadId), fn ($query) => $query->where('file_url', $legacyUrl))
+                ->first();
+            if ($upload && filled($upload->file_path)) {
+                return [...$data, 'chunked_upload_id' => $upload->id, 'lesson_src' => $upload->file_url, 'embed_source' => null];
+            }
+        } elseif ($lesson?->lesson_type === 'document' && ($lesson->chunked_upload_id || filled($lesson->lesson_src) || $lesson->hasMedia('learning_document'))) {
+            return $data;
+        }
+
+        throw ValidationException::withMessages(['chunked_upload_id_new' => 'Select a document and wait for the upload to finish before saving the lesson.']);
     }
 
     public function deleteSectionLesson(string $id): bool
@@ -273,7 +302,6 @@ class CourseSectionService extends MediaService
 
         switch ($data['lesson_type']) {
             case 'image':
-            case 'document':
                 if (array_key_exists('lesson_src_new', $data) && $data['lesson_src_new']) {
                     $embedCode = '<iframe src="'.$data['lesson_src_new'].'" width="100%" height="500" frameborder="0" allowfullscreen></iframe>';
 

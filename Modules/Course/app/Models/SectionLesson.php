@@ -20,6 +20,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property string|null $lesson_type
  * @property string|null $lesson_src
  * @property int|null $chunked_upload_id
+ * @property-read ChunkedUpload|null $chunkedUpload
  * @property Collection $resources
  */
 class SectionLesson extends Model implements HasMedia
@@ -100,6 +101,21 @@ class SectionLesson extends Model implements HasMedia
     public function chunkedUpload(): BelongsTo
     {
         return $this->belongsTo(ChunkedUpload::class);
+    }
+
+    public function documentUpload(): ?ChunkedUpload
+    {
+        if ($this->lesson_type !== 'document') {
+            return null;
+        }
+
+        $upload = $this->chunkedUpload;
+        if (! $upload && filled($this->lesson_src)) {
+            $upload = ChunkedUpload::where('file_url', $this->lesson_src)
+                ->where('metadata->filetype', 'document')->where('status', 'completed')->first();
+        }
+
+        return $upload?->status === 'completed' && ($upload->metadata['filetype'] ?? null) === 'document' ? $upload : null;
     }
 
     // ==================== Query Scopes ====================

@@ -158,8 +158,16 @@ class CourseController extends Controller
     {
         abort_unless($this->canReadTopicNotes($request, $lesson->course), 403);
 
+        abort_unless($lesson->lesson_type === 'document', 404);
         $media = $lesson->getFirstMedia('learning_document');
-        abort_unless($media && $media->file_name === $filename, 404);
+        $upload = $media ? null : $lesson->documentUpload();
+        $name = $media?->file_name ?? $upload?->original_filename;
+        $disk = $media?->disk ?? $upload?->disk;
+        $path = $media?->getPathRelativeToRoot() ?? $upload?->file_path;
+        abort_unless($name && basename(str_replace('\\', '/', $name)) === $filename
+            && $path && $disk && config("filesystems.disks.{$disk}"), 404);
+        $storage = Storage::disk($disk);
+        abort_unless($storage->exists($path), 404);
 
         $headers = [
             'Cache-Control' => 'private, no-store',
@@ -168,11 +176,21 @@ class CourseController extends Controller
         $inlineType = match (strtolower(pathinfo($filename, PATHINFO_EXTENSION))) {
             'pdf' => 'application/pdf',
             'txt', 'csv' => 'text/plain; charset=UTF-8',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'gif' => 'image/gif',
+            'webp' => 'image/webp',
             default => null,
         };
-        return $request->boolean('download') || $inlineType === null
-            ? response()->download($media->getPath(), $filename, $headers)
-            : response()->file($media->getPath(), $headers + ['Content-Type' => $inlineType]);
+        if ($request->boolean('download') || $inlineType === null) {
+            return $storage->download($path, $filename, $headers + ['Content-Type' => 'application/octet-stream']);
+        }
+
+        $headers['Content-Type'] = $inlineType;
+
+        return config("filesystems.disks.{$disk}.driver") === 'local'
+            ? response()->file($storage->path($path), $headers)
+            : $storage->response($path, $filename, $headers);
     }
 
     public function downloadTopicText(Request $request, SectionLesson $lesson)

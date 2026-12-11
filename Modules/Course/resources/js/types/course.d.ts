@@ -87,6 +87,7 @@ interface CourseSection extends TableCommon {
 
 // section_lessons.ts
 interface SectionLesson extends TableCommon {
+   document_filename?: string;
    title: string;
    sort: number;
    status: boolean;

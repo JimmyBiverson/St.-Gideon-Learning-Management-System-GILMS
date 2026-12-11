@@ -164,7 +164,7 @@ const LessonForm = ({ title, handler, lesson, sectionId }: Props) => {
 
    const handleFileUploaded = (fileData: ChunkUploadedFileData) => {
       flushSync(() => {
-         if (data.lesson_type === 'video') {
+         if (data.lesson_type === 'video' || data.lesson_type === 'document') {
             setData('chunked_upload_id_new', fileData.upload_id);
          } else {
             setData('lesson_src_new', fileData.file_url);
@@ -526,6 +526,7 @@ const LessonForm = ({ title, handler, lesson, sectionId }: Props) => {
                                                 }
                                              />
                                           )}
+                                          <InputError message={errors.chunked_upload_id_new} />
                                        </div>
                                     )}
 

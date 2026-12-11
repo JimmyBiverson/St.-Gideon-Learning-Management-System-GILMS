@@ -209,7 +209,7 @@ const LessonViewer = ({ lesson }: LessonViewerProps) => {
             )}
 
          {lesson.lesson_type === 'document' && (
-            <DocumentViewer src={lesson.lesson_src || ''} />
+            <DocumentViewer src={lesson.lesson_src || ''} fileName={lesson.document_filename} />
          )}
 
          {lesson.lesson_type === 'embed' && (
