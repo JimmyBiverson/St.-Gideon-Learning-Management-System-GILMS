@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ArrowDown, ArrowUpRight, BookOpen, ChevronDown, GraduationCap, Laptop, LibraryBig, LogIn, Mouse, Sprout } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, BookOpen, ChevronDown, GraduationCap, Laptop, LibraryBig, LogIn, Mouse, Sparkles, Sprout } from 'lucide-react';
 import { index as login } from '@/routes/login';
 import { resolveSchoolPhoto, applyImageFallback } from '@/lib/media-url';
 import './school-welcome.css';
@@ -29,6 +29,9 @@ export default function SchoolHero({ title, welcomeTitle, description, image, si
             <div className="school-welcome" data-school-pin-intro>
                <div className="school-welcome-orbit" aria-hidden="true" />
                <div className="school-welcome-wave" aria-hidden="true" />
+               <div className="school-welcome-particles" aria-hidden="true">
+                  <i /><i /><i /><i /><i /><i />
+               </div>
                <div className="school-welcome-frame">
                   <div className="school-welcome-badge school-welcome-programme school-welcome-enter">
                      <BookOpen aria-hidden="true" /> {programme}
@@ -48,8 +51,9 @@ export default function SchoolHero({ title, welcomeTitle, description, image, si
                   <div className="school-welcome-photo school-welcome-schoolyard school-welcome-enter">
                      <img src="/assets/images/welcome-schoolyard.webp" alt="" decoding="async" width="560" height="420" />
                   </div>
-                  <GraduationCap className="school-welcome-doodle school-welcome-cap school-welcome-enter" aria-hidden="true" />
-                  <LibraryBig className="school-welcome-doodle school-welcome-books school-welcome-enter" aria-hidden="true" />
+                  <span className="school-welcome-doodle school-welcome-cap school-welcome-enter" aria-hidden="true"><GraduationCap /></span>
+                  <span className="school-welcome-doodle school-welcome-books school-welcome-enter" aria-hidden="true"><LibraryBig /></span>
+                  <span className="school-welcome-doodle school-welcome-sparkles school-welcome-enter" aria-hidden="true"><Sparkles /></span>
 
                   <div className="school-welcome-copy">
                      <h1 className="school-welcome-enter">{hasWelcomePrefix ? <>

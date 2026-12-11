@@ -111,6 +111,30 @@ html:not(.school-motion-ready) .school-home-scene .school-hero-photo::after { di
 .school-welcome-orbit::before { left: 6%; top: 25%; }
 .school-welcome-orbit::after { right: 3%; bottom: 33%; }
 
+.school-welcome-particles {
+   position: absolute;
+   inset: 0;
+   z-index: -1;
+   pointer-events: none;
+}
+.school-welcome-particles i {
+   position: absolute;
+   top: var(--top);
+   left: var(--left);
+   width: var(--size, 4px);
+   aspect-ratio: 1;
+   border-radius: 50%;
+   background: #9cf4ff;
+   box-shadow: 0 0 12px #55eaffcc;
+   opacity: .65;
+}
+.school-welcome-particles i:nth-child(1) { --top: 18%; --left: 9%; --duration: 16s; --phase: -4s; }
+.school-welcome-particles i:nth-child(2) { --top: 53%; --left: 3%; --duration: 20s; --phase: -13s; --size: 5px; }
+.school-welcome-particles i:nth-child(3) { --top: 84%; --left: 18%; --duration: 18s; --phase: -7s; }
+.school-welcome-particles i:nth-child(4) { --top: 16%; --left: 87%; --duration: 22s; --phase: -16s; --size: 3px; }
+.school-welcome-particles i:nth-child(5) { --top: 44%; --left: 96%; --duration: 17s; --phase: -8s; --size: 5px; }
+.school-welcome-particles i:nth-child(6) { --top: 77%; --left: 81%; --duration: 19s; --phase: -2s; }
+
 .school-welcome-wave {
    position: absolute;
    z-index: -1;
@@ -278,6 +302,25 @@ html:not(.school-motion-ready) .school-home-scene .school-hero-photo::after { di
       from { opacity: 0; transform: translate(var(--enter-x, 0px), var(--enter-y, 0px)) rotate(var(--tilt, 0deg)); }
       to { opacity: 1; transform: translate(0, 0) rotate(var(--tilt, 0deg)); }
    }
+   .school-welcome-particles i {
+      animation: school-particle-drift var(--duration) ease-in-out var(--phase) infinite;
+   }
+   .school-welcome-particles i:nth-child(even) { animation-direction: reverse; }
+   .school-welcome-orbit::before { animation: school-particle-drift 16s ease-in-out -6s infinite; }
+   .school-welcome-orbit::after { animation: school-particle-drift 19s ease-in-out -12s infinite reverse; }
+   .school-welcome-doodle svg {
+      animation: school-doodle-float var(--float-duration, 7s) ease-in-out var(--float-phase, 0s) infinite;
+   }
+   @keyframes school-particle-drift {
+      0%, 100% { transform: translate(0, 0) scale(.85); opacity: .48; }
+      27% { transform: translate(clamp(8px, 2.3vw, 30px), -17px) scale(1.15); opacity: .96; }
+      55% { transform: translate(9px, -34px) scale(.95); opacity: .55; }
+      79% { transform: translate(-12px, -12px) scale(1.04); opacity: .8; }
+   }
+   @keyframes school-doodle-float {
+      0%, 100% { transform: translate(0, 0) rotate(-3deg); }
+      50% { transform: translate(6px, -12px) rotate(6deg); }
+   }
 }
 
 @media (min-width: 640px) and (max-width: 1023px) {
@@ -346,10 +389,17 @@ html:not(.school-motion-ready) .school-home-scene .school-hero-photo::after { di
       width: clamp(2rem, 3.6vw, 3.5rem);
       height: auto;
       color: #e9f3ff;
+      pointer-events: none;
+   }
+   .school-welcome-doodle svg {
+      display: block;
+      width: 100%;
+      height: auto;
       stroke-width: 1.25;
    }
-   .school-welcome-cap { --tilt: -13deg; --enter-y: -14px; --delay: 330ms; top: 7%; right: 6.5%; }
-   .school-welcome-books { --tilt: -17deg; --enter-y: 17px; --delay: 460ms; bottom: 12%; left: 30%; }
+   .school-welcome-cap { --tilt: -13deg; --enter-y: -14px; --delay: 330ms; --float-phase: -1s; top: 7%; right: 6.5%; }
+   .school-welcome-books { --tilt: -17deg; --enter-y: 17px; --delay: 460ms; --float-duration: 9s; --float-phase: -4s; bottom: 12%; left: 30%; }
+   .school-welcome-sparkles { --tilt: 8deg; --enter-x: 11px; --delay: 500ms; --float-duration: 8s; --float-phase: -2s; top: 58%; right: 4.7%; width: 1.65rem; color: #68defb; }
 }
 
 @media (min-width: 1024px) and (max-height: 720px) {
