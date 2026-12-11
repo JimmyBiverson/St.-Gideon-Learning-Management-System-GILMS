@@ -80,5 +80,17 @@ export function startSchoolScroll() {
       };
    });
 
+   motion.add('(max-width: 1023px) and (prefers-reduced-motion: no-preference)', () => {
+      const intro = document.querySelector<HTMLElement>('.school-home-scene [data-school-pin-intro]');
+      if (!intro) return;
+
+      gsap.to(intro, {
+         autoAlpha: 0,
+         y: -24,
+         ease: 'none',
+         scrollTrigger: { trigger: intro, start: 'center top', end: 'bottom top', scrub: true },
+      });
+   });
+
    return () => motion.revert();
 }

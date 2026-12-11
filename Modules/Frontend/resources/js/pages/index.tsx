@@ -69,7 +69,7 @@ const Index = (props: FrontendPageProps) => {
                    client hydrates and makes everything interactive. */}
                {page.type === 'home' && !pageProps.customize ? (
                   <>
-                     <SchoolHero title={pageTitle} welcomeTitle={welcomeTitle} description={pageDescription} image={ogImage} signedIn={Boolean(auth?.user)} />
+                     <SchoolHero title={pageTitle} welcomeTitle={welcomeTitle} description={pageDescription} image={ogImage} signedIn={Boolean(auth?.user)} level={pageProps.institutionContext?.level} />
                      <div id="school-academics">
                         <PageRenderer pageData={academicContent} />
                      </div>

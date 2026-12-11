@@ -19,12 +19,14 @@ interface NavbarProps {
    language?: boolean;
    heightCover?: boolean;
    customizable?: boolean;
+   brandTitle?: string;
 }
 
 const Navbar = ({
    language = false,
    heightCover = true,
    customizable = true,
+   brandTitle,
 }: NavbarProps) => {
    const { props } = usePage<SharedData>();
    const { navbar } = props;
@@ -45,6 +47,7 @@ const Navbar = ({
       };
 
       window.addEventListener('scroll', handleScroll, { passive: true });
+      handleScroll();
 
       return () => {
          window.removeEventListener('scroll', handleScroll);
@@ -101,8 +104,9 @@ const Navbar = ({
 
    return (
       <>
-         <div className="fixed top-0 z-30 w-full">
+         <div className="fixed top-0 z-30 w-full" data-site-navbar>
             <div
+               data-site-navbar-sticky={isSticky}
                className={cn(
                   'container mt-0 flex h-[72px] items-center justify-between gap-1 !px-4 transition-all duration-200 md:gap-6',
                   isSticky &&
@@ -110,11 +114,12 @@ const Navbar = ({
                   screen < 768 && 'mt-0 h-[72px] rounded-none',
                )}
             >
-               <Link href="/">
+               <Link href="/" aria-label={brandTitle ? `${brandTitle} home` : undefined} data-site-navbar-brand>
                   <AppLogo />
+                  {brandTitle && <span data-site-navbar-brand-name>{brandTitle}</span>}
                </Link>
 
-               <div className="hidden gap-4 md:flex md:items-center">
+               <div className={cn('hidden items-center gap-4', brandTitle ? 'lg:flex' : 'md:flex')}>
                   {sortedItems.map((item) => (
                      <Fragment key={item.id}>{renderNavItems(item)}</Fragment>
                   ))}
@@ -133,12 +138,13 @@ const Navbar = ({
                      </Button>
                   )}
 
-                  <Actions language={language} />
+                  <Actions language={language} className={brandTitle ? 'hidden lg:flex' : undefined} />
 
                   <Button
                      size="icon"
                      variant="secondary"
-                     className="md:hidden"
+                     data-site-navbar-menu
+                     className={brandTitle ? 'lg:hidden' : 'md:hidden'}
                      onClick={() => setIsMenuOpen(true)}
                      aria-label="Open menu"
                   >
@@ -157,7 +163,7 @@ const Navbar = ({
          />
 
          {heightCover && (
-            <div className="relative z-20 h-[72px] bg-transparent" />
+            <div className="relative z-20 h-[72px] bg-transparent" data-site-navbar-cover />
          )}
       </>
    );

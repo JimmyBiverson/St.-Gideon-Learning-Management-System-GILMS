@@ -65,6 +65,7 @@ const LandingLayout = ({
                heightCover={navbarHeight}
                customizable={customizable}
                language={language}
+               brandTitle={isPublicFrontend && page?.type === 'home' ? page.title : undefined}
             />
             <main id="page-content" tabIndex={-1}>
                {children}

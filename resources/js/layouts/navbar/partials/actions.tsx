@@ -8,7 +8,7 @@ import { useAuth } from '@/hooks/use-auth';
 import login from '@/routes/login';
 import register from '@/routes/register';
 
-const Actions = ({ language }: { language: boolean }) => {
+const Actions = ({ language, className = 'hidden md:flex' }: { language: boolean; className?: string }) => {
    const { props } = usePage<SharedData>();
    const { navbar, translate, system } = props;
    const { isLoggedIn } = useAuth();
@@ -32,7 +32,7 @@ const Actions = ({ language }: { language: boolean }) => {
       });
 
    return (
-      <div className="hidden items-center gap-2 md:flex">
+      <div className={`items-center gap-2 ${className}`}>
          <div className="flex items-center gap-2">{actionElements()}</div>
 
          {isLoggedIn ? (
@@ -44,7 +44,7 @@ const Actions = ({ language }: { language: boolean }) => {
                }
             })
          ) : (
-            <div className="space-x-2">
+            <div className="space-x-2" data-site-account-links>
                <Button asChild variant="outline">
                   <Link href={register.index()}>
                      {translate.button.sign_up}
