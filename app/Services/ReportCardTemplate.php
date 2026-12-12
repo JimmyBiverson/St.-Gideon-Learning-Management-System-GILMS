@@ -38,11 +38,12 @@ final class ReportCardTemplate
             'footer' => '',
             'signer_name' => '',
             'signer_title' => 'Headteacher',
-            'show_grade_key' => false,
+            'show_grade_key' => true,
             'show_teacher_comment' => true,
             'show_head_comment' => true,
             'show_online' => true,
             'logo_path' => null,
+            'logo_removed' => false,
             'signature_path' => null,
         ];
     }
@@ -62,7 +63,7 @@ final class ReportCardTemplate
             }
             unset($template["{$kind}_path"]);
         }
-        if (! $template['logo'] && $institution->exists && Institution::where('status', 'active')->count() === 1) {
+        if (! $template['logo'] && ! $template['logo_removed'] && $institution->exists && Institution::where('status', 'active')->count() === 1) {
             $fields = \App\Models\Setting::where('type', 'system')->first()?->fields ?? [];
             $url = $fields['logo_light'] ?? $fields['logo_dark'] ?? '';
             $path = parse_url($url, PHP_URL_PATH) ?: '';
@@ -75,6 +76,8 @@ final class ReportCardTemplate
                 }
             }
         }
+
+        unset($template['logo_removed']);
 
         return $template;
     }

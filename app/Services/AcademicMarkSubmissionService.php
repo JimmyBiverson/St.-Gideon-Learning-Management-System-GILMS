@@ -419,7 +419,8 @@ class AcademicMarkSubmissionService
                 $submission = $rows->first();
                 if ($weighted) {
                     $marks = $rows->mapWithKeys(fn ($row) => [$row->physicalExam?->assessment_code => ['score' => $row->score, 'state' => $row->assessment_state]])->all();
-                    $initials = collect(preg_split('/\s+/u', trim($assignment->teacher?->name ?? ''), -1, PREG_SPLIT_NO_EMPTY))
+                    $teacherName = preg_replace('/\s*\([^()]*\)\s*$/u', '', $assignment->teacher?->name ?? '');
+                    $initials = collect(preg_split('/\s+/u', trim($teacherName), -1, PREG_SPLIT_NO_EMPTY))
                         ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)).'.')->implode('');
 
                     return [

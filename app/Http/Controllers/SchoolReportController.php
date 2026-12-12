@@ -409,6 +409,9 @@ class SchoolReportController extends Controller
             } elseif ($request->boolean("remove_{$kind}")) {
                 $assets["{$kind}_path"] = null;
             }
+            if ($kind === 'logo' && array_key_exists('logo_path', $assets)) {
+                $assets['logo_removed'] = $assets['logo_path'] === null;
+            }
             unset($data[$kind], $data["remove_{$kind}"]);
         }
         foreach (['show_grade_key', 'show_teacher_comment', 'show_head_comment', 'show_online'] as $option) {

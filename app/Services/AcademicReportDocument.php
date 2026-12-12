@@ -89,7 +89,7 @@ final class AcademicReportDocument
 
     public function pdf(array $cards): string
     {
-        $options = new Options(['isRemoteEnabled' => false, 'isPhpEnabled' => false, 'defaultFont' => 'DejaVu Sans']);
+        $options = new Options(['isRemoteEnabled' => false, 'isPhpEnabled' => false, 'defaultFont' => 'DejaVu Sans', 'defaultMediaType' => 'print']);
         $pdf = new Dompdf($options);
         $pdf->loadHtml(view('academic.report-cards', ['cards' => $cards, 'pdf' => true])->render(), 'UTF-8');
         $pdf->setPaper('A4', 'portrait');

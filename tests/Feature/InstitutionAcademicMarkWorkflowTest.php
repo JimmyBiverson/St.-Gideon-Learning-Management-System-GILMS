@@ -143,10 +143,14 @@ function createMarkWorkflowMember(Institution $institution, string $platformRole
 }
 
 it('authorizes and versions weighted reports and serves PDF and QR verification without exposing learner information', function () {
+    \Illuminate\Support\Facades\Storage::fake('local');
+    \Illuminate\Support\Facades\Storage::fake('public');
     $school = Institution::factory()->create(['academic_level' => 'primary']);
     $admin = createMarkWorkflowMember($school, 'admin', true);
     $teacher = createMarkWorkflowMember($school, 'instructor');
     $learner = createMarkWorkflowMember($school, 'student');
+    $learner->addMedia(\Illuminate\Http\UploadedFile::fake()->image('portrait.png', 120, 160))
+        ->withCustomProperties(['name' => 'profile'])->toMediaCollection('default', 'public');
     $guardian = createMarkWorkflowMember($school, 'student');
     $other = createMarkWorkflowMember($school, 'student');
     $period = AcademicPeriod::factory()->create(['institution_id' => $school->id, 'level' => 'primary']);
@@ -170,6 +174,11 @@ it('authorizes and versions weighted reports and serves PDF and QR verification 
     $this->post(route('school-academics.reports.compile'), $compile)->assertSessionHasNoErrors();
     $report = AcademicReport::where('student_id', $learner->id)->sole();
     expect((float) $report->academic_summary['total'])->toBe(90.0)->and($report->results[0]['grade'])->toBe('D1');
+    $design = ['name' => 'Primary report', 'school_name' => 'St Gideon Junior School', 'title' => 'Primary assessment report', 'accent' => '#1245BD',
+        'show_grade_key' => true, 'show_teacher_comment' => true, 'show_head_comment' => true, 'show_online' => true];
+    $this->post(route('school-academics.reports.template.save'), [
+        ...$design, 'logo' => \Illuminate\Http\UploadedFile::fake()->image('badge.png'),
+    ])->assertSessionHasNoErrors();
     $this->post(route('school-academics.reports.submit', $report))->assertSessionHasNoErrors();
     $this->post(route('school-academics.reports.approve', $report))->assertSessionHasErrors('report');
     foreach (['review', 'approve', 'publish'] as $step) {
@@ -179,6 +188,14 @@ it('authorizes and versions weighted reports and serves PDF and QR verification 
     $verify = route('academic-report.verify', $first->verification_token);
     $this->get($verify)->assertOk()->assertSee('Authentic and published')->assertDontSee($learner->name);
     $this->post(route('school-academics.rosters.guardians.link'), ['student_id' => $learner->id, 'guardian_email' => $guardian->email])->assertSessionHasNoErrors();
+    $this->post(route('school-academics.reports.template.save'), [
+        ...$design, 'title' => 'Revised term report', 'accent' => '#176042', 'remove_logo' => true,
+    ])->assertSessionHasNoErrors();
+    $this->get(route('school-academics.reports.template.preview'))->assertOk()->assertSee('Revised term report')->assertDontSee('class="watermark"', false);
+    $this->actingAs($learner)->get(route('student.reports.document', $report))->assertOk()
+        ->assertSee('class="watermark"', false)->assertSee('Grade key')->assertSee('MOT')->assertSee('EOT')
+        ->assertSee('alt="Learner photo"', false)
+        ->assertSee('Primary assessment report')->assertDontSee('Revised term report');
     $document = route('student.reports.document', [$report, 'pdf' => 1]);
     $this->actingAs($other)->get($document)->assertNotFound();
     $pdf = $this->actingAs($learner)->get($document)->assertOk()->assertHeader('Content-Type', 'application/pdf');
@@ -195,6 +212,8 @@ it('authorizes and versions weighted reports and serves PDF and QR verification 
         $this->post(route('school-academics.reports.'.$step, $report))->assertSessionHasNoErrors();
     }
     expect($report->versions()->count())->toBe(2)->and($first->refresh()->snapshot['results'][0]['grade'])->toBe('D1');
+    $this->actingAs($learner)->get(route('student.reports.document', $report))->assertOk()
+        ->assertSee('Revised term report')->assertSee('#176042')->assertDontSee('class="watermark"', false);
 });
 
 it('marks LMS enrollees in one sheet, publishes their report cards, and gates each learner’s signed report', function () {
