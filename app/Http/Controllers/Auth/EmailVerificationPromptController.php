@@ -16,7 +16,7 @@ class EmailVerificationPromptController extends Controller
     public function __invoke(Request $request): Response|SymfonyResponse
     {
         return $request->user()->hasVerifiedEmail()
-            ? redirectIntended(route('dashboard', absolute: false))
+            ? redirectIntended(roleLandingUrl($request->user()))
             : Inertia::render('auth/verify-email', ['status' => $request->session()->get('status')]);
     }
 }

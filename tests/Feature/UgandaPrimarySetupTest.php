@@ -30,10 +30,11 @@ it('opens the fictional sample for an administrator and renders edits through th
     $student = User::factory()->create(['role' => 'student', 'status' => 1]);
     $sample = route('student.reports.sample-document');
     $this->get($sample)->assertRedirect();
-    $this->actingAs($admin)->get($sample)->assertOk()->assertSee('Sample Learner')->assertSee('459 / 500')->assertSee('MOT')->assertSee('EOT');
+    $this->actingAs($admin)->get($sample)->assertRedirect(route('verify-email.index'));
     $path = route('school-academics.reports.template.preview');
     $this->actingAs($student)->get($path)->assertForbidden();
     $admin->forceFill(['email_verified_at' => now()])->save();
+    $this->actingAs($admin)->get($sample)->assertOk()->assertSee('Sample Learner')->assertSee('459 / 500')->assertSee('MOT')->assertSee('EOT');
     $this->actingAs($admin)->post($path, [
         'name' => 'Term template', 'school_name' => 'Gideon test school', 'title' => 'Term review',
         'accent' => '#1245BD', 'show_grade_key' => true, 'show_teacher_comment' => true,

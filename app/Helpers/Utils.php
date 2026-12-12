@@ -2,6 +2,7 @@
 
 use App\Enums\UserType;
 use App\Models\TempStore;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,23 @@ function redirectIntended(string $default): Response
     $path = session()->pull('url.intended', $default);
 
     return Inertia::location(url()->to($path));
+}
+
+function redirectPendingEmailVerification(User $user): Response
+{
+    $verificationLink = route('verify-email.verify', [
+        'id' => $user->getKey(),
+        'hash' => sha1($user->getEmailForVerification()),
+    ]);
+
+    // A signed link opened in a different browser first lands at login.
+    // Resume only this user's verification link; keep other intended pages for after verification.
+    $intended = session()->get('url.intended');
+    if (is_string($intended) && str_starts_with($intended, $verificationLink.'?')) {
+        return redirectIntended(route('verify-email.index'));
+    }
+
+    return redirect()->route('verify-email.index');
 }
 
 function setTempStore(array $data): TempStore

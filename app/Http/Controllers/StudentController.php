@@ -39,12 +39,6 @@ class StudentController extends Controller
      */
     public function index(Request $request, string $tab, InstitutionRoleAccess $institutionAccess, PrimarySubjectCatalog $catalog)
     {
-        if ($tab !== 'courses' && ! $request->user()->hasVerifiedEmail()) {
-            return redirect()
-                ->route('student.index', ['tab' => 'courses'])
-                ->with('error', 'Please verify your email address.');
-        }
-
         $props = $this->studentService->getStudentData($tab);
         if ($request->user()->role === 'student' && in_array($tab, ['exams', 'courses'], true)) {
             $membership = $institutionAccess->currentMembership($request->user(), $request);

@@ -8,6 +8,7 @@ use App\Services\AccountService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class EmailVerificationNotificationController extends Controller
 {
@@ -19,10 +20,16 @@ class EmailVerificationNotificationController extends Controller
     public function store(Request $request): SymfonyResponse
     {
         if ($request->user()->hasVerifiedEmail()) {
-            return redirectIntended(route('dashboard', absolute: false));
+            return redirectIntended(roleLandingUrl($request->user()));
         }
 
-        $request->user()->sendEmailVerificationNotification();
+        try {
+            $request->user()->sendEmailVerificationNotification();
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+
+            return back()->with('error', 'The verification email could not be sent. Please try again.');
+        }
 
         return back()->with('status', 'verification-link-sent');
     }

@@ -111,7 +111,7 @@ Route::middleware(['auth', 'verified'])->prefix('payments')->group(function () {
 });
 
 Route::withoutMiddleware([PreventRequestForgery::class])->middleware([SSLConfigMiddleware::class])->prefix('payments/sslcommerz')->group(function () {
-    Route::post('/payment', [SslCommerzController::class, 'index'])->name('sslcommerz.payment');
+    Route::post('/payment', [SslCommerzController::class, 'index'])->middleware('auth')->name('sslcommerz.payment');
 
     Route::post('/success', [SslCommerzController::class, 'success']);
     Route::post('/fail', [SslCommerzController::class, 'fail']);
@@ -121,7 +121,7 @@ Route::withoutMiddleware([PreventRequestForgery::class])->middleware([SSLConfigM
 });
 
 Route::middleware([EpsConfigMiddleware::class])->prefix('payments/eps')->group(function () {
-    Route::post('/payment', [EpsController::class, 'index'])->name('payments.eps.payment');
+    Route::post('/payment', [EpsController::class, 'index'])->middleware('auth')->name('payments.eps.payment');
     Route::get('/success', [EpsController::class, 'success'])->name('payments.eps.success');
     Route::get('/fail', [EpsController::class, 'fail'])->name('payments.eps.fail');
     Route::get('/cancel', [EpsController::class, 'cancel'])->name('payments.eps.cancel');

@@ -44,7 +44,7 @@ Route::middleware(['auth', 'verified', 'role:admin,instructor'])->group(function
 });
 
 Route::withoutMiddleware([PreventRequestForgery::class])->middleware([SSLConfigMiddleware::class])->prefix('payouts/sslcommerz')->group(function () {
-    Route::post('/payment', [SslCommerzController::class, 'index'])->name('payouts.sslcommerz.payment');
+    Route::post('/payment', [SslCommerzController::class, 'index'])->middleware('auth')->name('payouts.sslcommerz.payment');
 
     Route::post('/success', [SslCommerzController::class, 'success']);
     Route::post('/fail', [SslCommerzController::class, 'fail']);

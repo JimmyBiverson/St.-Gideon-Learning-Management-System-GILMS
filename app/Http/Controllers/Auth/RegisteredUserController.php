@@ -14,6 +14,7 @@ use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class RegisteredUserController extends Controller
 {
@@ -56,13 +57,19 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        event(new Registered($user));
+        Auth::login($user);
+
+        try {
+            event(new Registered($user));
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+
+            return redirect()->route('verify-email.index')
+                ->with('error', 'The verification email could not be sent. Please try resending it.');
+        }
 
         $this->authService->trackCompleteRegistration($user, $request);
 
-        Auth::login($user);
-
-        // return to_route('dashboard');
-        return redirect()->route('student.index', ['tab' => 'courses']);
+        return redirect()->route('verify-email.index');
     }
 }

@@ -25,20 +25,24 @@ Route::middleware(['guest', 'authConfig'])->group(function () {
     Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])->name('google-auth.callback');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware('auth.pending')->group(function () {
     Route::prefix('verify-email')->name('verify-email.')->group(function () {
         Route::get('/', EmailVerificationPromptController::class)->name('index');
         Route::get('/{id}/{hash}', VerifyEmailController::class)->name('verify')->middleware(['signed', 'throttle:6,1']);
     });
 
+    Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
+        ->middleware(['smtpConfig', 'throttle:6,1'])->name('verification.send');
+    Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+});
+
+Route::middleware('auth')->group(function () {
     Route::middleware('smtpConfig')->controller(EmailVerificationNotificationController::class)->group(function () {
         Route::post('change-email', 'update')->name('change-email.update');
         Route::get('change-email/save', 'save')->name('change-email.save');
-        Route::post('email/verification-notification', 'store')->middleware('throttle:6,1')->name('verification.send');
     });
 
     Route::put('change-password', [PasswordResetLinkController::class, 'update'])->name('change-password.update');
     Route::resource('confirm-password', ConfirmablePasswordController::class)->only(['create', 'store']);
 
-    Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 });

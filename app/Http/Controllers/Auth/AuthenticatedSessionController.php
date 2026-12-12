@@ -43,6 +43,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        if (! $request->user()->hasVerifiedEmail()) {
+            return redirectPendingEmailVerification($request->user());
+        }
+
         return redirectIntended(roleLandingUrl($request->user()));
     }
 

@@ -114,6 +114,10 @@ function roleLandingUrl(?object $user = null): string
 {
     $user ??= Auth::user();
 
+    if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail()) {
+        return route('verify-email.index');
+    }
+
     if ($user && isset($user->role)) {
         if ($user instanceof \App\Models\User && $user->role !== 'admin') {
             $permissions = app(\App\Services\InstitutionRoleAccess::class)->permissionsFor($user, request: request());

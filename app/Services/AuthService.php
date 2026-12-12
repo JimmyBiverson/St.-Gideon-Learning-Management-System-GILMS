@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class AuthService
 {
@@ -60,9 +61,8 @@ class AuthService
                 'email' => $user->email,
                 'photo' => $user->avatar,
                 'role' => UserType::STUDENT->value,
-                'email_verified_at' => now(),
                 'google_id' => $user->id,
-                'password' => Hash::make('googleauth'),
+                'password' => Hash::make(Str::random(64)),
             ];
 
             // Add OAuth tokens if available

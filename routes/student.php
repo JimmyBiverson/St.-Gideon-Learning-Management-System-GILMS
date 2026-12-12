@@ -24,7 +24,7 @@ Route::get('student/reports/{report}', [StudentAcademicReportController::class, 
 Route::post('student/reports/{periodId}/clearance-requests', [StudentAcademicReportController::class, 'requestAccess'])
     ->name('student.reports.clearance-requests.store')->middleware(['role:student', 'verified']);
 
-Route::get('student/{tab}', [StudentController::class, 'index'])->name('student.index')->middleware('smtpConfig');
+Route::get('student/{tab}', [StudentController::class, 'index'])->name('student.index');
 Route::get('student/courses/{id}/{tab}', [StudentController::class, 'show_course'])->name('student.course.show');
 Route::get('student/exams/{id}/{tab}', [StudentController::class, 'show_exam'])->name('student.exam.show');
 Route::post('student/profile', [StudentController::class, 'update_profile'])->name('student.profile.update');

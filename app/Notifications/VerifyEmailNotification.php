@@ -39,7 +39,7 @@ class VerifyEmailNotification extends Notification
     {
         return URL::temporarySignedRoute(
             'verify-email.verify',
-            now()->addMinutes(config('auth.verification.expire', 5)),
+            now()->addMinutes(config('auth.verification.expire', 60)),
             [
                 'id' => $notifiable->getKey(),
                 'hash' => sha1($notifiable->getEmailForVerification()),

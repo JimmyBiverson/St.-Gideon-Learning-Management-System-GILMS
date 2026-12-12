@@ -19,7 +19,7 @@ it('takes a newly registered student through email verification, PDF upload, sea
     $this->post(route('register.store'), [
         'name' => 'New Instructor Applicant', 'email' => $email,
         'password' => $password, 'password_confirmation' => $password, 'recaptcha_status' => false,
-    ])->assertRedirect(route('student.index', ['tab' => 'courses']));
+    ])->assertRedirect(route('verify-email.index'));
     $student = User::where('email', $email)->firstOrFail();
     expect($student->role)->toBe('student');
     $verify = \Illuminate\Support\Facades\URL::temporarySignedRoute('verify-email.verify', now()->addMinutes(15), [

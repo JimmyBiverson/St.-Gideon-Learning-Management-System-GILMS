@@ -56,7 +56,10 @@ class ExamEnrollmentController extends Controller
      */
     public function store(ExamEnrollmentRequest $request)
     {
-        $this->examEnrollments->createExamEnroll($request->validated());
+        $data = $request->validated();
+        $actor = $request->user();
+        abort_if($actor->role === 'student' && (int) $data['user_id'] !== $actor->id, 403);
+        $this->examEnrollments->createExamEnroll($data);
 
         return back()->with('success', 'Enrollment is successfully done in this exam');
     }

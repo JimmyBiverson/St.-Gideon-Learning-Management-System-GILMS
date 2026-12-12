@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AppConfig;
 use App\Http\Middleware\AuthConfig;
+use App\Http\Middleware\AuthenticateVerifiedAccount;
 use App\Http\Middleware\EnsureDatabase;
 use App\Http\Middleware\EnsureInstitutionPermission;
 use App\Http\Middleware\HandleAppearance;
@@ -14,6 +15,7 @@ use App\Http\Middleware\TrustProxies;
 use App\Http\Middleware\UserRole;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -163,6 +165,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->alias([
+            'auth' => AuthenticateVerifiedAccount::class,
+            'auth.pending' => Authenticate::class,
             'role' => UserRole::class,
             'authConfig' => AuthConfig::class,
             'smtpConfig' => SmtpConfig::class,
