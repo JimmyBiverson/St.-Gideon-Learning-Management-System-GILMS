@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ArrowUpRight, LockKeyhole, ScrollText } from 'lucide-react';
+import { ArrowUpRight, Download, LockKeyhole, ScrollText } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 
 const formatUgx = (amount: number) =>
@@ -26,7 +26,7 @@ export default function AcademicReports({
             <div className="grid gap-4 md:grid-cols-2">
                {reports.map((report) => (
                   <Card key={report.id} className="gap-0 border border-border/70 p-5">
-                     <div className="flex items-start justify-between gap-4">
+                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="flex items-start gap-3">
                            <span className="rounded-xl bg-primary/10 p-2.5 text-primary">
                               <ScrollText className="h-5 w-5" aria-hidden="true" />
@@ -61,13 +61,19 @@ export default function AcademicReports({
                            Temporary access expires {new Date(report.access.exception_expires_at).toLocaleString()}.
                         </p>
                      )}
+                     <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
                      <Link
                         href={`/student/reports/${report.id}`}
-                        className="mt-5 inline-flex w-fit items-center gap-2 text-sm font-semibold text-primary hover:underline"
+                        className="inline-flex w-fit items-center gap-2 text-sm font-semibold text-primary hover:underline"
                      >
                         {report.access.accessible ? 'View report card' : 'View access details'}
                         <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                      </Link>
+                     {report.access.accessible && <a href={`/student/reports/${report.id}/document?pdf=1`}
+                        className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+                        <Download className="size-4" aria-hidden="true" /> Download PDF
+                     </a>}
+                     </div>
                   </Card>
                ))}
             </div>

@@ -539,6 +539,13 @@ const SchoolReports = (props: SchoolReportsProps) => {
             <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
                {can('reports.publish') ? 'Review marks, prepare reports, then approve and publish.' : can('reports.submit') ? 'Choose your term and subject. Learners who enroll appear on its marksheet automatically. Enter marks, then submit for review.' : 'Review assessment records for your institution.'}
             </p>
+            <nav aria-label="Report tasks" className="mt-4 flex flex-wrap gap-2">
+               {can('reports.submit') && assignments.some(row => row.weighted) && <Button asChild size="sm"><a href="#weighted-marks">Enter term marks</a></Button>}
+               {can('reports.submit') && assignments.some(row => !row.weighted) && <Button asChild size="sm" variant="outline"><a href="#physical-mark-entry">Enter physical exam marks</a></Button>}
+               {can('reports.approve') && <Button asChild size="sm" variant="outline"><a href="#mark-moderation">Review submitted marks</a></Button>}
+               {can('reports.publish') && <Button asChild size="sm" variant="outline"><a href="#prepare-reports">Prepare reports</a></Button>}
+               {can('reports.view') && <Button asChild size="sm" variant="outline"><a href="#report-publication">{can('reports.publish') ? 'Approve and publish reports' : 'Find reports'}</a></Button>}
+            </nav>
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
                <div className="flex items-center gap-2 rounded-xl border border-border/70 bg-background/80 p-3 text-sm"><GraduationCap className="size-4 text-primary" /> {assignments.length} assigned learning areas</div>
                <div className="flex items-center gap-2 rounded-xl border border-border/70 bg-background/80 p-3 text-sm"><ClipboardCheck className="size-4 text-primary" /> {props.reviewQueue.length} marks awaiting review</div>
@@ -691,7 +698,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
          )}
 
          {can('reports.approve') && (
-            <Card className="border-border/70 p-5">
+            <Card id="mark-moderation" className="scroll-mt-24 border-border/70 p-5">
                <div className="mb-3">
                   <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5 text-primary" /> Mark moderation</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Reviewers cannot approve their own submissions. Returned marks require a reason and may be corrected by the assigned teacher.</p>
@@ -716,7 +723,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
          )}
 
          {can('reports.publish') && (
-            <Card className="border-border/70 p-5">
+            <Card id="prepare-reports" className="scroll-mt-24 border-border/70 p-5">
                <div className="mb-4">
                   <h2 className="font-semibold">Reports ready to issue</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Each report uses the approved marks and the period’s grading and comment rules. Prepare a draft if you need to add an individual comment first.</p>
@@ -771,10 +778,10 @@ const SchoolReports = (props: SchoolReportsProps) => {
          )}
 
          {can('reports.view') && (
-            <Card className="border-border/70 p-5">
+            <Card id="report-publication" className="scroll-mt-24 border-border/70 p-5">
                <div className="mb-3">
                   <h2 className="font-semibold">Report approval and publication</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">Published status does not override the student-period financial access decision.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Review, approve and publish the report. Learners can open the published report once they meet the fee policy or have individual clearance.</p>
                </div>
                <form method="get" action={`${academicUrl}/reports`} className="mb-3 flex flex-wrap items-end gap-3">
                   {props.gradingPeriods.length > 0 && <label className="grid gap-2 text-sm">Academic period

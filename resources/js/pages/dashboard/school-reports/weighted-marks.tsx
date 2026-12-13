@@ -14,14 +14,17 @@ export default function WeightedMarks({ assignments }: { assignments: Assignment
    const [id, setId] = useState(weighted[0]?.id.toString() ?? '');
    if (weighted.length === 0) return null;
    const assignment = weighted.find(row => String(row.id) === id);
-   return <section className="space-y-3 rounded-xl border bg-card p-5">
+   return <section id="weighted-marks" className="scroll-mt-24 space-y-3 rounded-xl border bg-card p-5">
       <h2 className="font-semibold">Weighted assessment marksheet</h2>
+      <p className="text-sm text-muted-foreground">Choose your class and subject, type the assessment scores, then save a draft or submit for review.</p>
       <label className="grid max-w-2xl gap-1 text-sm">Academic year, term, class and subject
          <select className="h-10 rounded border bg-background px-3" value={id} onChange={event => setId(event.target.value)}>
             {weighted.map(row => <option key={row.id} value={row.id}>{row.period_name} · {row.group_name} · {row.learning_area}</option>)}
          </select>
       </label>
-      {assignment && <Sheet key={assignment.id} assignment={assignment} />}
+      {assignment && (assignment.learners.length
+         ? <Sheet key={assignment.id} assignment={assignment} />
+         : <p className="text-sm text-muted-foreground">No learners have registered for this subject and term yet. Check the selected class or ask the school office to verify the subject link.</p>)}
    </section>;
 }
 

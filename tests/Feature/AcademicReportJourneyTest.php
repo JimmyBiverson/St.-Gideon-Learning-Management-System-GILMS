@@ -1,0 +1,135 @@
+<?php
+
+use App\Models\AcademicPeriod;
+use App\Models\AcademicReport;
+use App\Models\Institution;
+use App\Models\InstitutionAcademicGroup;
+use App\Models\InstitutionAcademicMarkSubmission;
+use App\Models\InstitutionTeachingAssignment;
+use App\Models\Instructor;
+use App\Models\User;
+use App\Notifications\VerifyEmailNotification;
+use App\Services\InstitutionRoleCatalog;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
+use Modules\Course\Models\Course;
+use Modules\Course\Models\CourseCategory;
+
+uses(RefreshDatabase::class);
+
+it('takes a newly registered learner from term enrollment to a bursar-cleared PDF', function () {
+    Notification::fake();
+    $key = Str::lower(Str::random(10));
+    $school = Institution::factory()->create(['name' => 'GILMS Demonstration School', 'academic_level' => 'primary']);
+    $join = fn (User $user) => $user->institutionMemberships()->firstOrCreate(
+        ['institution_id' => $school->id], ['status' => 'active', 'is_default' => true],
+    );
+    $staff = function (string $role) use ($join): User {
+        $user = User::factory()->create(['role' => $role, 'status' => 1]);
+        $join($user);
+
+        return $user;
+    };
+    $admin = $staff('admin');
+    $teacher = $staff('instructor');
+    $bursar = $staff('student');
+    app(InstitutionRoleCatalog::class)->provision($school);
+    $this->actingAs($admin)->put(route('institution-access.users.roles.update', $bursar), [
+        'role_ids' => [$school->roles()->where('key', 'bursar')->sole()->id],
+    ])->assertSessionHasNoErrors();
+    $group = InstitutionAcademicGroup::factory()->create([
+        'institution_id' => $school->id, 'name' => 'Primary 6 Blue', 'group_type' => 'class',
+        'level_snapshot' => 'primary', 'primary_stage' => 'upper_primary',
+    ]);
+    $instructor = Instructor::create([
+        'user_id' => $teacher->id, 'skills' => [], 'biography' => '', 'resume' => '',
+        'designation' => 'Teacher', 'status' => 'approved', 'payout_methods' => [],
+    ]);
+    $category = CourseCategory::create(['title' => 'Test subjects', 'slug' => 'test-subjects-'.$key, 'status' => true]);
+    $course = Course::create([
+        'title' => 'English', 'slug' => 'test-english-'.$key, 'course_type' => 'general', 'status' => 'approved',
+        'level' => 'beginner', 'short_description' => 'Primary 6 English', 'instructor_id' => $instructor->id,
+        'course_category_id' => $category->id, 'pricing_type' => 'free', 'expiry_type' => 'lifetime',
+    ]);
+    $periodLabel = 'Test Term I';
+    $this->post(route('school-academics.periods.store'), [
+        'name' => $periodLabel, 'starts_on' => '2027-01-10', 'ends_on' => '2027-03-10', 'use_primary_weights' => true,
+    ])->assertSessionHasNoErrors();
+    $period = AcademicPeriod::where('institution_id', $school->id)->where('name', $periodLabel)->sole();
+    $this->post(route('school-academics.rosters.teaching-assignments.store'), [
+        'teacher_user_id' => $teacher->id, 'academic_period_id' => $period->id, 'academic_group_id' => $group->id,
+        'learning_area' => 'English', 'lms_course_id' => $course->id,
+    ])->assertSessionHasNoErrors();
+    $assignment = InstitutionTeachingAssignment::where('academic_period_id', $period->id)->sole();
+    $this->post(route('logout'))->assertRedirect();
+
+    $email = "report-journey-{$key}@example.test";
+    $password = 'ExamplePassword123!';
+    $this->post(route('register.store'), [
+        'name' => 'Primary Six Test Learner', 'email' => $email, 'password' => $password,
+        'password_confirmation' => $password, 'recaptcha_status' => false,
+    ])->assertRedirect(route('verify-email.index'));
+    $student = User::where('email', $email)->sole();
+    $join($student);
+    $subjects = route('student.index', 'courses');
+    $this->get($subjects)->assertRedirect(route('verify-email.index'));
+    $verificationUrl = Notification::sent($student, VerifyEmailNotification::class)->sole()->toMail($student)->viewData['url'];
+    $this->get($verificationUrl)->assertRedirect();
+    expect($student->refresh()->hasVerifiedEmail())->toBeTrue();
+    $this->patch(route('student.primary-stage.update'), ['stage' => 'upper_primary'])->assertSessionHasNoErrors();
+
+    $enroll = route('course-enrollments.store');
+    $registration = ['course_id' => $course->id, 'user_id' => $student->id, 'academic_period_id' => $period->id, 'enrollment_type' => 'free'];
+    $this->travelTo(Carbon::parse('2027-01-09 12:00', 'Africa/Kampala'));
+    $this->get($subjects)->assertInertia(fn ($page) => $page
+        ->where('primaryCatalog.period', null)->where('primaryCatalog.next_period.name', $periodLabel));
+    $this->postJson($enroll, $registration)->assertUnprocessable()->assertJsonValidationErrors('course_id');
+    $this->assertDatabaseMissing('institution_academic_enrollments', ['student_id' => $student->id]);
+    $this->travelTo(Carbon::parse('2027-01-10 00:01', 'Africa/Kampala'));
+    $this->from($subjects)->post($enroll, $registration)->assertSessionHas('success');
+    $this->get($subjects)->assertInertia(fn ($page) => $page->where('primaryCatalog.subjects.0.registered', true));
+    $this->actingAs($teacher)->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
+        ->where('assignments.0.id', $assignment->id)->where('assignments.0.learners.0.id', $student->id));
+
+    $this->travelTo(Carbon::parse('2027-03-11 12:00', 'Africa/Kampala'));
+    $this->actingAs($student)->postJson($enroll, $registration)->assertUnprocessable()->assertJsonValidationErrors('course_id');
+    $this->actingAs($teacher)->post(route('school-academics.weighted-marks.save', $assignment), [
+        'submit_sheet' => true, 'rows' => [
+            ['student_id' => $student->id, 'code' => 'MOT', 'score' => 88, 'state' => 'completed'],
+            ['student_id' => $student->id, 'code' => 'EOT', 'score' => 92, 'state' => 'completed'],
+        ],
+    ])->assertSessionHasNoErrors();
+    $marks = InstitutionAcademicMarkSubmission::where('student_id', $student->id)->pluck('id')->all();
+    expect($marks)->toHaveCount(2);
+    $this->actingAs($admin)->post(route('school-academics.marksheets.review'), ['marks' => $marks])->assertSessionHasNoErrors();
+    $ledger = ['student_id' => $student->id, 'academic_period_id' => $period->id];
+    $this->post(route('school-academics.reports.compile'), $ledger)->assertSessionHasNoErrors();
+    $report = AcademicReport::where('student_id', $student->id)->sole();
+    $pdf = route('student.reports.document', [$report, 'pdf' => 1]);
+    $this->actingAs($student)->get($pdf)->assertNotFound();
+    foreach (['submit', 'review', 'approve', 'publish'] as $step) {
+        $this->actingAs($admin)->post(route('school-academics.reports.'.$step, $report))->assertSessionHasNoErrors();
+    }
+    expect($report->fresh()->status)->toBe('published')->and($report->results[0]['grade'])->toBe('D1');
+
+    $this->actingAs($bursar)->post(route('school-academics.charges.store'), $ledger + [
+        'description' => 'Test tuition', 'amount_ugx' => 150000,
+    ])->assertSessionHasNoErrors();
+    $this->post(route('school-academics.payments.store'), $ledger + [
+        'amount_ugx' => 100000, 'method' => 'bank', 'reference' => 'test-'.$key,
+    ])->assertSessionHasNoErrors();
+    $this->actingAs($student)->get($pdf)->assertForbidden();
+    $policy = ['student_id' => $student->id, 'held' => false, 'reason' => 'Local report journey clearance'];
+    $clearance = route('school-academics.periods.individual-policy.update', $period);
+    $this->actingAs($bursar)->put($clearance, $policy + ['target' => 66, 'reset' => false])->assertSessionHas('success');
+    $this->actingAs($student)->get(route('student.reports.document', $report))->assertOk()->assertSee($student->name);
+    $download = $this->get($pdf)->assertOk()->assertHeader('Content-Type', 'application/pdf')
+        ->assertHeader('Content-Disposition', 'attachment; filename="report-card.pdf"')
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    expect(substr($download->getContent(), 0, 5))->toBe('%PDF-');
+    expect(app(\App\Services\AcademicReportAccessService::class)->accessDecision($student, $period->id)['balance_ugx'])->toBe(50000);
+    $this->actingAs($bursar)->put($clearance, $policy + ['reset' => true])->assertSessionHas('success');
+    $this->actingAs($student)->get($pdf)->assertForbidden();
+});

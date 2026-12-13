@@ -40,6 +40,7 @@ class HomeController extends Controller
             $metaTags = [
                 'metaTitle' => $page ? ($page->title.' | '.$siteName) : $siteName,
                 'metaDescription' => $page?->description ?? $system->fields['description'] ?? '',
+                'metaKeywords' => is_string($page?->metadata['keywords'] ?? null) ? $page->metadata['keywords'] : ($system->fields['keywords'] ?? ''),
                 'ogTitle' => $page?->title ?? $siteName,
                 'ogDescription' => $page?->description ?? $system->fields['description'] ?? '',
                 'ogImage' => $page?->banner ?? $system->fields['banner'] ?? '',
@@ -130,6 +131,8 @@ class HomeController extends Controller
             $metaTags = [
                 'metaTitle' => $page->title.' | '.$siteName,
                 'metaDescription' => $page->description ?? $system->fields['description'] ?? '',
+                'metaKeywords' => is_string($page->metadata['keywords'] ?? null) && filled($page->metadata['keywords'])
+                    ? $page->metadata['keywords'] : $this->publicPageKeywords($slug, $page->title, $siteName),
                 'ogTitle' => $page->title,
                 'ogDescription' => $page->description ?? $system->fields['description'] ?? '',
                 'ogImage' => $page->banner ?? $system->fields['banner'] ?? '',
@@ -164,11 +167,40 @@ class HomeController extends Controller
                 'select' => 'id,uuid,title,status,location,job_type,work_type,experience_level,positions_available,application_deadline',
             ]), publicOnly: true) : null;
 
+        $siteName = app('system')->fields['name'] ?? config('app.name');
+        $title = $page->title ?: $page->name;
+        $description = $page->meta_description ?: $page->description;
+        $keywords = $page->meta_keywords;
+        if ($request->slug === 'careers' && str_contains(strtolower((string) $keywords), 'mentor jobs')) {
+            $description = null;
+            $keywords = null;
+        }
+
         return Inertia::render('inner/index', [
             'page' => $page,
             'jobCirculars' => $jobCirculars,
             ...$sections,
+        ])->withViewData([
+            'metaTitle' => $title.' | '.$siteName,
+            'metaDescription' => $description ?: ($request->slug === 'careers'
+                ? "Explore teaching and school staff vacancies at {$siteName}."
+                : "Learn about {$page->name} at {$siteName}."),
+            'metaKeywords' => $keywords ?: $this->publicPageKeywords($request->slug, $title, $siteName),
+            'ogUrl' => $request->url(),
         ]);
+    }
+
+    private function publicPageKeywords(string $slug, string $title, string $site): string
+    {
+        $topics = match ($slug) {
+            'about-us' => 'about the school, school mission, academic programmes',
+            'our-team' => 'school team, teachers, school leadership',
+            'careers' => 'school careers, teaching vacancies, education jobs',
+            'contact-us' => 'school contact, admissions enquiries',
+            default => $title,
+        };
+
+        return $topics.', '.$site;
     }
 
     public function seeder()

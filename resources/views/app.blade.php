@@ -10,6 +10,9 @@
            name="csrf-token"
            content="{{ csrf_token() }}"
         >
+        @if (request()->is('dashboard', 'dashboard/*', 'student', 'student/*', 'play-course/*', 'login', 'register', 'verify-email', 'verify-email/*'))
+           <meta name="robots" content="noindex, nofollow">
+        @endif
      
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>

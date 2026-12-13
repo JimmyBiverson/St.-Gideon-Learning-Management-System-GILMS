@@ -109,7 +109,7 @@ class AcademicReportDocumentController extends Controller
 
     private function render(Request $request, array $cards, AcademicReportDocument $documents, string $filename)
     {
-        $headers = ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff', 'Referrer-Policy' => 'no-referrer'];
+        $headers = ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff', 'Referrer-Policy' => 'no-referrer', 'X-Robots-Tag' => 'noindex, nofollow'];
         if ($request->boolean('pdf')) {
             return response($documents->pdf($cards), 200, $headers + [
                 'Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.$filename.'"',

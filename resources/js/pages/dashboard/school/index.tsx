@@ -442,8 +442,8 @@ function DirectAccessGrant({ reports }: { reports: PublishedReportOption[] }) {
 function IndividualResultPolicies({ students, periods, individualPolicies }: Pick<SchoolWorkspaceProps, 'students' | 'periods' | 'individualPolicies'>) {
    const form = useForm({ student_id: '', period_id: '', target: '100', held: false, reset: false, reason: '' });
    return (
-      <Card className="p-5">
-         <SectionHeading title="Individual result access" description="Set a verified fee percentage for one learner, place results on hold, or restore the period rule. Holds take precedence over temporary grants." />
+      <Card id="learner-report-access" className="scroll-mt-24 p-5">
+         <SectionHeading title="Individual result access" description="Choose the learner and term, enter the minimum percentage of verified fees they need to open the report, and save the reason. This leaves their fee balance intact." />
          <form className="mt-4 grid gap-3 md:grid-cols-3" onSubmit={event => {
             event.preventDefault();
             form.put(`/dashboard/school-academics/periods/${form.data.period_id}/individual-policy`, { preserveScroll: true, onSuccess: () => form.reset('reason') });
@@ -470,7 +470,7 @@ function IndividualResultPolicies({ students, periods, individualPolicies }: Pic
             </label>
             <div className="grid gap-2">
                <label><input type="checkbox" className="me-2" disabled={form.data.reset} checked={form.data.held && !form.data.reset} onChange={e => form.setData('held', e.target.checked)} />Hold this learner’s results</label>
-               <label><input type="checkbox" className="me-2" checked={form.data.reset} onChange={e => form.setData('reset', e.target.checked)} />Restore period policy</label>
+               <label><input type="checkbox" className="me-2" checked={form.data.reset} onChange={e => form.setData('reset', e.target.checked)} />Remove the exception and restore the term rule</label>
             </div>
             <Button type="submit" disabled={form.processing || !form.data.period_id || !form.data.student_id}>Save learner policy</Button>
          </form>
@@ -535,6 +535,9 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
                   {can('finance.payments.verify') ? 'Review payment references, reconcile tuition and manage access to published results.' : can('finance.dashboard.view') ? 'Find a learner and check payment status.' : can('institution.academics.manage') ? 'Set up academic periods and prepare reports for approval.' : 'Review requests for temporary access to published reports.'}
                </p>
+               {can('finance.access-policy.manage') && <Button asChild size="sm" className="mt-4">
+                  <a href="#learner-report-access">Manage a learner’s report access</a>
+               </Button>}
             </div>
             {!institutionLevel && can('institution.settings.manage') && (
                <Button asChild variant="outline">
