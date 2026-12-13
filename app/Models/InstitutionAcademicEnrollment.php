@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Modules\Course\Models\Course;
 
 class InstitutionAcademicEnrollment extends Model
 {
@@ -44,5 +46,11 @@ class InstitutionAcademicEnrollment extends Model
     public function enrolledBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'enrolled_by');
+    }
+
+    public function subjects(): BelongsToMany
+    {
+        return $this->belongsToMany(Course::class, 'institution_subject_enrollments', 'academic_enrollment_id')
+            ->withoutGlobalScope('order')->withTimestamps();
     }
 }

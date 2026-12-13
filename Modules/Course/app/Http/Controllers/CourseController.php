@@ -7,6 +7,8 @@ use App\Enums\LevelType;
 use App\Enums\PricingType;
 use App\Enums\StatusType;
 use App\Http\Controllers\Controller;
+use App\Services\AcademicSubjectCatalog;
+use App\Services\InstitutionRoleAccess;
 use App\Services\InstructorService;
 use App\Services\SettingsService;
 use Illuminate\Http\Request;
@@ -296,7 +298,11 @@ class CourseController extends Controller
             $isEnrolledStudent = $user->role === 'student' && (bool) $enrollment;
             $isInstructorOwner = $user->role === 'instructor' && $course->instructor?->user_id === $user->id;
 
-            if (! isAdmin() && ! $isInstructorOwner && ! $isEnrolledStudent) {
+            $membership = $user->role === 'student' && $user->hasVerifiedEmail() && ! $isEnrolledStudent
+                ? app(InstitutionRoleAccess::class)->currentMembership($user, $request)
+                : null;
+            $canRegister = $membership && app(AcademicSubjectCatalog::class)->isOfferedNow($membership, $course->id);
+            if (! isAdmin() && ! $isInstructorOwner && ! $isEnrolledStudent && ! $canRegister) {
                 return Inertia::render('404');
             }
         }

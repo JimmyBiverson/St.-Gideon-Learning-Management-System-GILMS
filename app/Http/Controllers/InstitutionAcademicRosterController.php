@@ -86,7 +86,7 @@ class InstitutionAcademicRosterController extends Controller
             'permissions' => $permissions,
             'studentSearch' => $studentSearch,
             'groupTypes' => $this->groupTypes($institution->academic_level),
-            'primaryStages' => $institution->academic_level === 'primary' ? \App\Services\PrimarySubjectCatalog::STAGES : null,
+            'primaryStages' => $institution->academic_level === 'primary' ? \App\Services\AcademicSubjectCatalog::STAGES : null,
             'primaryCurriculum' => $institution->academic_level === 'primary'
                 ? DB::table('institution_curriculum_subjects')->where('institution_id', $institution->id)->orderBy('id')
                     ->get(['academic_group_id', 'code', 'name', 'aggregate_eligible'])->groupBy('academic_group_id')
@@ -356,6 +356,7 @@ class InstitutionAcademicRosterController extends Controller
             'academic_group_id' => ['required', 'integer'],
             'learning_area' => ['required', 'string', 'max:100'],
             'course_code' => [$institution->academic_level === 'tertiary' ? 'required' : 'nullable', 'string', 'max:30'],
+            'lms_course_id' => ['nullable', 'integer', 'min:1'],
             'include_in_total' => ['sometimes', 'boolean'],
             'include_in_aggregate' => ['sometimes', 'boolean'],
         ]);
@@ -400,6 +401,10 @@ class InstitutionAcademicRosterController extends Controller
         }
 
         $activeAreaKey = Str::lower($learningArea);
+        $courseId = isset($data['lms_course_id']) ? (int) $data['lms_course_id'] : null;
+        if ($courseId) {
+            $this->subjects($institution)->findOrFail($courseId);
+        }
         if (InstitutionTeachingAssignment::query()
             ->where('institution_id', $institution->id)
             ->where('academic_period_id', $period->id)
@@ -414,7 +419,11 @@ class InstitutionAcademicRosterController extends Controller
         $actor = $request->user();
         abort_unless($actor instanceof User, 401);
 
-        DB::transaction(function () use ($institution, $actor, $teacher, $period, $group, $learningArea, $activeAreaKey, $data): void {
+        DB::transaction(function () use ($institution, $actor, $teacher, $period, $group, $learningArea, $activeAreaKey, $data, $courseId): void {
+            AcademicPeriod::query()->lockForUpdate()->findOrFail($period->id);
+            if ($courseId && $period->teachingAssignments()->where('is_active', true)->where('lms_course_id', $courseId)->exists()) {
+                throw ValidationException::withMessages(['lms_course_id' => 'This subject is already linked to an assignment in the selected period.']);
+            }
             $assignment = InstitutionTeachingAssignment::query()->create([
                 'institution_id' => $institution->id,
                 'academic_period_id' => $period->id,
@@ -423,6 +432,7 @@ class InstitutionAcademicRosterController extends Controller
                 'assigned_by' => $actor->id,
                 'learning_area' => $learningArea,
                 'course_code' => $data['course_code'] ?? null,
+                'lms_course_id' => $courseId,
                 'include_in_total' => $data['include_in_total'] ?? true,
                 'include_in_aggregate' => $data['include_in_aggregate'] ?? true,
                 'active_area_key' => $activeAreaKey,
@@ -502,7 +512,7 @@ class InstitutionAcademicRosterController extends Controller
         $institution = $this->currentInstitution($request, $access);
         abort_unless($group->institution_id === $institution->id && $group->is_active
             && $group->level_snapshot === 'primary' && $institution->academic_level === 'primary', 404);
-        $data = $request->validate(['stage' => ['nullable', Rule::in(array_keys(\App\Services\PrimarySubjectCatalog::STAGES))]]);
+        $data = $request->validate(['stage' => ['nullable', Rule::in(array_keys(\App\Services\AcademicSubjectCatalog::STAGES))]]);
         $group->forceFill(['primary_stage' => $data['stage'] ?? null])->save();
 
         return back()->with('success', 'Class stage saved.');
@@ -525,8 +535,13 @@ class InstitutionAcademicRosterController extends Controller
             if ($locked->lms_course_id === $courseId) {
                 return;
             }
-            if ($locked->lms_course_id && $locked->markSubmissions()->exists()) {
-                throw ValidationException::withMessages(['lms_course_id' => 'This subject already has marks. Keep its link for this period.']);
+            $hasRegistrations = $locked->lms_course_id && InstitutionAcademicEnrollment::query()
+                ->where('institution_id', $institution->id)
+                ->where('academic_period_id', $locked->academic_period_id)
+                ->where('academic_group_id', $locked->academic_group_id)
+                ->whereHas('subjects', fn ($subjects) => $subjects->whereKey($locked->lms_course_id))->exists();
+            if ($locked->lms_course_id && ($hasRegistrations || $locked->markSubmissions()->exists())) {
+                throw ValidationException::withMessages(['lms_course_id' => 'This subject already has registrations or marks. Keep its link for this period.']);
             }
             if ($courseId && InstitutionTeachingAssignment::query()->where('institution_id', $institution->id)
                 ->where('academic_period_id', $locked->academic_period_id)->where('is_active', true)

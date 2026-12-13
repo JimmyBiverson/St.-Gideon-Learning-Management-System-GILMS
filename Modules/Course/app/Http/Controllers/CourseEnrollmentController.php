@@ -7,11 +7,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Instructor;
 use App\Services\UserService;
 use App\Services\InstitutionRoleAccess;
-use App\Services\PrimarySubjectCatalog;
+use App\Services\AcademicSubjectCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Modules\Course\Http\Requests\StoreCourseEnrollmentRequest;
+use Modules\Course\Models\CourseEnrollment;
 use Modules\Course\Services\CourseEnrollmentService;
 use Modules\Course\Services\CourseService;
 
@@ -56,17 +58,26 @@ class CourseEnrollmentController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreCourseEnrollmentRequest $request, InstitutionRoleAccess $access, PrimarySubjectCatalog $catalog)
+    public function store(StoreCourseEnrollmentRequest $request, InstitutionRoleAccess $access, AcademicSubjectCatalog $catalog)
     {
         $data = $request->validated();
         $actor = $request->user();
         if ($actor->role === 'student') {
             abort_unless((int) $data['user_id'] === $actor->id, 403);
-            $membership = $access->currentMembership($actor, $request);
-            if ($membership?->institution?->academic_level === 'primary' && $catalog->restricted($membership, (int) $data['course_id'])
-                && ! $catalog->subjects($membership, $catalog->placement($membership))->contains('id', (int) $data['course_id'])) {
-                return back()->with('error', 'Choose a subject offered for your class or primary stage this term.');
+            $courseId = (int) $data['course_id'];
+            if ($request->filled('academic_period_id') || $catalog->isSchoolSubject($courseId)) {
+                $membership = $access->currentMembership($actor, $request);
+                if (! $membership) {
+                    throw ValidationException::withMessages(['course_id' => 'Select your school before enrolling in a school subject.']);
+                }
+                $catalog->enroll($membership, $courseId, $request->integer('academic_period_id') ?: null, $this->courseEnrollment);
+
+                return back()->with('success', 'You are enrolled in this subject for the current term.');
             }
+        }
+        unset($data['academic_period_id']);
+        if (CourseEnrollment::ofUser((int) $data['user_id'])->ofCourse((int) $data['course_id'])->exists()) {
+            throw ValidationException::withMessages(['course_id' => 'This user is already enrolled in this course.']);
         }
         $this->courseEnrollment->createCourseEnroll($data);
 

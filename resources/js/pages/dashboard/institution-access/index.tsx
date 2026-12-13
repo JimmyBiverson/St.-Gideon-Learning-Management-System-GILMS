@@ -153,7 +153,7 @@ const InstitutionAccess = () => {
                <CardHeader className="gap-2 border-b border-border">
                   <CardTitle>Board, staff, and learner roles</CardTitle>
                   <CardDescription>
-                     Use this screen to give an existing staff member a responsibility such as Headteacher, Class Teacher, or Bursar. Pick the person first, then choose only the roles they perform. Assign subjects and classes separately in Academic rosters.
+                     Give staff only the roles they need. Set teaching assignments in Academic rosters. Learners enroll from their own dashboard.
                   </CardDescription>
                </CardHeader>
                <CardContent className="divide-y divide-border p-0">

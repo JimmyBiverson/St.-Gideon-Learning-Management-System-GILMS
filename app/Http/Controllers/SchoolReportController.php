@@ -50,7 +50,7 @@ class SchoolReportController extends Controller
         $activeAssignments = InstitutionTeachingAssignment::query()
             ->where('institution_id', $institution->id)
             ->where('is_active', true)
-            ->with(['academicGroup:id,name,group_type', 'academicPeriod:id,name,level,grading_rules', 'lmsCourse:id,title'])
+            ->with(['academicGroup:id,name,group_type', 'academicPeriod:id,name,level,grading_rules,starts_on,ends_on', 'lmsCourse:id,title'])
             ->orderBy('period_name_snapshot')
             ->orderBy('group_name_snapshot')
             ->orderBy('learning_area')
@@ -234,10 +234,11 @@ class SchoolReportController extends Controller
             $allAssignments = InstitutionTeachingAssignment::query()
                 ->where('institution_id', $institution->id)
                 ->get();
-            $courseEnrollments = \Modules\Course\Models\CourseEnrollment::query()->active()
+            $enrollments->loadMissing(['subjects:courses.id', 'academicPeriod:id,starts_on,ends_on']);
+            $courseEnrollments = \Modules\Course\Models\CourseEnrollment::query()
                 ->whereIn('user_id', $enrollments->pluck('student_id')->unique())
                 ->whereIn('course_id', $allAssignments->pluck('lms_course_id')->filter()->unique())
-                ->get(['user_id', 'course_id'])->groupBy('user_id');
+                ->get(['user_id', 'course_id', 'entry_date'])->groupBy('user_id');
             $assignmentsByPeriodAndGroup = $allAssignments->groupBy(
                 fn (InstitutionTeachingAssignment $assignment): string => "{$assignment->academic_period_id}:{$assignment->academic_group_id}",
             );
@@ -275,7 +276,7 @@ class SchoolReportController extends Controller
                     ->pluck('id');
                 $allGroupAssignments = $marks->recordedOrEnrolledAssignments($allGroupAssignments,
                     $allGroupAssignments->filter(fn ($assignment) => $approvedMarks->has("{$key}:{$enrollment->student_id}:{$assignment->id}"))->pluck('id'),
-                    $courseEnrollments->get($enrollment->student_id, collect())->pluck('course_id'));
+                    $marks->registeredCourseIds($enrollment, $courseEnrollments->get($enrollment->student_id, collect())));
                 $groupAssignments = $marks->expectedAssignments($allGroupAssignments, $approvedAssignmentIds);
                 $approvedCount = $groupAssignments->filter(
                     fn (InstitutionTeachingAssignment $assignment): bool => $approvedAssignmentIds->contains($assignment->id),

@@ -9,7 +9,7 @@ use App\Services\OnlineExamAccessService;
 use App\Services\SchoolFeeLedgerService;
 use App\Services\StudentService;
 use App\Services\InstitutionRoleAccess;
-use App\Services\PrimarySubjectCatalog;
+use App\Services\AcademicSubjectCatalog;
 use App\Models\InstitutionPhysicalExam;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -37,18 +37,13 @@ class StudentController extends Controller
     /**
      * Display the student profile page.
      */
-    public function index(Request $request, string $tab, InstitutionRoleAccess $institutionAccess, PrimarySubjectCatalog $catalog)
+    public function index(Request $request, string $tab, InstitutionRoleAccess $institutionAccess, AcademicSubjectCatalog $catalog)
     {
         $props = $this->studentService->getStudentData($tab);
         if ($request->user()->role === 'student' && in_array($tab, ['exams', 'courses'], true)) {
             $membership = $institutionAccess->currentMembership($request->user(), $request);
-            if ($tab === 'courses' && $membership?->institution?->academic_level === 'primary') {
-                $placement = $catalog->placement($membership);
-                $props['primaryCatalog'] = [
-                    'stages' => PrimarySubjectCatalog::STAGES, 'stage' => $membership->primary_stage,
-                    'class_name' => $placement?->group_name_snapshot,
-                    'subjects' => $catalog->subjects($membership, $placement),
-                ];
+            if ($tab === 'courses' && $membership?->institution?->academic_level) {
+                $props['primaryCatalog'] = $catalog->dashboard($membership);
             }
             if ($tab === 'exams') {
                 $props['physicalExams'] = $membership ? $this->physicalExams($request, $membership->institution_id) : [];
@@ -90,7 +85,7 @@ class StudentController extends Controller
     {
         $membership = $access->currentMembership($request->user(), $request);
         abort_unless($membership?->institution?->academic_level === 'primary', 403);
-        $data = $request->validate(['stage' => ['required', \Illuminate\Validation\Rule::in(array_keys(PrimarySubjectCatalog::STAGES))]]);
+        $data = $request->validate(['stage' => ['required', \Illuminate\Validation\Rule::in(array_keys(AcademicSubjectCatalog::STAGES))]]);
         $membership->forceFill(['primary_stage' => $data['stage']])->save();
 
         return back()->with('success', 'Primary stage saved.');
@@ -99,8 +94,10 @@ class StudentController extends Controller
     private function physicalExams(Request $request, int $institutionId): array
     {
         $user = $request->user();
-        $placements = $user->academicEnrollments()->where('institution_id', $institutionId)->get()->keyBy('academic_period_id');
-        $courses = $user->enrollments()->active()->pluck('course_id');
+        $placements = $user->academicEnrollments()->where('institution_id', $institutionId)
+            ->with('subjects:courses.id')->get()->keyBy('academic_period_id');
+        $legacy = $user->enrollments()->get(['course_id', 'entry_date']);
+        $courses = $legacy->pluck('course_id')->merge($placements->flatMap(fn ($placement) => $placement->subjects->pluck('id')))->unique();
         $reports = $this->academicReports->publishedReportsFor($user)->keyBy('academic_period_id');
 
         return InstitutionPhysicalExam::query()->where('institution_id', $institutionId)
@@ -108,13 +105,27 @@ class StudentController extends Controller
                 $assignment->whereIn('lms_course_id', $courses)->orWhere(fn ($offline) => $offline->whereNull('lms_course_id')
                     ->whereIn('academic_period_id', $placements->keys())->whereIn('academic_group_id', $placements->pluck('academic_group_id')));
             }))
-            ->with('teachingAssignment.lmsCourse:id,title')->latest('id')->get()
-            ->filter(function ($exam) use ($placements): bool {
+            ->with(['teachingAssignment.lmsCourse:id,title', 'teachingAssignment.academicPeriod:id,starts_on,ends_on'])->latest('id')->get()
+            ->filter(function ($exam) use ($placements, $legacy): bool {
                 $assignment = $exam->teachingAssignment;
                 $placement = $placements->get($assignment->academic_period_id);
-                return $placement
-                    ? $placement->status === 'active' && (int) $placement->academic_group_id === (int) $assignment->academic_group_id
-                    : $assignment->lms_course_id !== null;
+                if ($placement && ($placement->status !== 'active' || (int) $placement->academic_group_id !== (int) $assignment->academic_group_id)) {
+                    return false;
+                }
+                if (! $assignment->lms_course_id) {
+                    return $placement !== null;
+                }
+                if ($placement?->subjects->contains('id', $assignment->lms_course_id)) {
+                    return true;
+                }
+
+                $period = $assignment->academicPeriod;
+
+                return $legacy->where('course_id', $assignment->lms_course_id)->contains(function ($entry) use ($period): bool {
+                    $date = substr((string) $entry->entry_date, 0, 10);
+
+                    return $date >= $period->starts_on->toDateString() && $date <= $period->ends_on->toDateString();
+                });
             })
             ->map(fn ($exam) => [
                 'id' => $exam->id, 'title' => $exam->title, 'date' => $exam->scheduled_on?->toDateString(),

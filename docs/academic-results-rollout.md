@@ -2,8 +2,8 @@
 
 ## Setup
 
-1. In Academic finance & reports, create the term with its academic year and dates. For a primary term, keep **Start with the primary MOT 40% / EOT 60% policy** selected. You can also activate or edit the weighted policy on an existing term before marks are recorded.
-2. In Academic rosters, create the class or stream, enroll learners, and assign teachers to subjects. Record each learner’s LIN or admission number for Excel matching. Use consistent subject codes for compulsory aggregates. Set whether each subject contributes to the term total or aggregate when creating the teaching assignment.
+1. In Academic finance & reports, create the term with its academic year and dates. You can schedule future terms now. Enrollment opens on the start date and closes after the end date, in the school’s configured time zone. Leave a gap between periods for holidays. For a primary term, keep **Start with the primary MOT 40% / EOT 60% policy** selected. Use the option to copy subject assignments to reuse last term’s setup.
+2. In Academic rosters, create the class or stream, assign its primary stage if applicable, and link each teacher’s assignment to the approved subject learners should take. Learners open **Subjects** in their dashboard and enroll during the term. Their first subject registration sets their class or stream, and they appear on their subject teacher’s marksheet automatically. Use manual enrollment for exceptions. Record each learner’s LIN or admission number if the school uses Excel matching. Set whether each subject contributes to the term total or aggregate when creating the teaching assignment.
 3. In Results, moderation & reports, open **Weighted assessment policies** to set maximum marks, weights, grade bands, points, remarks, aggregate rules, division thresholds and ranking. The weights must total 100%. Periods with existing marks retain their policy.
 4. In **Report card design**, set the school name, badge, address, telephone, email, motto, title, footer, signatory names and signature. The student photo comes from the learner profile. The next term date comes from the next academic period at the same institution level. The fee balance comes from the fee ledger.
 
@@ -19,7 +19,7 @@ An authorized approver with publication permission can reopen a published report
 
 ### Quick guide for school staff
 
-1. The administrator sets up the term, class, learners and subject teachers in **Academic finance & reports** and **Academic rosters**.
+1. The administrator sets up the term, class and subject teachers in **Academic finance & reports** and **Academic rosters**. Learners register for their subjects from their dashboards each term.
 2. The administrator opens **Results, moderation & reports → Report card design** to set the badge, wording and signatures. Use **Preview edits** to check the result and then save. GILMS generates each report card from the approved marks and the learner’s profile.
 3. The teacher opens **Weighted assessment marksheet**, selects the class and subject, enters MOT and EOT marks, then submits the sheet. A reviewer approves the marks. Authorized staff prepare the cohort reports, review, approve and publish them.
 4. Learners open **Report Cards** to see published results and download the PDF when cleared. To make an exception, the bursar opens **Academic finance & reports → Individual result access**, selects the learner and period, and enters the agreed verified fee percentage and reason. Use **Restore period policy** to remove the exception. The balance remains visible in the fees section.
@@ -28,7 +28,7 @@ An authorized approver with publication permission can reopen a published report
 
 1. Review the development branch and rehearse deployment on staging. Verify backups of the target database and the storage/app files.
 2. In the new release directory, run **composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader** and **composer check-platform-reqs --no-dev**. PHP needs GD for report photos and QR images. The release includes built frontend assets. To rebuild from source, run **npm ci** followed by **npm run build**.
-3. Verify the target database and canonical HTTPS APP_URL. With the backup ready, run **php artisan migrate --force** to apply pending migrations. The academic changes are in **2026_12_07_190000_extend_academic_result_processing.php**.
+3. Verify the target database and canonical HTTPS APP_URL. With the backup ready, run **php artisan migrate --force** to apply pending migrations, including **2026_12_13_120000_create_institution_subject_enrollments_table.php** for term subject registrations.
 4. Run **php artisan optimize:clear**, rebuild any caches required by your deployment, and restart application workers. Open a sample report, download a PDF, scan a published report’s QR code, and check access for a cleared learner, a held learner, and an unrelated account.
 5. If the application release needs to be rolled back, switch the application back to the prior release and preserve the expanded schema. Use database restoration only under the agreed recovery plan because a restore can replace writes made after the backup.
 

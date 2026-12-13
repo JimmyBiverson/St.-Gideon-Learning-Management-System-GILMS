@@ -537,7 +537,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
                {can('institution.settings.manage') ? 'Results, moderation & reports' : can('reports.publish') ? 'Approve & publish results' : can('reports.approve') ? 'Review submitted marks' : 'My classes & marking'}
             </h1>
             <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-               {can('reports.publish') ? 'Review submitted marks, compile approved results and publish reports for the academic period.' : can('reports.submit') ? 'Select your class and learning area to enter physical exam marks and submit them for review.' : 'Review assessment records for your institution.'}
+               {can('reports.publish') ? 'Review marks, prepare reports, then approve and publish.' : can('reports.submit') ? 'Choose your term and subject. Learners who enroll appear on its marksheet automatically. Enter marks, then submit for review.' : 'Review assessment records for your institution.'}
             </p>
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
                <div className="flex items-center gap-2 rounded-xl border border-border/70 bg-background/80 p-3 text-sm"><GraduationCap className="size-4 text-primary" /> {assignments.length} assigned learning areas</div>

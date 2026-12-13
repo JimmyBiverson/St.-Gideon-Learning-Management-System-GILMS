@@ -216,6 +216,61 @@ it('authorizes and versions weighted reports and serves PDF and QR verification 
         ->assertSee('Revised term report')->assertSee('#176042')->assertDontSee('class="watermark"', false);
 });
 
+it('opens self-enrollment on term dates, creates the roster automatically and requires a new selection next term', function () {
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-09 12:00:00', 'Africa/Kampala'));
+    $school = Institution::factory()->create(['academic_level' => 'primary']);
+    $admin = createMarkWorkflowMember($school, 'admin', true);
+    $teacher = createMarkWorkflowMember($school, 'instructor');
+    $learner = createMarkWorkflowMember($school, 'student');
+    $learner->institutionMemberships()->where('institution_id', $school->id)->update(['primary_stage' => 'upper_primary']);
+    $instructor = \App\Models\Instructor::create([
+        'user_id' => $teacher->id, 'skills' => [], 'biography' => '', 'resume' => '',
+        'designation' => 'Teacher', 'status' => 'approved', 'payout_methods' => [],
+    ]);
+    $category = \Modules\Course\Models\CourseCategory::create(['title' => 'Term Subjects', 'slug' => 'term-subjects', 'status' => true]);
+    $course = \Modules\Course\Models\Course::create([
+        'title' => 'Science', 'slug' => 'term-science', 'course_type' => 'general', 'status' => 'approved',
+        'level' => 'beginner', 'short_description' => 'Science for the term', 'pricing_type' => 'free',
+        'instructor_id' => $instructor->id, 'course_category_id' => $category->id,
+    ]);
+    $first = AcademicPeriod::factory()->create(['institution_id' => $school->id, 'level' => 'primary',
+        'name' => 'Term I', 'starts_on' => '2027-01-10', 'ends_on' => '2027-01-20']);
+    $group = InstitutionAcademicGroup::factory()->create(['institution_id' => $school->id, 'name' => 'Primary 6', 'group_type' => 'class', 'level_snapshot' => 'primary']);
+    $group->forceFill(['primary_stage' => 'upper_primary'])->save();
+    $firstAssignment = createMarkWorkflowAssignment($school, $first, $group, $teacher, $admin, 'Science');
+    $firstAssignment->update(['lms_course_id' => $course->id]);
+    $this->actingAs($admin)->post(route('school-academics.periods.store'), [
+        'name' => 'Term II', 'starts_on' => '2027-02-01', 'ends_on' => '2027-03-20', 'copy_subjects' => true,
+    ])->assertSessionHasNoErrors();
+    $second = AcademicPeriod::where('institution_id', $school->id)->where('name', 'Term II')->sole();
+    $secondAssignment = $second->teachingAssignments()->sole();
+    expect($secondAssignment->lms_course_id)->toBe($course->id);
+    $this->actingAs($learner);
+    $url = route('course-enrollments.store');
+    $payload = ['user_id' => $learner->id, 'course_id' => $course->id, 'enrollment_type' => 'free'];
+    $this->postJson($url, $payload)->assertUnprocessable()->assertJsonValidationErrors('course_id');
+    $this->get(route('student.index', 'courses'))->assertInertia(fn ($page) => $page
+        ->where('primaryCatalog.period', null)->where('primaryCatalog.next_period.name', 'Term I'));
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-10 00:15:00', 'Africa/Kampala'));
+    $this->post($url, $payload + ['academic_period_id' => $first->id])->assertSessionHasNoErrors();
+    $this->post($url, $payload + ['academic_period_id' => $first->id])->assertSessionHasNoErrors();
+    $firstPlacement = $first->enrollments()->sole();
+    expect($firstPlacement->academic_group_id)->toBe($group->id)->and($firstPlacement->subjects()->count())->toBe(1);
+    $marks = app(\App\Services\AcademicMarkSubmissionService::class);
+    expect($marks->eligibleLearners($firstAssignment)->whereKey($learner)->exists())->toBeTrue();
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-21 12:00:00', 'Africa/Kampala'));
+    $this->postJson($url, $payload)->assertUnprocessable();
+    $this->get(route('student.index', 'courses'))->assertInertia(fn ($page) => $page
+        ->where('primaryCatalog.period', null)->where('primaryCatalog.next_period.name', 'Term II'));
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2027-02-01 12:00:00', 'Africa/Kampala'));
+    expect($marks->eligibleLearners($secondAssignment)->whereKey($learner)->exists())->toBeFalse();
+    $this->postJson($url, $payload + ['academic_period_id' => $first->id])->assertUnprocessable();
+    $this->post($url, $payload + ['academic_period_id' => $second->id])->assertSessionHasNoErrors();
+    expect($second->enrollments()->sole()->subjects()->count())->toBe(1)
+        ->and($marks->eligibleLearners($secondAssignment)->whereKey($learner)->exists())->toBeTrue()
+        ->and($learner->enrollments()->count())->toBe(1);
+});
+
 it('marks LMS enrollees in one sheet, publishes their report cards, and gates each learner’s signed report', function () {
     \Illuminate\Support\Facades\Storage::fake('local');
     $institution = Institution::factory()->create(['academic_level' => 'primary']);

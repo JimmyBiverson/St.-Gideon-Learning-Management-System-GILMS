@@ -219,6 +219,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
       academic_group_id: '',
       learning_area: '',
       course_code: '',
+      lms_course_id: '',
    });
    const selectedGroupType = groupTypes.find((type) => type.value === groupForm.data.group_type);
    const parentGroups = selectedGroupType?.parent_type
@@ -371,12 +372,13 @@ const AcademicRosters = (props: AcademicRostersProps) => {
             )}
 
             {can('institution.students.manage') && (
-               <Card className="border-border/70 p-5">
+               <details className="rounded-xl border border-border/70 bg-card p-5">
+                  <summary className="cursor-pointer font-semibold">Manual enrollment for exceptions</summary>
                   <div className="mb-5 flex items-center gap-3">
                      <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><Users className="size-5" aria-hidden="true" /></span>
                      <div>
                         <h2 className="font-semibold">Enroll a learner for a period</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">A learner has one active academic group per period. Prior periods retain their original roster snapshots.</p>
+                        <p className="mt-1 text-sm text-muted-foreground">Use this for a learner who needs a manual placement. Self-enrolling learners are added to the roster automatically.</p>
                      </div>
                   </div>
                   <form
@@ -423,7 +425,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                         {enrollmentForm.processing ? 'Enrolling…' : 'Enroll learner'}
                      </Button>
                   </form>
-               </Card>
+               </details>
             )}
 
             {can('institution.academics.manage') && (
@@ -432,7 +434,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                      <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><BookOpen className="size-5" aria-hidden="true" /></span>
                      <div>
                         <h2 id="teaching-assignment" className="scroll-mt-24 font-semibold">Assign a teacher to a subject</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">Only institution staff with result-submission permission can receive an assignment. A learning area has one active assignment in a group and period.</p>
+                        <p className="mt-1 text-sm text-muted-foreground">Set up each group’s subjects and teachers. Link an LMS subject to open self-enrollment during the period.</p>
                      </div>
                   </div>
                   <form
@@ -441,7 +443,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                         event.preventDefault();
                         assignmentForm.post(`${rosterUrl}/teaching-assignments`, {
                            preserveScroll: true,
-                           onSuccess: () => assignmentForm.reset('learning_area', 'course_code'),
+                           onSuccess: () => assignmentForm.reset('learning_area', 'course_code', 'lms_course_id'),
                         });
                      }}
                   >
@@ -487,6 +489,16 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                      </div>
                      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={assignmentForm.data.include_in_total} onChange={event => assignmentForm.setData('include_in_total', event.target.checked)} /> Include this subject in total and average</label>
                      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={assignmentForm.data.include_in_aggregate} onChange={event => assignmentForm.setData('include_in_aggregate', event.target.checked)} /> Eligible for aggregate</label>
+                     <label className="grid gap-1 text-sm xl:col-span-2">LMS subject for self-enrollment
+                        <select className="h-9 rounded border bg-background px-2" value={assignmentForm.data.lms_course_id} onChange={event => {
+                           const subject = props.subjects.find(item => String(item.id) === event.target.value);
+                           assignmentForm.setData({ ...assignmentForm.data, lms_course_id: event.target.value, learning_area: assignmentForm.data.learning_area || subject?.title || '' });
+                        }}>
+                           <option value="">Use the class roster only</option>
+                           {props.subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.title}</option>)}
+                        </select>
+                        <InputError message={assignmentForm.errors.lms_course_id} />
+                     </label>
                      <div className="xl:col-span-5">
                         <Button type="submit" disabled={assignmentForm.processing || staff.length === 0 || periods.length === 0 || activeGroups.length === 0}>
                            {assignmentForm.processing ? 'Assigning…' : 'Assign teacher'}

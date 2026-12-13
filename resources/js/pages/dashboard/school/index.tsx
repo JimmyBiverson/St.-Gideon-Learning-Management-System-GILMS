@@ -493,6 +493,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
       name: '',
       academic_year: '',
       use_primary_weights: institutionLevel === 'primary',
+      copy_subjects: false,
       starts_on: '',
       ends_on: '',
    });
@@ -541,9 +542,9 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                </Button>
             )}
          </section>
-         {institutionLevel === 'primary' && <Card className="gap-2 p-4 text-sm">
-            <h2 className="font-semibold">Primary term setup</h2>
-            <p className="text-muted-foreground">Select the correct term before posting charges or payments. Use the school’s approved fee amounts and receipt references. For a new year, enter the official opening and closing dates once confirmed.</p>
+         {can('institution.academics.manage') && <Card className="gap-2 p-4 text-sm">
+            <h2 className="font-semibold">Set up a term</h2>
+            <p className="text-muted-foreground">1. Create the period and enter its dates. 2. Link subjects in <Link className="underline" href="/dashboard/school-academics/rosters">Academic rosters</Link>. 3. Learners enroll themselves while the period is open.</p>
          </Card>}
 
          {can('finance.statements.view') && <WorkspaceSummary title="Payment totals across academic periods" money entries={[
@@ -623,6 +624,9 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                         <InputError message={periodForm.errors.ends_on} />
                      </div>
                   </div>
+                  <label className="flex items-center gap-2 text-sm">
+                     <input type="checkbox" checked={periodForm.data.copy_subjects} onChange={event => periodForm.setData('copy_subjects', event.target.checked)} /> Reuse subjects and teachers from the latest earlier period
+                  </label>
                   <p className="text-sm text-muted-foreground">After creating the period, set its <Link className="underline underline-offset-2" href="/dashboard/school-academics/reports">grading ranges in Academic reports</Link>.</p>
                   <Button type="submit" disabled={periodForm.processing || !institutionLevel}>
                      {periodForm.processing ? 'Saving…' : 'Create period'}

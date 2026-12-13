@@ -66,6 +66,7 @@ return [
     */
 
     'timezone' => 'UTC',
+    'academic_timezone' => env('ACADEMIC_TIMEZONE', 'Africa/Kampala'),
 
     /*
     |--------------------------------------------------------------------------

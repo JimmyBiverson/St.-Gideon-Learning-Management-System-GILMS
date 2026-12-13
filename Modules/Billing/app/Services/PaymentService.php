@@ -7,7 +7,9 @@ use App\Jobs\SendGoogleAnalyticsEvent;
 use App\Jobs\SendMetaCapiEvent;
 use App\Models\Instructor;
 use App\Models\User;
+use App\Services\AcademicSubjectCatalog;
 use App\Services\GoogleAnalyticsService;
+use App\Services\InstitutionRoleAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -49,6 +51,11 @@ class PaymentService
         $coupon = null;
 
         if ($item_type === 'course') {
+            $student = Auth::user();
+            $catalog = app(AcademicSubjectCatalog::class);
+            if ($student?->role === 'student' && $catalog->isSchoolSubject((int) $item_id)) {
+                $catalog->availableOffering(app(InstitutionRoleAccess::class)->currentMembership($student, request()), (int) $item_id);
+            }
             $item = $this->courseService->getCheckoutCourse($item_id);
 
             if ($coupon_code) {

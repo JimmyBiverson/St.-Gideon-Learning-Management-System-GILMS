@@ -2,9 +2,7 @@
 
 namespace Modules\Course\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Modules\Course\Models\CourseEnrollment;
 
 class StoreCourseEnrollmentRequest extends FormRequest
 {
@@ -25,18 +23,8 @@ class StoreCourseEnrollmentRequest extends FormRequest
     {
         return [
             'user_id' => 'required|exists:users,id',
-            'course_id' => [
-                'required',
-                'exists:courses,id',
-                function ($attribute, $value, $fail) {
-                    if (CourseEnrollment::where('user_id', $this->user_id)
-                        ->where('course_id', $value)
-                        ->exists()
-                    ) {
-                        $fail('This user is already enrolled in this course.');
-                    }
-                },
-            ],
+            'course_id' => 'required|exists:courses,id',
+            'academic_period_id' => 'nullable|integer|min:1',
             'enrollment_type' => 'required|string|in:free,paid',
         ];
     }

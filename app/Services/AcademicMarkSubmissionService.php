@@ -35,8 +35,28 @@ class AcademicMarkSubmissionService
             return $learners->whereHas('academicEnrollments', $group);
         }
 
-        return $learners->whereHas('enrollments', fn ($query) => $query->ofCourse($assignment->lms_course_id)->active())
-            ->where(fn ($query) => $query->whereHas('academicEnrollments', $group)->orWhereDoesntHave('academicEnrollments', $period));
+        $dates = $assignment->academicPeriod;
+
+        return $learners->where(function ($query) use ($assignment, $group, $period, $dates): void {
+            $query->whereHas('academicEnrollments', fn ($placement) => $group($placement)
+                ->whereHas('subjects', fn ($subjects) => $subjects->whereKey($assignment->lms_course_id)))
+                ->orWhere(fn ($legacy) => $legacy->whereHas('enrollments', fn ($entry) => $entry->ofCourse($assignment->lms_course_id)
+                    ->whereDate('entry_date', '>=', $dates->starts_on)->whereDate('entry_date', '<=', $dates->ends_on))
+                    ->where(fn ($eligible) => $eligible->whereHas('academicEnrollments', $group)->orWhereDoesntHave('academicEnrollments', $period)));
+        });
+    }
+
+    public function registeredCourseIds(InstitutionAcademicEnrollment $placement, Collection $legacy): Collection
+    {
+        $period = $placement->academicPeriod;
+        $start = $period->starts_on->toDateString();
+        $end = $period->ends_on->toDateString();
+
+        return $placement->subjects->pluck('id')->merge($legacy->filter(function ($enrollment) use ($start, $end): bool {
+            $date = substr((string) $enrollment->entry_date, 0, 10);
+
+            return $date >= $start && $date <= $end;
+        })->pluck('course_id'))->unique();
     }
 
     public function recordedOrEnrolledAssignments(Collection $assignments, Collection $markedAssignmentIds, Collection $enrolledCourseIds): Collection
@@ -391,7 +411,7 @@ class AcademicMarkSubmissionService
                 ->with('physicalExam:id,title,assessment_code')
                 ->get();
             $allAssignments = $this->recordedOrEnrolledAssignments(
-                $allAssignments, $submissions->pluck('teaching_assignment_id'), $student->enrollments()->active()->pluck('course_id'),
+                $allAssignments, $submissions->pluck('teaching_assignment_id'), $this->registeredCourseIds($enrollment, $student->enrollments()->get(['course_id', 'entry_date'])),
             );
             if ($allAssignments->isEmpty()) {
                 throw ValidationException::withMessages(['student_id' => 'No reporting subjects apply to this learner.']);

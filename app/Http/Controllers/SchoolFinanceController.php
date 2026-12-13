@@ -15,6 +15,7 @@ use App\Services\InstitutionRoleAccess;
 use App\Services\SchoolFeeLedgerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -119,6 +120,7 @@ class SchoolFinanceController extends Controller
             'ends_on' => ['required', 'date', 'after_or_equal:starts_on'],
             'academic_year' => ['nullable', 'string', 'max:24'],
             'use_primary_weights' => ['sometimes', 'boolean'],
+            'copy_subjects' => ['sometimes', 'boolean'],
             'grading_rules' => ['nullable', 'json'],
         ]);
 
@@ -140,7 +142,7 @@ class SchoolFinanceController extends Controller
             ])->withInput();
         }
 
-        AcademicPeriod::query()->create([
+        $attributes = [
             'institution_id' => $institution->id,
             'name' => $data['name'],
             'starts_on' => $data['starts_on'],
@@ -149,9 +151,35 @@ class SchoolFinanceController extends Controller
                 ? [...$gradingRules, 'weighted' => \App\Services\WeightedAcademicResults::primaryDefaults()] : $gradingRules,
             'academic_year' => $data['academic_year'] ?? null,
             'level' => $level,
-        ]);
+        ];
+        $copied = DB::transaction(function () use ($institution, $attributes, $data, $request): int {
+            $period = AcademicPeriod::query()->create($attributes);
+            if (empty($data['copy_subjects'])) {
+                return 0;
+            }
+            $previous = $institution->academicPeriods()->where('level', $period->level)
+                ->whereDate('starts_on', '<', $period->starts_on)
+                ->whereHas('teachingAssignments', fn ($query) => $query->where('is_active', true))
+                ->latest('starts_on')->latest('id')->first();
+            if (! $previous) {
+                return 0;
+            }
 
-        return back()->with('success', 'Academic period created.');
+            $assignments = $previous->teachingAssignments()->where('institution_id', $institution->id)->where('is_active', true)
+                ->whereHas('academicGroup', fn ($query) => $query->where('is_active', true))
+                ->whereHas('teacher', fn ($query) => $query->active()->whereHas('institutionMemberships', fn ($membership) => $membership
+                    ->where('institution_id', $institution->id)->where('status', 'active')))->get();
+            foreach ($assignments as $assignment) {
+                $assignment->replicate()->fill([
+                    'academic_period_id' => $period->id, 'period_name_snapshot' => $period->name,
+                    'assigned_by' => $request->user()->id,
+                ])->save();
+            }
+
+            return $assignments->count();
+        });
+
+        return back()->with('success', $copied ? "Academic period created with {$copied} teaching assignments. Learners enroll when it opens." : 'Academic period created.');
     }
 
     public function updateAccessPolicy(
