@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\AcademicPeriod;
 use App\Models\AcademicReport;
 use App\Models\Institution;
+use App\Models\InstitutionAuditLog;
+use App\Models\InstitutionPhysicalExam;
 use App\Models\InstitutionMembership;
 use App\Models\ReportAccessRequest;
 use App\Models\StudentFeeCharge;
@@ -18,8 +20,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Course\Models\CourseEnrollment;
+use Modules\Exam\Models\Exam;
 
 class SchoolFinanceController extends Controller
 {
@@ -75,6 +80,7 @@ class SchoolFinanceController extends Controller
                     'level',
                     'starts_on',
                     'ends_on',
+                    'academic_year',
                     'fee_clearance_percentage',
                     'online_exam_allowance',
                     'physical_results_locked',
@@ -186,6 +192,82 @@ class SchoolFinanceController extends Controller
         });
 
         return back()->with('success', $copied ? "Academic period created with {$copied} teaching assignments. Learners enroll when it opens." : 'Academic period created.');
+    }
+
+    public function updatePeriod(Request $request, AcademicPeriod $period, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $institution = $this->currentInstitution($request, $access);
+        abort_unless($period->institution_id === $institution->id, 404);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:80'],
+            'academic_year' => ['nullable', 'string', 'max:24'],
+            'starts_on' => ['required', 'date_format:Y-m-d'],
+            'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+        ]);
+
+        DB::transaction(function () use ($period, $data, $request): void {
+            $locked = AcademicPeriod::query()->lockForUpdate()->findOrFail($period->id);
+            $before = $locked->only(array_keys($data));
+            $hasRecords = $this->periodHasRecords($locked);
+            if ($hasRecords && ($locked->starts_on->toDateString() !== $data['starts_on']
+                || $locked->ends_on->toDateString() !== $data['ends_on'])) {
+                throw ValidationException::withMessages(['starts_on' => 'This period has learner, exam, finance or report records. Its name and academic year can still be corrected.']);
+            }
+            $locked->update($data);
+            if (! $hasRecords && $locked->wasChanged('name')) {
+                $locked->teachingAssignments()->update(['period_name_snapshot' => $locked->name]);
+            }
+            if ($locked->wasChanged()) {
+                InstitutionAuditLog::create([
+                    'institution_id' => $locked->institution_id, 'actor_user_id' => $request->user()->id,
+                    'action' => 'academic_period.updated', 'details' => ['period_id' => $locked->id, 'before' => $before, 'after' => $data],
+                ]);
+            }
+        });
+
+        return back()->with('success', 'Scheduled period updated.');
+    }
+
+    public function deletePeriod(Request $request, AcademicPeriod $period, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $institution = $this->currentInstitution($request, $access);
+        abort_unless($period->institution_id === $institution->id, 404);
+
+        try {
+            DB::transaction(function () use ($period, $request): void {
+                $locked = AcademicPeriod::query()->lockForUpdate()->findOrFail($period->id);
+                if ($this->periodHasRecords($locked)) {
+                    throw ValidationException::withMessages(['period' => 'Delete is available only for unused periods. This period has learner, exam, finance or report records.']);
+                }
+                $assignments = $locked->teachingAssignments()->delete();
+                InstitutionAuditLog::create([
+                    'institution_id' => $locked->institution_id, 'actor_user_id' => $request->user()->id,
+                    'action' => 'academic_period.deleted', 'details' => ['period_id' => $locked->id, 'name' => $locked->name, 'assignments_removed' => $assignments],
+                ]);
+                $locked->delete();
+            });
+        } catch (\Illuminate\Database\QueryException $exception) {
+            if ((string) $exception->getCode() !== '23000') {
+                throw $exception;
+            }
+            throw ValidationException::withMessages(['period' => 'A related record still uses this period. It has been kept.']);
+        }
+
+        return back()->with('success', 'Unused period deleted.');
+    }
+
+    private function periodHasRecords(AcademicPeriod $period): bool
+    {
+        $assignments = $period->teachingAssignments();
+        return $period->enrollments()->exists() || $period->markSubmissions()->exists() || $period->reports()->exists()
+            || $period->charges()->exists() || $period->payments()->exists()
+            || ReportAccessRequest::query()->where('academic_period_id', $period->id)->exists()
+            || DB::table('individual_result_policies')->where('academic_period_id', $period->id)->exists()
+            || Exam::query()->where('academic_period_id', $period->id)->exists()
+            || InstitutionPhysicalExam::query()->whereIn('teaching_assignment_id', (clone $assignments)->select('id'))->exists()
+            || CourseEnrollment::query()->whereIn('course_id', $assignments->whereNotNull('lms_course_id')->select('lms_course_id'))
+                ->whereHas('user.institutionMemberships', fn ($membership) => $membership->where('institution_id', $period->institution_id))
+                ->whereDate('entry_date', '>=', $period->starts_on)->whereDate('entry_date', '<=', $period->ends_on)->exists();
     }
 
     public function updateAccessPolicy(

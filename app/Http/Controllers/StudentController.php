@@ -105,7 +105,7 @@ class StudentController extends Controller
                 $assignment->whereIn('lms_course_id', $courses)->orWhere(fn ($offline) => $offline->whereNull('lms_course_id')
                     ->whereIn('academic_period_id', $placements->keys())->whereIn('academic_group_id', $placements->pluck('academic_group_id')));
             }))
-            ->with(['teachingAssignment.lmsCourse:id,title', 'teachingAssignment.academicPeriod:id,starts_on,ends_on'])->latest('id')->get()
+            ->with(['teachingAssignment.lmsCourse:id,title', 'teachingAssignment.academicPeriod:id,name,starts_on,ends_on'])->latest('id')->get()
             ->filter(function ($exam) use ($placements, $legacy): bool {
                 $assignment = $exam->teachingAssignment;
                 $placement = $placements->get($assignment->academic_period_id);
@@ -131,7 +131,7 @@ class StudentController extends Controller
                 'id' => $exam->id, 'title' => $exam->title, 'date' => $exam->scheduled_on?->toDateString(),
                 'instructions' => $exam->instructions, 'maximum_score' => $exam->maximum_score,
                 'subject' => $exam->teachingAssignment->lmsCourse?->title ?? $exam->teachingAssignment->learning_area,
-                'period' => $exam->teachingAssignment->period_name_snapshot,
+                'period' => $exam->teachingAssignment->academicPeriod->name,
                 'report_id' => $reports->get($exam->teachingAssignment->academic_period_id)?->id,
             ])->values()->all();
     }

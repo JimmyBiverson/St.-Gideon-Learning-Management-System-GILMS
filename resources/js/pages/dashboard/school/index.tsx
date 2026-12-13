@@ -17,10 +17,53 @@ type PeriodOption = {
    level: string;
    starts_on: string;
    ends_on: string;
+   academic_year?: string | null;
    fee_clearance_percentage: number;
    online_exam_allowance: number;
    physical_results_locked: boolean;
 };
+
+function ScheduledPeriod({ period }: { period: PeriodOption }) {
+   const [editing, setEditing] = useState(false);
+   const form = useForm({
+      name: period.name,
+      academic_year: period.academic_year ?? '',
+      starts_on: period.starts_on.slice(0, 10),
+      ends_on: period.ends_on.slice(0, 10),
+   });
+   const path = `/dashboard/school-academics/periods/${period.id}`;
+
+   return <li className="space-y-3 py-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+         <div>
+            <p className="font-semibold">{period.name}{period.academic_year && <span className="ml-2 font-normal text-muted-foreground">{period.academic_year}</span>}</p>
+            <p className="text-muted-foreground">{period.starts_on.slice(0, 10)} to {period.ends_on.slice(0, 10)}</p>
+         </div>
+         <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant="outline" aria-expanded={editing} onClick={() => {
+               form.resetAndClearErrors();
+               setEditing(!editing);
+            }}>{editing ? 'Cancel' : 'Edit period'}</Button>
+            <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={() => {
+               if (window.confirm(`Delete “${period.name}”? Any unused teaching assignments in this period will also be removed.`)) {
+                  router.delete(path, { preserveScroll: true });
+               }
+            }}>Delete period</Button>
+         </div>
+      </div>
+      {editing && <form className="grid gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2" onSubmit={event => {
+         event.preventDefault();
+         form.put(path, { preserveScroll: true, onSuccess: () => { form.setDefaults(); setEditing(false); } });
+      }}>
+         <label className="grid gap-1">Period name<Input required maxLength={80} value={form.data.name} onChange={event => form.setData('name', event.target.value)} /></label>
+         <label className="grid gap-1">Academic year (optional)<Input maxLength={24} value={form.data.academic_year} onChange={event => form.setData('academic_year', event.target.value)} /></label>
+         <label className="grid gap-1">Starts on<Input required type="date" value={form.data.starts_on} onChange={event => form.setData('starts_on', event.target.value)} /></label>
+         <label className="grid gap-1">Ends on<Input required type="date" value={form.data.ends_on} onChange={event => form.setData('ends_on', event.target.value)} /></label>
+         {Object.entries(form.errors).map(([field, message]) => <InputError key={field} className="sm:col-span-2" message={message} />)}
+         <Button type="submit" className="w-fit" disabled={form.processing}>Save period changes</Button>
+      </form>}
+   </li>;
+}
 type PublishedReportOption = {
    id: number;
    period_name_snapshot: string;
@@ -651,10 +694,8 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                </form>
             </Card>}
             {periods.length > 0 && <Card className="p-5">
-               <SectionHeading title="Scheduled periods" description="Enrollment follows the dates shown here." />
-               <ul className="mt-3 divide-y text-sm">{periods.map(period => <li className="flex flex-wrap justify-between gap-1 py-2" key={period.id}>
-                  <strong>{period.name}</strong><span>{period.starts_on.slice(0, 10)} to {period.ends_on.slice(0, 10)}</span>
-               </li>)}</ul>
+               <SectionHeading title="Scheduled periods" description="Edit a term’s name or year here. You can change dates or delete a period before it has learner, exam, finance or report records." />
+               <ul className="mt-3 divide-y">{periods.map(period => <ScheduledPeriod key={period.id} period={period} />)}</ul>
             </Card>}
          </div>
          <div className="space-y-5" hidden={task !== 'payments'}>

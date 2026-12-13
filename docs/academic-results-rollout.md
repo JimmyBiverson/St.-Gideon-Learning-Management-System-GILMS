@@ -8,6 +8,8 @@
 4. Use **Academic reports → Report settings** for the report card design. The badge, wording and signatures are set there. The student photo comes from the learner profile. To configure custom assessment weights or comment ranges, open **Term options for assessment weights and comments** and choose a term.
 5. In **Academic finance & reports → Report access**, choose one term and set the verified fee target. Tick the reuse option to use the rule for newly created periods at the same level. Individual clearance changes the learner’s access while leaving the fee balance intact.
 
+In **Academic periods → Scheduled periods**, use **Edit period** for name, academic year and dates. A period with linked learner, exam, finance or report records retains its dates and can still be renamed. Existing historical records retain their saved labels. **Delete period** removes an unused period and its unused teaching assignments. In **Exams & marks → Physical exams**, select the assignment to edit a paper’s schedule or delete an unused paper. Papers with marks retain their title and maximum.
+
 After a period ends, learners can open **Subjects → Revision library**, select their earlier class and term, and open the lessons and resources for subjects they took. To keep separate sets of materials for different terms, link a distinct LMS subject to each term's teaching assignment. Linking the same LMS subject to several terms shares its materials across them.
 
 ## Marks, review and printing

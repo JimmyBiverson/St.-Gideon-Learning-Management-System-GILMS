@@ -73,6 +73,10 @@ Route::middleware(['web'])->group(function () {
             Route::post('periods', [SchoolFinanceController::class, 'storePeriod'])
                 ->middleware('institution.permission:institution.academics.manage')
                 ->name('periods.store');
+            Route::put('periods/{period}', [SchoolFinanceController::class, 'updatePeriod'])
+                ->middleware('institution.permission:institution.academics.manage')->name('periods.update');
+            Route::delete('periods/{period}', [SchoolFinanceController::class, 'deletePeriod'])
+                ->middleware('institution.permission:institution.academics.manage')->name('periods.delete');
             Route::put('periods/{period}/access-policy', [SchoolFinanceController::class, 'updateAccessPolicy'])
                 ->middleware('institution.permission:finance.access-policy.manage')
                 ->name('periods.access-policy.update');
@@ -122,6 +126,10 @@ Route::middleware(['web'])->group(function () {
             Route::post('physical-exams', [SchoolReportController::class, 'storePhysicalExam'])
                 ->middleware('institution.permission:reports.submit,institution.academics.manage')
                 ->name('physical-exams.store');
+            Route::put('physical-exams/{exam}', [SchoolReportController::class, 'updatePhysicalExam'])
+                ->middleware('institution.permission:reports.submit,institution.academics.manage')->name('physical-exams.update');
+            Route::delete('physical-exams/{exam}', [SchoolReportController::class, 'deletePhysicalExam'])
+                ->middleware('institution.permission:reports.submit,institution.academics.manage')->name('physical-exams.delete');
             Route::post('mark-submissions/{submission}/submit', [SchoolReportController::class, 'submitMark'])
                 ->middleware('institution.permission:reports.submit')
                 ->name('mark-submissions.submit');

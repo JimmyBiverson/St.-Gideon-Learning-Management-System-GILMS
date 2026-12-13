@@ -178,10 +178,13 @@ class SchoolReportController extends Controller
                 'subject_title' => $assignment->lmsCourse?->title,
                 'course_code' => $assignment->course_code,
                 'group_name' => $assignment->group_name_snapshot,
-                'period_name' => $assignment->period_name_snapshot,
+                'period_name' => $assignment->academicPeriod->name,
                 'level' => $assignment->level_snapshot,
                 'grading_scale' => AcademicGradingScale::display($assignment->academicPeriod->grading_rules ?? []),
-                'physical_exams' => $physicalExams->get($assignment->id, collect())->map->only(['id', 'title', 'maximum_score', 'assessment_code'])->values(),
+                'physical_exams' => $physicalExams->get($assignment->id, collect())->map(fn ($exam) => [
+                    ...$exam->only(['id', 'title', 'maximum_score', 'assessment_code', 'instructions']),
+                    'scheduled_on' => $exam->scheduled_on?->toDateString(),
+                ])->values(),
                 'weighted' => $assignment->academicPeriod->grading_rules['weighted'] ?? null,
                 'learners' => $learners,
             ];
@@ -308,7 +311,7 @@ class SchoolReportController extends Controller
             'assignments' => $assignments,
             'examAssignments' => $examAssignments->map(fn ($assignment) => [
                 'id' => $assignment->id,
-                'label' => "{$assignment->period_name_snapshot} · {$assignment->group_name_snapshot} · {$assignment->learning_area}",
+                'label' => "{$assignment->academicPeriod->name} · {$assignment->group_name_snapshot} · {$assignment->learning_area}",
                 'teacher_id' => $assignment->teacher_user_id,
                 'assessments' => $assignment->academicPeriod->grading_rules['weighted']['assessments'] ?? [],
                 'physical_exams' => $physicalExams->get($assignment->id, collect())->map->only(['id', 'title', 'maximum_score', 'assessment_code'])->values(),
@@ -728,6 +731,71 @@ class SchoolReportController extends Controller
 
         return redirect()->to($destination.($ownAssignment ? ($exam->assessment_code ? '#weighted-marks' : '#physical-mark-entry') : ''))
             ->with('success', 'Physical exam created. Eligible learners can now see it under Exams.');
+    }
+
+    public function updatePhysicalExam(Request $request, InstitutionPhysicalExam $exam, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $data = $request->validate([
+            'exam_date' => ['present', 'nullable', 'date_format:Y-m-d'],
+            'exam_instructions' => ['present', 'nullable', 'string', 'max:2000'],
+            'exam_title' => ['sometimes', 'required', 'string', 'max:150'],
+            'exam_maximum' => ['sometimes', 'required', 'numeric', 'min:1', 'max:999999.99', 'decimal:0,2'],
+        ]);
+        $institution = $this->currentInstitution($request, $access);
+
+        DB::transaction(function () use ($request, $exam, $institution, $access, $data): void {
+            $locked = $this->lockEditableExam($request, $exam, $institution, $access);
+            $changes = ['scheduled_on' => $data['exam_date'], 'instructions' => $data['exam_instructions']];
+            $titleChanged = isset($data['exam_title']) && $data['exam_title'] !== $locked->title;
+            $maximumChanged = isset($data['exam_maximum']) && (float) $data['exam_maximum'] !== (float) $locked->maximum_score;
+            if ($titleChanged || $maximumChanged) {
+                if ($locked->assessment_code || $this->examHasMarks($locked)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'exam_maximum' => 'The assessment title and maximum come from the term policy, or have already been used for marks. You can still edit the date and instructions.',
+                    ]);
+                }
+                if ($titleChanged && InstitutionPhysicalExam::query()->where('teaching_assignment_id', $locked->teaching_assignment_id)
+                    ->where('title', $data['exam_title'])->whereKeyNot($locked->id)->exists()) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['exam_title' => 'This subject already has an exam with that name.']);
+                }
+                $changes += ['title' => $data['exam_title'] ?? $locked->title, 'maximum_score' => $data['exam_maximum'] ?? $locked->maximum_score];
+            }
+            $locked->update($changes);
+        });
+
+        return back()->with('success', 'Physical exam updated.');
+    }
+
+    public function deletePhysicalExam(Request $request, InstitutionPhysicalExam $exam, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $institution = $this->currentInstitution($request, $access);
+        DB::transaction(function () use ($request, $exam, $institution, $access): void {
+            $locked = $this->lockEditableExam($request, $exam, $institution, $access);
+            if ($this->examHasMarks($locked)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['exam' => 'This exam has saved marks and cannot be deleted.']);
+            }
+            $locked->delete();
+        });
+
+        return back()->with('success', 'Unused physical exam deleted.');
+    }
+
+    private function lockEditableExam(Request $request, InstitutionPhysicalExam $exam, Institution $institution, InstitutionRoleAccess $access): InstitutionPhysicalExam
+    {
+        abort_unless($exam->institution_id === $institution->id, 404);
+        $assignment = $exam->teachingAssignment;
+        $canManage = $access->hasPermission($request->user(), 'institution.academics.manage', $institution, $request);
+        abort_unless($canManage || ($assignment->is_active && $assignment->teacher_user_id === $request->user()->id), 403);
+        AcademicPeriod::query()->lockForUpdate()->findOrFail($assignment->academic_period_id);
+        InstitutionTeachingAssignment::query()->whereKey($assignment->id)->when(! $canManage, fn ($query) => $query->where('is_active', true)
+            ->where('teacher_user_id', $request->user()->id))->lockForUpdate()->firstOrFail();
+
+        return InstitutionPhysicalExam::query()->lockForUpdate()->findOrFail($exam->id);
+    }
+
+    private function examHasMarks(InstitutionPhysicalExam $exam): bool
+    {
+        return InstitutionAcademicMarkSubmission::query()->where('physical_exam_id', $exam->id)->exists();
     }
 
     public function submitMark(

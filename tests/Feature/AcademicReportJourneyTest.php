@@ -112,6 +112,13 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     expect($marks)->toHaveCount(2);
     expect($scheduledPaper->fresh()->instructions)->toBe('Bring a pencil.');
     expect(\App\Models\InstitutionPhysicalExam::where('teaching_assignment_id', $assignment->id)->count())->toBe(2);
+    $examUrl = route('school-academics.physical-exams.delete', $scheduledPaper);
+    $this->actingAs($student)->deleteJson($examUrl)->assertForbidden();
+    $this->actingAs($teacher)->deleteJson($examUrl)->assertUnprocessable()->assertJsonValidationErrors('exam');
+    $this->put(route('school-academics.physical-exams.update', $scheduledPaper), [
+        'exam_date' => '2027-02-02', 'exam_instructions' => 'Bring a pencil.',
+    ])->assertSessionHasNoErrors();
+    expect($scheduledPaper->fresh()->scheduled_on->toDateString())->toBe('2027-02-02');
     $this->actingAs($admin)->post(route('school-academics.marksheets.review'), ['marks' => $marks])->assertSessionHasNoErrors();
     $ledger = ['student_id' => $student->id, 'academic_period_id' => $period->id];
     $this->post(route('school-academics.reports.compile'), $ledger)->assertSessionHasNoErrors();

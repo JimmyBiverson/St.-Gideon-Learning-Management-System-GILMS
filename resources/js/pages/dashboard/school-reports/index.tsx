@@ -30,7 +30,7 @@ type Mark = {
 };
 
 type Learner = { id: number; name: string; email: string; admission: string | null; submissions: Mark[] };
-type PhysicalExam = { id: number; title: string; maximum_score: string; assessment_code?: string | null };
+type PhysicalExam = { id: number; title: string; maximum_score: string; assessment_code?: string | null; scheduled_on?: string | null; instructions?: string | null };
 type ExamAssignment = { id: number; label: string; teacher_id: number; physical_exams: PhysicalExam[]; assessments: AssessmentPolicy['assessments'] };
 
 export type Assignment = {
@@ -162,6 +162,37 @@ function GradingScaleForm({ bands }: { bands: SchoolGradeBand[] }) {
    );
 }
 
+function PhysicalExamActions({ exam }: { exam: PhysicalExam }) {
+   const [editing, setEditing] = useState(false);
+   const form = useForm({ exam_title: exam.title, exam_maximum: String(exam.maximum_score), exam_date: exam.scheduled_on ?? '', exam_instructions: exam.instructions ?? '' });
+   const path = `${academicUrl}/physical-exams/${exam.id}`;
+
+   return <>
+      <Button type="button" variant="ghost" size="sm" aria-expanded={editing} onClick={() => {
+         form.resetAndClearErrors();
+         setEditing(!editing);
+      }}>{editing ? 'Cancel' : 'Edit exam'}</Button>
+      <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => {
+         if (window.confirm(`Delete “${exam.title}”? An exam with saved marks will be kept.`)) {
+            router.delete(path, { preserveScroll: true });
+         }
+      }}>Delete exam</Button>
+      {editing && <form className="grid w-full gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2" onSubmit={event => {
+         event.preventDefault();
+         form.put(path, { preserveScroll: true, onSuccess: () => { form.setDefaults(); setEditing(false); } });
+      }}>
+         {!exam.assessment_code && <>
+            <label className="grid gap-1 text-sm">Exam title<Input required maxLength={150} value={form.data.exam_title} onChange={event => form.setData('exam_title', event.target.value)} /></label>
+            <label className="grid gap-1 text-sm">Maximum score<Input required type="number" min={1} max={999999.99} step="0.01" value={form.data.exam_maximum} onChange={event => form.setData('exam_maximum', event.target.value)} /></label>
+         </>}
+         <label className="grid gap-1 text-sm">Exam date<Input type="date" value={form.data.exam_date} onChange={event => form.setData('exam_date', event.target.value)} /></label>
+         <label className="grid gap-1 text-sm">Instructions for learners<Input maxLength={2000} value={form.data.exam_instructions} onChange={event => form.setData('exam_instructions', event.target.value)} /></label>
+         {Object.entries(form.errors).map(([field, message]) => <InputError key={field} className="sm:col-span-2" message={message} />)}
+         <Button type="submit" className="w-fit" disabled={form.processing}>Save exam changes</Button>
+      </form>}
+   </>;
+}
+
 function PhysicalExamSetup({ choices, markableIds, onSelect }: { choices: ExamAssignment[]; markableIds: number[]; onSelect: (assignment: string, exam: PhysicalExam) => void }) {
    const form = useForm({ exam_assignment_id: '', assessment_code: '', exam_title: '', exam_maximum: '100', exam_date: '', exam_instructions: '' });
    const selected = choices.find(choice => String(choice.id) === form.data.exam_assignment_id);
@@ -203,13 +234,17 @@ function PhysicalExamSetup({ choices, markableIds, onSelect }: { choices: ExamAs
          </label>
          {Object.entries(form.errors).map(([key, message]) => <InputError key={key} message={message} />)}
       </form>}
-      {selected && <div className="flex flex-wrap gap-2">
+      {selected && <div className="space-y-2">
          {selected.physical_exams.length === 0 && <p className="text-sm text-muted-foreground">No physical exams for this assignment yet.</p>}
-         {selected.physical_exams.map(exam => markableIds.includes(selected.id) && (!weighted || exam.assessment_code)
-            ? <Button key={exam.id} type="button" variant="outline" onClick={() => onSelect(String(selected.id), exam)}>
+         {selected.physical_exams.map(exam => <div className="flex flex-wrap items-center gap-2 rounded-lg border p-2" key={exam.id}>
+            {markableIds.includes(selected.id) && (!weighted || exam.assessment_code)
+            ? <Button type="button" variant="outline" onClick={() => onSelect(String(selected.id), exam)}>
                Enter marks for {exam.title} · {Number(exam.maximum_score)} points
             </Button>
-            : <span key={exam.id} className="rounded-lg border px-3 py-2 text-sm">{exam.title} · {Number(exam.maximum_score)} points</span>)}
+            : <span className="rounded-lg px-3 py-2 text-sm">{exam.title} · {Number(exam.maximum_score)} points</span>}
+            {exam.scheduled_on && <span className="text-xs text-muted-foreground">{exam.scheduled_on}</span>}
+            <PhysicalExamActions key={`${exam.id}-${exam.title}-${exam.maximum_score}-${exam.scheduled_on}-${exam.instructions}`} exam={exam} />
+         </div>)}
       </div>}
    </Card>;
 }
