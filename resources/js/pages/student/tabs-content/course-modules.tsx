@@ -12,7 +12,7 @@ import Quiz from '../partials/quiz';
 const CourseModules = () => {
    const { props } = usePage<StudentCourseProps>();
    const { modules, watchHistory } = props;
-   const completed = getCompletedContents(watchHistory);
+   const completed = watchHistory ? getCompletedContents(watchHistory) : [];
    // const completion = getCourseCompletion(props.course, completed);
 
    return (
@@ -34,7 +34,7 @@ const CourseModules = () => {
                         {ind + 1}. {section.title}
                      </AccordionTrigger>
                      <AccordionContent className="space-y-2 p-2">
-                        {section.section_lessons.length > 0 ? (
+                        {watchHistory && section.section_lessons.length > 0 ? (
                            <>
                               {section.section_lessons.map((lesson) => (
                                  <Lesson

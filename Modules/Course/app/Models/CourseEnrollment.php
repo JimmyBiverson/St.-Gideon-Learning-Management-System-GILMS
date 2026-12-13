@@ -61,6 +61,12 @@ class CourseEnrollment extends BaseModel
         });
     }
 
+    public function scopeAvailableForRevision(Builder $query): Builder
+    {
+        return $query->where(fn ($access) => $access->active()->orWhere(fn ($school) => $school
+            ->where('enrollment_type', 'free')->whereHas('course', fn ($course) => $course->where('pricing_type', 'free'))));
+    }
+
     /**
      * Scope to filter expired enrollments
      */

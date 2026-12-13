@@ -47,6 +47,14 @@ interface StudentDashboardProps extends SharedData {
       period: { id: number; name: string; ends_on: string } | null;
       next_period: { name: string; starts_on: string } | null;
       subjects: Array<{ id: number; title: string; slug: string; group_id: number; group: string; registered: boolean; needs_purchase: boolean }>;
+      revision_terms: Array<{
+         id: number;
+         name: string;
+         group: string;
+         level: string;
+         year: string;
+         subjects: Array<{ id: number; title: string }>;
+      }>;
    };
    physicalExams?: Array<{
       id: number; title: string; subject: string; period: string; date: string | null;

@@ -271,6 +271,88 @@ it('opens self-enrollment on term dates, creates the roster automatically and re
         ->and($learner->enrollments()->count())->toBe(1);
 });
 
+it('opens past subject work by class and term during holidays and keeps it separate from current registration', function (string $level, string $pastClass, string $nextClass) {
+    \Illuminate\Support\Facades\Storage::fake('public');
+    $school = Institution::factory()->create(['academic_level' => $level]);
+    $admin = createMarkWorkflowMember($school, 'admin', true);
+    $teacher = createMarkWorkflowMember($school, 'instructor');
+    $learner = createMarkWorkflowMember($school, 'student');
+    $other = createMarkWorkflowMember($school, 'student');
+    $instructor = \App\Models\Instructor::create([
+        'user_id' => $teacher->id, 'skills' => [], 'biography' => '', 'resume' => '',
+        'designation' => 'Teacher', 'status' => 'approved', 'payout_methods' => [],
+    ]);
+    $category = \Modules\Course\Models\CourseCategory::create(['title' => 'School subjects', 'slug' => 'school-subjects', 'status' => true]);
+    $old = \Modules\Course\Models\Course::create([
+        'title' => 'Previous science', 'slug' => 'previous-science', 'course_type' => 'general',
+        'status' => 'approved', 'level' => 'beginner', 'short_description' => 'Previous term science',
+        'instructor_id' => $instructor->id, 'course_category_id' => $category->id,
+        'pricing_type' => 'free', 'expiry_type' => 'lifetime',
+    ]);
+    $current = $old->replicate()->fill(['title' => 'Current science', 'slug' => 'current-science']);
+    $current->save();
+    $past = AcademicPeriod::factory()->create([
+        'institution_id' => $school->id, 'level' => $level, 'name' => 'Term III', 'academic_year' => '2026',
+        'starts_on' => '2026-09-07', 'ends_on' => '2026-12-04',
+    ]);
+    $next = AcademicPeriod::factory()->create([
+        'institution_id' => $school->id, 'level' => $level, 'name' => 'Term II', 'academic_year' => '2027',
+        'starts_on' => '2027-05-24', 'ends_on' => '2027-08-20',
+    ]);
+    $groupType = $level === 'primary' ? 'class' : 'form';
+    $previousGroup = InstitutionAcademicGroup::factory()->create([
+        'institution_id' => $school->id, 'name' => $pastClass, 'group_type' => $groupType, 'level_snapshot' => $level,
+    ]);
+    $nextGroup = InstitutionAcademicGroup::factory()->create([
+        'institution_id' => $school->id, 'name' => $nextClass, 'group_type' => $groupType, 'level_snapshot' => $level,
+    ]);
+    $pastAssignment = createMarkWorkflowAssignment($school, $past, $previousGroup, $teacher, $admin, 'Science');
+    $pastAssignment->update(['lms_course_id' => $old->id, 'is_active' => false]);
+    createMarkWorkflowAssignment($school, $next, $nextGroup, $teacher, $admin, 'Science')->update(['lms_course_id' => $current->id]);
+    $placement = createMarkWorkflowEnrollment($school, $past, $previousGroup, $learner);
+    $placement->subjects()->attach($old);
+    createMarkWorkflowEnrollment($school, $next, $nextGroup, $learner);
+    $learner->enrollments()->create([
+        'course_id' => $old->id, 'enrollment_type' => 'free', 'entry_date' => '2026-09-08 12:00:00', 'expiry_date' => '2026-12-04 12:00:00',
+    ]);
+    $section = \Modules\Course\Models\CourseSection::create(['course_id' => $old->id, 'title' => 'Plants']);
+    $lesson = \Modules\Course\Models\SectionLesson::create([
+        'course_id' => $old->id, 'course_section_id' => $section->id, 'title' => 'Plant cells',
+        'lesson_type' => 'text', 'lesson_src' => '<p>Revision notes.</p>', 'status' => true,
+    ]);
+    \Illuminate\Support\Facades\Storage::disk('public')->put('lessons/revision.txt', 'Revision worksheet');
+    $resource = $lesson->resources()->create(['title' => 'Worksheet', 'type' => 'file', 'resource' => '/storage/lessons/revision.txt']);
+    $notesUrl = route('lessons.notes.text', $lesson);
+    $subjects = route('student.index', 'courses');
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-05 12:00', 'Africa/Kampala'));
+    $this->actingAs($learner)->get($subjects)->assertInertia(fn ($page) => $page
+        ->where('primaryCatalog.period', null)->has('primaryCatalog.revision_terms', 1)
+        ->where('primaryCatalog.revision_terms.0.group', $pastClass)
+        ->where('primaryCatalog.revision_terms.0.year', '2026')
+        ->where('primaryCatalog.revision_terms.0.subjects.0.id', $old->id));
+    $this->get(route('student.course.show', [$old->id, 'modules']))->assertInertia(fn ($page) => $page
+        ->where('modules.0.section_lessons.0.title', 'Plant cells')->where('watchHistory.current_watching_id', (string) $lesson->id));
+    $watch = \Modules\Course\Models\WatchHistory::ofCourse($old->id)->ofUser($learner->id)->sole();
+    $this->get(route('course.play.start', ['lesson', $watch, $lesson->id]))->assertInertia(fn ($page) => $page
+        ->where('watching.lesson_src', '<p>Revision notes.</p>'));
+    $this->get(route('student.course.show', [$old->id, 'resources']))->assertOk();
+    $this->get($notesUrl)->assertDownload('topic-'.$lesson->id.'-notes.txt');
+    $this->get(route('lessons.notes.resource', $resource))->assertDownload('revision.txt');
+    $this->actingAs($other)->get($subjects)->assertInertia(fn ($page) => $page->has('primaryCatalog.revision_terms', 0));
+    $this->get($notesUrl)->assertForbidden();
+
+    // Older course sign-ups have no term subject pivot. Their dated registration still identifies the previous course.
+    $placement->subjects()->detach($old);
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2027-05-24 12:00', 'Africa/Kampala'));
+    $this->actingAs($learner)->get($subjects)->assertInertia(fn ($page) => $page
+        ->where('primaryCatalog.period.id', $next->id)->where('primaryCatalog.class_name', $nextClass)
+        ->where('primaryCatalog.subjects.0.id', $current->id)->where('primaryCatalog.subjects.0.registered', false)
+        ->where('primaryCatalog.revision_terms.0.subjects.0.id', $old->id));
+})->with([
+    'Primary 5 to Primary 7' => ['primary', 'Primary 5', 'Primary 7'],
+    'O Level to A Level' => ['secondary', 'S.2 O Level', 'S.5 A Level'],
+]);
+
 it('marks LMS enrollees in one sheet, publishes their report cards, and gates each learner’s signed report', function () {
     \Illuminate\Support\Facades\Storage::fake('local');
     $institution = Institution::factory()->create(['academic_level' => 'primary']);

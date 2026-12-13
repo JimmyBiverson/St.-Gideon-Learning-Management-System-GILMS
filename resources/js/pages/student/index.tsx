@@ -59,8 +59,9 @@ const Index = (props: StudentDashboardProps) => {
                <h1 className="text-2xl font-semibold">{workspaceTitles[institutionLevel]}</h1>
             </header>
          )}
-         {props.tab === 'courses' && <LearningOverview enrollments={props.courseEnrollments ?? []} />}
+         {props.tab === 'courses' && !props.primaryCatalog && <LearningOverview enrollments={props.courseEnrollments ?? []} />}
          {renderContent()}
+         {props.tab === 'courses' && props.primaryCatalog && <div className="mt-6"><LearningOverview enrollments={props.courseEnrollments ?? []} /></div>}
       </>
    );
 };

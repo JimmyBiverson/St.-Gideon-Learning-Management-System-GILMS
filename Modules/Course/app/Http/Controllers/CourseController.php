@@ -235,9 +235,20 @@ class CourseController extends Controller
     {
         $user = $request->user();
 
-        return $user && ($user->role === 'admin'
+        if (! $user) {
+            return false;
+        }
+        if ($user->role === 'admin'
             || ($user->role === 'instructor' && $user->instructor_id && (int) $user->instructor_id === (int) $course->instructor_id)
-            || CourseEnrollment::ofUser($user->id)->ofCourse($course->id)->active()->exists());
+            || CourseEnrollment::ofUser($user->id)->ofCourse($course->id)->active()->exists()) {
+            return true;
+        }
+
+        $membership = $user->role === 'student' && $user->hasVerifiedEmail() && $course->pricing_type === 'free'
+            ? app(InstitutionRoleAccess::class)->currentMembership($user, $request)
+            : null;
+
+        return $membership && app(AcademicSubjectCatalog::class)->canReviewExpiredFreeSubject($membership, $course->id);
     }
 
     private function topicNotes(Course $course): array

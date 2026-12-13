@@ -143,6 +143,9 @@ class StudentController extends Controller
         $props = $this->studentService->getEnrolledCourseOverview($id, $tab, $user);
         $zoomConfig = $tab === 'live_classes' ? $this->zoomLiveService->clientCapabilities() : null;
         $watchHistory = $this->coursePlayerService->getWatchHistory(['course_id' => $id]);
+        if ($tab === 'modules' && ! $watchHistory) {
+            $watchHistory = app(\Modules\Course\Services\CourseSectionService::class)->initWatchHistory($id, 'lesson', $user->id);
+        }
         $completion = $course ? $this->coursePlayerService->calculateCompletion($course, $watchHistory) : null;
 
         return Inertia::render('student/course', [

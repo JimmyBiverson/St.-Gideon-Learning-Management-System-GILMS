@@ -7,6 +7,8 @@
 3. In Results, moderation & reports, open **Weighted assessment policies** to set maximum marks, weights, grade bands, points, remarks, aggregate rules, division thresholds and ranking. The weights must total 100%. Periods with existing marks retain their policy.
 4. In **Report card design**, set the school name, badge, address, telephone, email, motto, title, footer, signatory names and signature. The student photo comes from the learner profile. The next term date comes from the next academic period at the same institution level. The fee balance comes from the fee ledger.
 
+After a period ends, learners can open **Subjects → Revision library**, select their earlier class and term, and open the lessons and resources for subjects they took. To keep separate sets of materials for different terms, link a distinct LMS subject to each term's teaching assignment. Linking the same LMS subject to several terms shares its materials across them.
+
 ## Marks, review and printing
 
 Choose the class and subject in **Weighted assessment marksheet**. Enter marks or import the first sheet of an XLSX file with LIN as the first header and the configured assessment codes as the remaining headers. Format LIN cells as text to preserve leading zeros. Empty cells leave existing drafts alone. The import recognises pending, absent and exempted. Save and submit the sheet after checking the preview. The server validates and calculates independently.

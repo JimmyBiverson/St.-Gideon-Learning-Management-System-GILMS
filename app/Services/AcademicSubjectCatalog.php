@@ -7,6 +7,7 @@ use App\Models\InstitutionAcademicEnrollment;
 use App\Models\InstitutionMembership;
 use App\Models\InstitutionTeachingAssignment;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Course\Models\Course;
@@ -79,6 +80,7 @@ final class AcademicSubjectCatalog
             'stage' => $membership->primary_stage, 'class_name' => $placement?->group_name_snapshot,
             'period' => $period ? ['id' => $period->id, 'name' => $period->name, 'ends_on' => $period->ends_on->format('j M Y')] : null,
             'next_period' => $next ? ['name' => $next->name, 'starts_on' => $next->starts_on->format('j M Y')] : null,
+            'revision_terms' => $this->revisionTerms($membership),
             'subjects' => $offerings->map(fn ($item) => [
                 'id' => $item->lms_course_id, 'title' => $item->lmsCourse->title, 'slug' => $item->lmsCourse->slug,
                 'group_id' => $item->academic_group_id,
@@ -87,6 +89,70 @@ final class AcademicSubjectCatalog
                 'needs_purchase' => $item->lmsCourse->pricing_type === 'paid' && ! $access->contains($item->lms_course_id),
             ])->sortBy('title')->values(),
         ];
+    }
+
+    private function revisionTerms(InstitutionMembership $membership, ?int $courseId = null): Collection
+    {
+        $periods = AcademicPeriod::query()->where('institution_id', $membership->institution_id)
+            ->whereDate('ends_on', '<', $this->today())->latest('ends_on')->latest('id')
+            ->get(['id', 'name', 'level', 'academic_year', 'starts_on', 'ends_on'])->keyBy('id');
+        if ($periods->isEmpty()) {
+            return collect();
+        }
+
+        $enrollments = $membership->user->enrollments()->availableForRevision()->when($courseId, fn ($query) => $query->ofCourse($courseId))
+            ->with('course:id,title,pricing_type')->whereHas('course', fn ($course) => $course->where('status', 'approved'))
+            ->get(['course_id', 'entry_date', 'expiry_date', 'enrollment_type'])->groupBy('course_id');
+        if ($enrollments->isEmpty()) {
+            return collect();
+        }
+
+        $placements = $membership->user->academicEnrollments()->where('institution_id', $membership->institution_id)
+            ->whereIn('academic_period_id', $periods->keys())->with('subjects:courses.id')->get()->keyBy('academic_period_id');
+        $subjects = $placements->where('status', 'active')->flatMap(fn ($placement) => $placement->subjects
+            ->filter(fn ($course) => $enrollments->has($course->id))->map(fn ($course) => [
+                'period_id' => $placement->academic_period_id, 'group' => $placement->group_name_snapshot,
+                'course_id' => $course->id,
+            ]));
+
+        $legacy = InstitutionTeachingAssignment::query()->where('institution_id', $membership->institution_id)
+            ->whereIn('academic_period_id', $periods->keys())->whereIn('lms_course_id', $enrollments->keys())
+            ->get(['academic_period_id', 'academic_group_id', 'group_name_snapshot', 'lms_course_id'])
+            ->filter(function ($assignment) use ($periods, $placements, $enrollments): bool {
+                $placement = $placements->get($assignment->academic_period_id);
+                if ($placement && ($placement->status !== 'active' || $placement->academic_group_id !== $assignment->academic_group_id)) {
+                    return false;
+                }
+
+                $period = $periods->get($assignment->academic_period_id);
+
+                return $enrollments->get($assignment->lms_course_id)->contains(function ($entry) use ($period): bool {
+                    $date = substr((string) $entry->entry_date, 0, 10);
+
+                    return $date >= $period->starts_on->toDateString() && $date <= $period->ends_on->toDateString();
+                });
+            })->map(fn ($assignment) => [
+                'period_id' => $assignment->academic_period_id,
+                'group' => $placements->get($assignment->academic_period_id)?->group_name_snapshot ?? $assignment->group_name_snapshot,
+                'course_id' => $assignment->lms_course_id,
+            ]);
+
+        $subjectsByPeriod = $subjects->concat($legacy)->groupBy('period_id');
+
+        return $periods->flatMap(fn ($period) => $subjectsByPeriod->get($period->id, collect())->groupBy('group')->map(function ($rows, $group) use ($period, $enrollments): array {
+            return [
+                'id' => $period->id, 'name' => $period->name, 'group' => (string) $group, 'level' => $period->level,
+                'year' => $period->academic_year ?: $period->starts_on->format('Y'),
+                'subjects' => $rows->pluck('course_id')->unique()->map(fn ($id) => [
+                    'id' => $id, 'title' => $enrollments->get($id)->first()->course->title,
+                ])->sortBy('title', SORT_NATURAL | SORT_FLAG_CASE)->values(),
+            ];
+        })->values())->values();
+    }
+
+    public function canReviewExpiredFreeSubject(InstitutionMembership $membership, int $courseId): bool
+    {
+        return $this->revisionTerms($membership, $courseId)->isNotEmpty();
     }
 
     public function isSchoolSubject(int $courseId): bool
