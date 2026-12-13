@@ -31,7 +31,7 @@ class WeightedAcademicPolicyRequest extends FormRequest
             'grades.*.maximum' => ['required', 'integer', 'between:0,100'],
             'grades.*.grade' => ['required', 'string', 'max:12'],
             'grades.*.points' => ['required', 'integer', 'between:1,99'],
-            'grades.*.remark' => ['required', 'string', 'max:100'],
+            'grades.*.remark' => ['nullable', 'string', 'max:100'],
             'division_subject_count' => ['required', 'integer', 'between:1,12'],
             'divisions' => ['present', 'array', 'max:20'],
             'divisions.*.minimum' => ['required', 'integer', 'between:1,1188'],

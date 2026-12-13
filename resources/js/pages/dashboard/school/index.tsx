@@ -1,8 +1,8 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ClipboardCheck, Coins, FileCheck2, Wallet } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
-import WorkspaceSummary from '@/components/workspace-summary';
+import { AcademicFeedback, AcademicTaskNav } from '@/components/academic-task-nav';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -310,6 +310,7 @@ function PeriodAccessPolicy({ period }: { period: PeriodOption }) {
       fee_clearance_percentage: String(period.fee_clearance_percentage),
       online_exam_allowance: String(period.online_exam_allowance),
       physical_results_locked: period.physical_results_locked,
+      reuse_for_new_periods: false,
    });
 
    return (
@@ -323,7 +324,7 @@ function PeriodAccessPolicy({ period }: { period: PeriodOption }) {
          }}
       >
          <div className="space-y-2">
-            <Label htmlFor={`clearance-${period.id}`}>{period.name} · fee clearance target</Label>
+            <Label htmlFor={`clearance-${period.id}`}>Verified fees required</Label>
             <div className="flex items-center gap-2">
                <Input
                   id={`clearance-${period.id}`}
@@ -365,6 +366,10 @@ function PeriodAccessPolicy({ period }: { period: PeriodOption }) {
          <Button type="submit" variant="outline" disabled={form.processing}>
             {form.processing ? 'Saving…' : 'Save policy'}
          </Button>
+         <label className="flex items-center gap-2 text-sm sm:col-span-2 xl:col-span-4">
+            <input type="checkbox" checked={form.data.reuse_for_new_periods} onChange={event => form.setData('reuse_for_new_periods', event.target.checked)} />
+            Use this policy by default when creating new periods at this school level
+         </label>
       </form>
    );
 }
@@ -489,11 +494,19 @@ function IndividualResultPolicies({ students, periods, individualPolicies }: Pic
 const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
    const { institutionLevel, students, periods, studentSearch, permissions } = props;
    const can = (permission: string) => permissions.includes(permission);
+   const tasks = [
+      ...(can('institution.academics.manage') ? [{ id: 'terms', label: 'Academic periods' } as const] : []),
+      ...(can('finance.dashboard.view') || can('finance.statements.view') ? [{ id: 'payments', label: 'Charges & payments' } as const] : []),
+      ...(can('finance.access-policy.manage') || can('reports.access.override') ? [{ id: 'access', label: 'Report access' } as const] : []),
+   ];
+   const [task, setTask] = useState<'terms' | 'payments' | 'access'>(tasks[0]?.id ?? 'access');
+   const [policyPeriodId, setPolicyPeriodId] = useState(String(props.institutionContext?.activePeriod?.id ?? periods[0]?.id ?? ''));
+   const policyPeriod = periods.find(period => String(period.id) === policyPeriodId);
    const periodForm = useForm({
       name: '',
       academic_year: '',
       use_primary_weights: institutionLevel === 'primary',
-      copy_subjects: false,
+      copy_subjects: periods.length > 0,
       starts_on: '',
       ends_on: '',
    });
@@ -535,9 +548,6 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
                   {can('finance.payments.verify') ? 'Review payment references, reconcile tuition and manage access to published results.' : can('finance.dashboard.view') ? 'Find a learner and check payment status.' : can('institution.academics.manage') ? 'Set up academic periods and prepare reports for approval.' : 'Review requests for temporary access to published reports.'}
                </p>
-               {can('finance.access-policy.manage') && <Button asChild size="sm" className="mt-4">
-                  <a href="#learner-report-access">Manage a learner’s report access</a>
-               </Button>}
             </div>
             {!institutionLevel && can('institution.settings.manage') && (
                <Button asChild variant="outline">
@@ -545,21 +555,16 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                </Button>
             )}
          </section>
-         {can('institution.academics.manage') && <Card className="gap-2 p-4 text-sm">
-            <h2 className="font-semibold">Set up a term</h2>
-            <p className="text-muted-foreground">1. Create the period and enter its dates. 2. Link subjects in <Link className="underline" href="/dashboard/school-academics/rosters">Academic rosters</Link>. 3. Learners enroll themselves while the period is open.</p>
-         </Card>}
-
-         {can('finance.statements.view') && <WorkspaceSummary title="Payment totals across academic periods" money entries={[
-            { label: 'Confirmed', value: Number(props.paymentTotals.confirmed ?? 0) },
-            { label: 'Pending', value: Number(props.paymentTotals.pending ?? 0) },
-            { label: 'Reversed', value: Number(props.paymentTotals.reversed ?? 0) },
-         ]} />}
-         {(can('finance.statements.view') || can('institution.academics.manage')) && <Card className="border border-border/70 p-5">
+         <AcademicTaskNav tasks={tasks} active={task} onSelect={setTask} />
+         <AcademicFeedback />
+         {(task !== 'terms' && (can('finance.statements.view') || can('finance.access-policy.manage'))) && <Card className="border border-border/70 p-5">
             <form
                className="flex flex-col gap-3 sm:flex-row"
-               method="get"
-               action="/dashboard/school-academics"
+               onSubmit={event => {
+                  event.preventDefault();
+                  const query = new FormData(event.currentTarget).get('student_search');
+                  router.get('/dashboard/school-academics', { student_search: String(query ?? '') }, { preserveState: true });
+               }}
             >
                <div className="flex-1 space-y-2">
                   <Label htmlFor="student-search">Find a student</Label>
@@ -579,23 +584,31 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
             </p>
          </Card>}
 
-         {can('finance.access-policy.manage') && <IndividualResultPolicies {...props} />}
+         <div className="space-y-4" hidden={task !== 'access'}>
          {can('finance.access-policy.manage') && <Card className="border border-border/70 p-5">
             <SectionHeading
-               title="Result access policy"
-               description="Set the verified-fee target and the number of online exams students may take below it. Pending payments do not count as paid. Physical-result visibility is controlled separately."
+               title="Term fee rule"
+               description="Choose a term and set the verified-fee percentage learners need to open their published reports."
             />
-            <div className="mt-2 divide-y">
-               {periods.map((period) => <PeriodAccessPolicy key={period.id} period={period} />)}
+            <div className="mt-3">
+               {periods.length > 0 && <label className="grid max-w-md gap-1 text-sm">Academic period
+                  <select className="h-10 rounded-md border bg-background px-3" value={policyPeriodId} onChange={event => setPolicyPeriodId(event.target.value)}>
+                     <option value="">Choose a term or semester</option>
+                     {periods.map(period => <option key={period.id} value={period.id}>{period.name}</option>)}
+                  </select>
+               </label>}
+               {policyPeriod && <PeriodAccessPolicy key={policyPeriod.id} period={policyPeriod} />}
                {periods.length === 0 && <p className="border-t py-5 text-sm text-muted-foreground">Create an academic period before configuring result access.</p>}
             </div>
          </Card>}
+         {can('finance.access-policy.manage') && <IndividualResultPolicies {...props} />}
+         </div>
 
-         <div className="grid gap-5 xl:grid-cols-2">
+         <div className="space-y-5" hidden={task !== 'terms'}>
             {can('institution.academics.manage') && <Card className="gap-0 border border-border/70 p-5">
                <div className="mb-5 flex items-center gap-3">
                   <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><ClipboardCheck className="h-5 w-5" aria-hidden="true" /></span>
-                  <SectionHeading title="Academic period" description="New periods capture the institution level and grading rules at creation." />
+                  <SectionHeading title="Create a term or semester" description="Enter the dates learners may enroll. Reuse the previous term’s teaching assignments or set up new ones in Academic rosters." />
                </div>
                <form
                   className="space-y-4"
@@ -630,13 +643,23 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                   <label className="flex items-center gap-2 text-sm">
                      <input type="checkbox" checked={periodForm.data.copy_subjects} onChange={event => periodForm.setData('copy_subjects', event.target.checked)} /> Reuse subjects and teachers from the latest earlier period
                   </label>
-                  <p className="text-sm text-muted-foreground">After creating the period, set its <Link className="underline underline-offset-2" href="/dashboard/school-academics/reports">grading ranges in Academic reports</Link>.</p>
+                  <p className="text-sm text-muted-foreground">New periods use the school grading scale. Set it once under <Link className="underline underline-offset-2" href="/dashboard/school-academics/reports?task=settings">Academic reports → Report settings</Link>.</p>
                   <Button type="submit" disabled={periodForm.processing || !institutionLevel}>
                      {periodForm.processing ? 'Saving…' : 'Create period'}
                   </Button>
                   {!institutionLevel && <p className="text-sm text-amber-700 dark:text-amber-300">Set the institution level before creating periods.</p>}
                </form>
             </Card>}
+            {periods.length > 0 && <Card className="p-5">
+               <SectionHeading title="Scheduled periods" description="Enrollment follows the dates shown here." />
+               <ul className="mt-3 divide-y text-sm">{periods.map(period => <li className="flex flex-wrap justify-between gap-1 py-2" key={period.id}>
+                  <strong>{period.name}</strong><span>{period.starts_on.slice(0, 10)} to {period.ends_on.slice(0, 10)}</span>
+               </li>)}</ul>
+            </Card>}
+         </div>
+         <div className="space-y-5" hidden={task !== 'payments'}>
+         {can('finance.statements.view') && <p className="text-sm text-muted-foreground">Confirmed collections across periods <strong className="ml-2 text-foreground">{formatUgx(Number(props.paymentTotals.confirmed ?? 0))}</strong></p>}
+         <div className="grid gap-5 xl:grid-cols-2">
 
                {can('finance.charges.manage') && <Card className="gap-0 border border-border/70 p-5">
                <div className="mb-5 flex items-center gap-3">
@@ -716,6 +739,9 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                </form>
             </Card>}
 
+         </div>
+         </div>
+         <div className="space-y-5" hidden={task !== 'terms'}>
             {can('institution.academics.manage') && <details className="rounded-xl border bg-card p-5"><summary className="mb-4 cursor-pointer font-semibold">Historical report entry</summary>
                <div className="mb-5 flex items-center gap-3">
                   <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><FileCheck2 className="h-5 w-5" aria-hidden="true" /></span>
@@ -777,6 +803,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
             </details>}
          </div>
 
+         <div className="space-y-5" hidden={task !== 'payments'}>
          {can('finance.dashboard.view') && <Card className="border border-border/70 p-5">
             <SectionHeading title="Payment reconciliation" description="Repeated confirmation of the same reference does not credit the ledger twice." />
             <div className="mt-4 divide-y">
@@ -821,6 +848,8 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
             </div>
          </Card>}
 
+         </div>
+         <div hidden={task !== 'access'}>
          {can('reports.access.override') && <Card className="border border-border/70 p-5">
             <SectionHeading title="Temporary clearance requests" description="Grants apply to one student and one period, require a reason, and always expire." />
             <DirectAccessGrant reports={props.publishedReports} />
@@ -831,6 +860,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                {props.accessRequests.length === 0 && <p className="border-t py-5 text-sm text-muted-foreground">No temporary-access requests are waiting for review.</p>}
             </div>
          </Card>}
+         </div>
       </div>
    );
 };

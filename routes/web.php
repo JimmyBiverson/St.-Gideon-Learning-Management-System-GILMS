@@ -84,6 +84,8 @@ Route::middleware(['web'])->group(function () {
                 ->middleware('institution.permission:reports.submit')->name('weighted-marks.save');
             Route::put('periods/{period}/grading-scale', [SchoolReportController::class, 'saveGradingScale'])
                 ->middleware('institution.permission:institution.academics.manage')->name('periods.grading-scale.update');
+            Route::put('grading-scale', [SchoolReportController::class, 'saveSchoolGradingScale'])
+                ->middleware('institution.permission:institution.academics.manage')->name('grading-scale.update');
             Route::put('periods/{period}/comment-rules/{section}', [SchoolReportController::class, 'saveCommentRules'])
                 ->name('periods.comment-rules.update');
             Route::put('reports/{report}/comments/{section}', [SchoolReportController::class, 'saveComment'])

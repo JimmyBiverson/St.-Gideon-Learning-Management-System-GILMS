@@ -92,6 +92,13 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     $this->get($subjects)->assertInertia(fn ($page) => $page->where('primaryCatalog.subjects.0.registered', true));
     $this->actingAs($teacher)->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
         ->where('assignments.0.id', $assignment->id)->where('assignments.0.learners.0.id', $student->id));
+    $this->post(route('school-academics.physical-exams.store'), [
+        'exam_assignment_id' => $assignment->id, 'assessment_code' => 'MOT',
+        'exam_date' => '2027-02-01', 'exam_instructions' => 'Bring a pencil.',
+    ])->assertSessionHasNoErrors()->assertRedirectContains('#weighted-marks');
+    $scheduledPaper = \App\Models\InstitutionPhysicalExam::where('teaching_assignment_id', $assignment->id)->sole();
+    $this->actingAs($student)->get(route('student.index', 'exams'))->assertInertia(fn ($page) => $page
+        ->where('physicalExams.0.title', 'MOT')->where('physicalExams.0.instructions', 'Bring a pencil.'));
 
     $this->travelTo(Carbon::parse('2027-03-11 12:00', 'Africa/Kampala'));
     $this->actingAs($student)->postJson($enroll, $registration)->assertUnprocessable()->assertJsonValidationErrors('course_id');
@@ -103,6 +110,8 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     ])->assertSessionHasNoErrors();
     $marks = InstitutionAcademicMarkSubmission::where('student_id', $student->id)->pluck('id')->all();
     expect($marks)->toHaveCount(2);
+    expect($scheduledPaper->fresh()->instructions)->toBe('Bring a pencil.');
+    expect(\App\Models\InstitutionPhysicalExam::where('teaching_assignment_id', $assignment->id)->count())->toBe(2);
     $this->actingAs($admin)->post(route('school-academics.marksheets.review'), ['marks' => $marks])->assertSessionHasNoErrors();
     $ledger = ['student_id' => $student->id, 'academic_period_id' => $period->id];
     $this->post(route('school-academics.reports.compile'), $ledger)->assertSessionHasNoErrors();
@@ -132,4 +141,48 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     expect(app(\App\Services\AcademicReportAccessService::class)->accessDecision($student, $period->id)['balance_ugx'])->toBe(50000);
     $this->actingAs($bursar)->put($clearance, $policy + ['reset' => true])->assertSessionHas('success');
     $this->actingAs($student)->get($pdf)->assertForbidden();
+});
+
+it('saves school grades once and reuses term fee rules without changing historical reports', function () {
+    $school = Institution::factory()->create(['academic_level' => 'primary']);
+    $admin = User::factory()->create(['role' => 'admin', 'status' => 1]);
+    $admin->institutionMemberships()->firstOrCreate(['institution_id' => $school->id], ['status' => 'active', 'is_default' => true]);
+    $policy = \App\Services\WeightedAcademicResults::primaryDefaults();
+    $open = AcademicPeriod::factory()->create([
+        'institution_id' => $school->id, 'level' => 'primary', 'starts_on' => today()->subDay(), 'ends_on' => today()->addMonth(),
+        'grading_rules' => ['weighted' => $policy],
+    ]);
+    $locked = AcademicPeriod::factory()->create([
+        'institution_id' => $school->id, 'level' => 'primary', 'starts_on' => today()->subDay(), 'ends_on' => today()->addMonth(),
+        'grading_rules' => ['weighted' => $policy],
+    ]);
+    $learner = User::factory()->create(['role' => 'student']);
+    $learner->institutionMemberships()->firstOrCreate(['institution_id' => $school->id], ['status' => 'active', 'is_default' => true]);
+    AcademicReport::factory()->create(['institution_id' => $school->id, 'academic_period_id' => $locked->id, 'student_id' => $learner->id]);
+    $otherSchool = Institution::factory()->create(['academic_level' => 'primary']);
+    $other = AcademicPeriod::factory()->create(['institution_id' => $otherSchool->id, 'level' => 'primary', 'ends_on' => today()->addMonth()]);
+    $grading = route('school-academics.grading-scale.update');
+    $grades = $policy['grades'];
+    $grades[0]['minimum'] = 1;
+    $this->actingAs($admin)->putJson($grading, ['bands' => $grades])->assertUnprocessable()->assertJsonValidationErrors('bands');
+    $grades[0]['minimum'] = 0;
+    $grades[0]['grade'] = 'F';
+    $this->put($grading, ['bands' => $grades])->assertSessionHasNoErrors();
+    expect($open->fresh()->grading_rules['scale'][0]['grade'])->toBe('F')
+        ->and($open->fresh()->grading_rules['weighted']['grades'][0]['grade'])->toBe('F')
+        ->and($locked->fresh()->grading_rules['weighted']['grades'][0]['grade'])->toBe('F9')
+        ->and($other->fresh()->grading_rules)->toBe([]);
+    $this->put(route('school-academics.periods.access-policy.update', $open), [
+        'fee_clearance_percentage' => 80, 'online_exam_allowance' => 1, 'physical_results_locked' => false, 'reuse_for_new_periods' => true,
+    ])->assertSessionHasNoErrors();
+    $this->post(route('school-academics.periods.store'), [
+        'name' => 'Next primary term', 'starts_on' => today()->addMonths(2)->toDateString(), 'ends_on' => today()->addMonths(3)->toDateString(),
+        'use_primary_weights' => true,
+    ])->assertSessionHasNoErrors();
+    $new = $school->academicPeriods()->where('name', 'Next primary term')->sole();
+    expect($new->grading_rules['scale'][0]['grade'])->toBe('F')
+        ->and($new->grading_rules['weighted']['grades'][0]['grade'])->toBe('F')
+        ->and($new->fee_clearance_percentage)->toBe(80)
+        ->and($new->online_exam_allowance)->toBe(1)
+        ->and($locked->fresh()->fee_clearance_percentage)->toBe(100);
 });

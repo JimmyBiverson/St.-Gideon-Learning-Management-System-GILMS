@@ -310,7 +310,8 @@ class SchoolReportController extends Controller
                 'id' => $assignment->id,
                 'label' => "{$assignment->period_name_snapshot} · {$assignment->group_name_snapshot} · {$assignment->learning_area}",
                 'teacher_id' => $assignment->teacher_user_id,
-                'physical_exams' => $physicalExams->get($assignment->id, collect())->map->only(['id', 'title', 'maximum_score'])->values(),
+                'assessments' => $assignment->academicPeriod->grading_rules['weighted']['assessments'] ?? [],
+                'physical_exams' => $physicalExams->get($assignment->id, collect())->map->only(['id', 'title', 'maximum_score', 'assessment_code'])->values(),
             ])->values(),
             'markSubmissions' => $submissionCards,
             'reviewQueue' => $reviewQueue->map($submissionCard)->values(),
@@ -318,6 +319,9 @@ class SchoolReportController extends Controller
             'reports' => $reports,
             'reportFilters' => $filters,
             'analytics' => $canPreviewReports && filled($filters['period_id'] ?? null) ? $this->analytics($institution->id, (int) $filters['period_id']) : null,
+            'schoolGradeBands' => $canManageAcademics
+                ? ($institution->academicDefaults()['grades'] ?? ($institution->academic_level === 'primary' ? \App\Services\WeightedAcademicResults::primaryDefaults()['grades'] : []))
+                : [],
             'gradingPeriods' => in_array('institution.academics.manage', $permissions, true)
                 ? AcademicPeriod::where('institution_id', $institution->id)->latest('starts_on')
                     ->get(['id', 'name', 'level', 'grading_rules'])
@@ -356,7 +360,11 @@ class SchoolReportController extends Controller
 
     public function saveGradingScale(Request $request, AcademicPeriod $period, InstitutionRoleAccess $access): RedirectResponse
     {
-        abort_unless($period->institution_id === $this->currentInstitution($request, $access)->id, 404);
+        $institution = $this->currentInstitution($request, $access);
+        abort_unless($period->institution_id === $institution->id, 404);
+        if (! empty($institution->academic_defaults[$period->level]['grades'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['bands' => 'Use Report settings → School grading scale to change the grade bands.']);
+        }
         $data = $request->validate([
             'maximum' => ['required', 'numeric', 'min:1', 'max:999999.99'],
             'bands' => ['required', 'array', 'min:1', 'max:20'],
@@ -394,6 +402,65 @@ class SchoolReportController extends Controller
         });
 
         return back()->with('success', 'Grading scale saved for new marks in this period.');
+    }
+
+    public function saveSchoolGradingScale(Request $request, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $institution = $this->currentInstitution($request, $access);
+        $data = $request->validate([
+            'bands' => ['required', 'array', 'min:1', 'max:20'],
+            'bands.*.minimum' => ['required', 'integer', 'between:0,100'],
+            'bands.*.maximum' => ['required', 'integer', 'between:0,100'],
+            'bands.*.grade' => ['required', 'string', 'max:12', 'distinct:ignore_case'],
+            'bands.*.points' => ['required', 'integer', 'between:1,99'],
+            'bands.*.remark' => ['nullable', 'string', 'max:100'],
+        ], [], [
+            'bands.*.minimum' => 'From percentage', 'bands.*.maximum' => 'To percentage',
+            'bands.*.grade' => 'grade', 'bands.*.points' => 'grade points',
+        ]);
+        $bands = collect($data['bands'])->sortBy('minimum')->values()->map(fn ($band) => [
+            ...$band, 'remark' => $band['remark'] ?? '',
+        ])->all();
+        $next = 0;
+        foreach ($bands as $band) {
+            if ((int) $band['minimum'] !== $next || (int) $band['maximum'] < $next) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['bands' => "The next grade range must start at {$next}%. Use whole numbers with no gaps or overlap."]);
+            }
+            $next = (int) $band['maximum'] + 1;
+        }
+        if ($next !== 101) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['bands' => 'The last grade range must end at 100%.']);
+        }
+
+        $updated = DB::transaction(function () use ($institution, $bands): int {
+            $school = Institution::query()->lockForUpdate()->findOrFail($institution->id);
+            $level = $school->academic_level;
+            if (! in_array($level, ['primary', 'secondary', 'tertiary'], true)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['bands' => 'Choose the school level in System Settings first.']);
+            }
+            // Also validate the preset used for newly created primary terms.
+            if ($level === 'primary') {
+                AcademicGradingScale::withSchoolBands(['weighted' => \App\Services\WeightedAcademicResults::primaryDefaults()], $bands);
+            }
+            $periods = $school->academicPeriods()->where('level', $level)
+                ->whereDate('ends_on', '>=', today(config('app.academic_timezone', 'Africa/Kampala'))->toDateString())
+                ->orderBy('id')->lockForUpdate()->get();
+            $updated = 0;
+            foreach ($periods as $period) {
+                if ($period->markSubmissions()->exists() || $period->reports()->exists()) {
+                    continue;
+                }
+                $period->update(['grading_rules' => AcademicGradingScale::withSchoolBands($period->grading_rules ?? [], $bands)]);
+                $updated++;
+            }
+            $school->forceFill(['academic_defaults' => [
+                ...($school->academic_defaults ?? []), $level => [...$school->academicDefaults(), 'grades' => $bands],
+            ]])->save();
+
+            return $updated;
+        });
+
+        return back()->with('success', "School grading saved. Updated {$updated} open or upcoming periods without marks or reports. New periods inherit this scale.");
     }
 
     public function saveTemplate(Request $request, InstitutionRoleAccess $access): RedirectResponse
@@ -605,8 +672,9 @@ class SchoolReportController extends Controller
         $canManage = $access->hasPermission($actor, 'institution.academics.manage', $institution, $request);
         $data = $request->validate([
             'exam_assignment_id' => ['required', 'integer'],
-            'exam_title' => ['required', 'string', 'max:150'],
-            'exam_maximum' => ['required', 'numeric', 'min:1', 'max:999999.99', 'decimal:0,2'],
+            'assessment_code' => ['nullable', 'alpha_dash:ascii', 'max:20'],
+            'exam_title' => ['required_without:assessment_code', 'nullable', 'string', 'max:150'],
+            'exam_maximum' => ['required_without:assessment_code', 'nullable', 'numeric', 'min:1', 'max:999999.99', 'decimal:0,2'],
             'exam_date' => ['nullable', 'date_format:Y-m-d'],
             'exam_instructions' => ['nullable', 'string', 'max:2000'],
         ]);
@@ -615,6 +683,25 @@ class SchoolReportController extends Controller
             $assignment = InstitutionTeachingAssignment::query()->where('institution_id', $institution->id)
                 ->where('is_active', true)->when(! $canManage, fn ($query) => $query->where('teacher_user_id', $actor->id))
                 ->with('academicPeriod')->lockForUpdate()->findOrFail($data['exam_assignment_id']);
+            if (! empty($data['assessment_code'])) {
+                $assessment = collect($assignment->academicPeriod->grading_rules['weighted']['assessments'] ?? [])
+                    ->firstWhere('code', $data['assessment_code']);
+                if (! $assessment) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['assessment_code' => 'Choose an assessment configured for this term.']);
+                }
+                $exam = InstitutionPhysicalExam::query()->firstOrCreate([
+                    'teaching_assignment_id' => $assignment->id, 'assessment_code' => $assessment['code'],
+                ], [
+                    'institution_id' => $institution->id, 'created_by' => $actor->id,
+                    'title' => $assessment['code'], 'maximum_score' => $assessment['maximum'],
+                ]);
+                $exam->update([
+                    'scheduled_on' => $data['exam_date'] ?? $exam->scheduled_on,
+                    'instructions' => $data['exam_instructions'] ?? $exam->instructions,
+                ]);
+
+                return $exam;
+            }
             if (AcademicGradingScale::display($assignment->academicPeriod->grading_rules ?? [])['bands'] === []) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['exam_assignment_id' => 'An administrator must save the period’s grading scale before you create a physical exam.']);
             }
@@ -639,7 +726,7 @@ class SchoolReportController extends Controller
         $destination = route('school-academics.reports.index', $ownAssignment
             ? ['sheet_assignment' => $exam->teaching_assignment_id, 'sheet_exam' => $exam->id] : []);
 
-        return redirect()->to($destination.($ownAssignment ? '#physical-mark-entry' : ''))
+        return redirect()->to($destination.($ownAssignment ? ($exam->assessment_code ? '#weighted-marks' : '#physical-mark-entry') : ''))
             ->with('success', 'Physical exam created. Eligible learners can now see it under Exams.');
     }
 

@@ -11,6 +11,7 @@ use App\Models\StudentFeeCharge;
 use App\Models\StudentFeePayment;
 use App\Models\User;
 use App\Services\AcademicReportAccessService;
+use App\Services\AcademicGradingScale;
 use App\Services\InstitutionRoleAccess;
 use App\Services\SchoolFeeLedgerService;
 use Illuminate\Http\RedirectResponse;
@@ -153,7 +154,12 @@ class SchoolFinanceController extends Controller
             'level' => $level,
         ];
         $copied = DB::transaction(function () use ($institution, $attributes, $data, $request): int {
-            $period = AcademicPeriod::query()->create($attributes);
+            $institution = Institution::query()->lockForUpdate()->findOrFail($institution->id);
+            $defaults = $institution->academic_defaults[$attributes['level']] ?? [];
+            if (! empty($defaults['grades'])) {
+                $attributes['grading_rules'] = AcademicGradingScale::withSchoolBands($attributes['grading_rules'], $defaults['grades']);
+            }
+            $period = AcademicPeriod::query()->create([...($defaults['result_access'] ?? []), ...$attributes]);
             if (empty($data['copy_subjects'])) {
                 return 0;
             }
@@ -191,6 +197,7 @@ class SchoolFinanceController extends Controller
             'fee_clearance_percentage' => ['required', 'integer', 'min:0', 'max:100'],
             'online_exam_allowance' => ['required', 'integer', 'min:0', 'max:1000'],
             'physical_results_locked' => ['required', 'boolean'],
+            'reuse_for_new_periods' => ['sometimes', 'boolean'],
         ]);
 
         $institution = $this->currentInstitution($request, $access);
@@ -198,13 +205,24 @@ class SchoolFinanceController extends Controller
             ->where('institution_id', $institution->id)
             ->findOrFail($period->id);
 
-        $period->update([
+        $policy = [
             'fee_clearance_percentage' => $data['fee_clearance_percentage'],
             'online_exam_allowance' => $data['online_exam_allowance'],
             'physical_results_locked' => $data['physical_results_locked'],
-        ]);
+        ];
+        DB::transaction(function () use ($institution, $period, $policy, $data): void {
+            $school = Institution::query()->lockForUpdate()->findOrFail($institution->id);
+            $period->update($policy);
+            if ($data['reuse_for_new_periods'] ?? false) {
+                $defaults = $school->academic_defaults ?? [];
+                $defaults[$period->level]['result_access'] = $policy;
+                $school->forceFill(['academic_defaults' => $defaults])->save();
+            }
+        });
 
-        return back()->with('success', 'Academic result access policy updated.');
+        return back()->with('success', ($data['reuse_for_new_periods'] ?? false)
+            ? 'Result access saved for this period and set as the default for newly created periods at this school level.'
+            : 'Academic result access policy updated.');
     }
 
     public function updateIndividualPolicy(Request $request, AcademicPeriod $period, InstitutionRoleAccess $access): RedirectResponse

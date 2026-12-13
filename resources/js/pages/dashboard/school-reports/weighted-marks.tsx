@@ -9,9 +9,9 @@ type Cell = { state: 'pending' | 'completed' | 'absent' | 'exempted'; score: str
 const states = ['pending', 'completed', 'absent', 'exempted'] as const;
 const key = (id: number, code: string) => `${id}:${code}`;
 
-export default function WeightedMarks({ assignments }: { assignments: Assignment[] }) {
+export default function WeightedMarks({ assignments, selectedAssignment }: { assignments: Assignment[]; selectedAssignment: string }) {
    const weighted = assignments.filter(row => row.weighted);
-   const [id, setId] = useState(weighted[0]?.id.toString() ?? '');
+   const [id, setId] = useState(weighted.find(row => String(row.id) === selectedAssignment)?.id.toString() ?? weighted[0]?.id.toString() ?? '');
    if (weighted.length === 0) return null;
    const assignment = weighted.find(row => String(row.id) === id);
    return <section id="weighted-marks" className="scroll-mt-24 space-y-3 rounded-xl border bg-card p-5">

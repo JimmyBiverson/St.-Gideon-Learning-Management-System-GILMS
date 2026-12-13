@@ -36,16 +36,6 @@ export default function WeightedPolicy({ period }: {
             </div>)}
             <Button variant="outline" type="button" disabled={form.data.assessments.length >= 12} onClick={() => form.setData('assessments', [...form.data.assessments, { code: '', maximum: 100, weight: 0 }])}>Add assessment</Button>
          </fieldset>
-         <fieldset className="space-y-2">
-            <legend className="font-medium">Grade bands and remarks</legend>
-            {form.data.grades.map((band, index) => <div key={index} className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_1fr_2fr_auto]">
-               {(['minimum', 'maximum', 'grade', 'points', 'remark'] as const).map(key => <label key={key} className="text-sm capitalize">{key}
-                  <Input required type={key === 'grade' || key === 'remark' ? 'text' : 'number'} value={band[key]} onChange={e => form.setData('grades', form.data.grades.map((row, i) => i === index ? {...row, [key]: e.target.value} : row))} />
-               </label>)}
-               <Button type="button" variant="outline" onClick={() => form.setData('grades', form.data.grades.filter((_, i) => i !== index))}>Remove</Button>
-            </div>)}
-            <Button type="button" variant="outline" onClick={() => form.setData('grades', [...form.data.grades, { minimum: 0, maximum: 0, grade: '', points: 1, remark: '' }])}>Add grade</Button>
-         </fieldset>
          <div className="grid gap-3 md:grid-cols-3">
             <label className="grid text-sm">Final mark decimal places<Input type="number" required min="0" max="2" value={form.data.precision} onChange={e => form.setData('precision', Number(e.target.value))} /></label>
             <label className="grid text-sm">Aggregate method<select className={field} value={form.data.aggregate_method} onChange={e => form.setData('aggregate_method', e.target.value as AssessmentPolicy['aggregate_method'])}><option value="best">Best eligible subjects</option><option value="compulsory">Compulsory subjects only</option></select></label>

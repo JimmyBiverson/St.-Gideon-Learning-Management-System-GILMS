@@ -103,8 +103,13 @@ class AcademicMarkSubmissionService
             $institutionId = $this->institutionIdFor($teacher);
             $institution = Institution::query()->findOrFail($institutionId);
             abort_unless($this->institutionAccess->hasPermission($teacher, 'reports.submit', $institution, request()), 403);
+            $period = AcademicPeriod::query()->where('institution_id', $institutionId)
+                ->whereHas('teachingAssignments', fn ($query) => $query->whereKey($assignmentId)
+                    ->where('teacher_user_id', $teacher->id)->where('is_active', true))
+                ->lockForUpdate()->firstOrFail();
             $assignment = InstitutionTeachingAssignment::query()
                 ->where('institution_id', $institutionId)
+                ->where('academic_period_id', $period->id)
                 ->where('teacher_user_id', $teacher->id)
                 ->where('is_active', true)
                 ->lockForUpdate()
@@ -121,9 +126,6 @@ class AcademicMarkSubmissionService
                 abort_unless((int) $placement->academic_group_id === (int) $assignment->academic_group_id && $placement->status === 'active', 404);
             }
 
-            $period = AcademicPeriod::query()
-                ->where('institution_id', $institutionId)
-                ->findOrFail($assignment->academic_period_id);
             $exam = $physicalExamId === null ? null : InstitutionPhysicalExam::query()
                 ->where('institution_id', $institutionId)
                 ->where('teaching_assignment_id', $assignment->id)

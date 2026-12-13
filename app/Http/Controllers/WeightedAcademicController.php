@@ -25,13 +25,14 @@ class WeightedAcademicController extends Controller
         abort_unless($institution && $period->institution_id === $institution->id, 404);
         $policy = $request->validated();
         $policy['compulsory_codes'] = array_map('strtoupper', $policy['compulsory_codes']);
-        $policy = $engine->validate($policy);
-        DB::transaction(function () use ($request, $period, $policy): void {
+        DB::transaction(function () use ($request, $period, $policy, $engine): void {
             $locked = AcademicPeriod::query()->lockForUpdate()->findOrFail($period->id);
             if (InstitutionAcademicMarkSubmission::where('institution_id', $locked->institution_id)
                 ->where('academic_period_id', $locked->id)->exists()) {
                 throw ValidationException::withMessages(['assessments' => 'This period already has marks. Apply a grading change to a new period to preserve recorded results.']);
             }
+            $schoolBands = $locked->institution->academic_defaults[$locked->level]['grades'] ?? null;
+            $policy = $engine->validate($schoolBands ? [...$policy, 'grades' => $schoolBands] : $policy);
             $locked->update(['grading_rules' => [...($locked->grading_rules ?? []), 'weighted' => $policy]]);
             InstitutionAuditLog::create(['institution_id' => $period->institution_id, 'actor_user_id' => $request->user()->id,
                 'action' => 'assessment_policy.saved', 'details' => ['period_id' => $period->id], 'created_at' => now()]);

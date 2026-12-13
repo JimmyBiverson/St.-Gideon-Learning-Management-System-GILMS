@@ -2,16 +2,17 @@
 
 ## Setup
 
-1. In Academic finance & reports, create the term with its academic year and dates. You can schedule future terms now. Enrollment opens on the start date and closes after the end date, in the school’s configured time zone. Leave a gap between periods for holidays. For a primary term, keep **Start with the primary MOT 40% / EOT 60% policy** selected. Use the option to copy subject assignments to reuse last term’s setup.
-2. In Academic rosters, create the class or stream, assign its primary stage if applicable, and link each teacher’s assignment to the approved subject learners should take. Learners open **Subjects** in their dashboard and enroll during the term. Their first subject registration sets their class or stream, and they appear on their subject teacher’s marksheet automatically. Use manual enrollment for exceptions. Record each learner’s LIN or admission number if the school uses Excel matching. Set whether each subject contributes to the term total or aggregate when creating the teaching assignment.
-3. In Results, moderation & reports, open **Weighted assessment policies** to set maximum marks, weights, grade bands, points, remarks, aggregate rules, division thresholds and ranking. The weights must total 100%. Periods with existing marks retain their policy.
-4. In **Report card design**, set the school name, badge, address, telephone, email, motto, title, footer, signatory names and signature. The student photo comes from the learner profile. The next term date comes from the next academic period at the same institution level. The fee balance comes from the fee ledger.
+1. Go to **Academic reports → Report settings → School grading scale**. Save the From and To percentages and grade names once for the school level. The scale covers 0% through 100% and applies to all subjects in new periods and in open or upcoming periods that have no marks or report drafts.
+2. In **Academic finance & reports → Academic periods**, create the term with its dates. You can schedule future terms now. Enrollment opens on the start date and closes after the end date in the school’s time zone. Keep the primary MOT 40% / EOT 60% preset where it applies. Use the option to reuse the previous term’s subjects and teachers.
+3. In **Academic rosters → Assign teachers**, choose a class, term and teacher, and link the approved LMS subject on the same form. Learners enroll in **Subjects** during the term and appear on the teacher’s marksheet automatically. **Learners & guardians** contains manual placement, LIN and guardian access.
+4. Use **Academic reports → Report settings** for the report card design. The badge, wording and signatures are set there. The student photo comes from the learner profile. To configure custom assessment weights or comment ranges, open **Term options for assessment weights and comments** and choose a term.
+5. In **Academic finance & reports → Report access**, choose one term and set the verified fee target. Tick the reuse option to use the rule for newly created periods at the same level. Individual clearance changes the learner’s access while leaving the fee balance intact.
 
 After a period ends, learners can open **Subjects → Revision library**, select their earlier class and term, and open the lessons and resources for subjects they took. To keep separate sets of materials for different terms, link a distinct LMS subject to each term's teaching assignment. Linking the same LMS subject to several terms shares its materials across them.
 
 ## Marks, review and printing
 
-Choose the class and subject in **Weighted assessment marksheet**. Enter marks or import the first sheet of an XLSX file with LIN as the first header and the configured assessment codes as the remaining headers. Format LIN cells as text to preserve leading zeros. Empty cells leave existing drafts alone. The import recognises pending, absent and exempted. Save and submit the sheet after checking the preview. The server validates and calculates independently.
+Teachers open **Academic reports → Exams & marks**. Under **Physical exams**, choose the class and subject. For a weighted term, choose the configured assessment, such as MOT or EOT, and save the date and instructions. The same assessment appears on the weighted marksheet. Choose the class and subject, enter scores, then save a draft or submit for review. To import XLSX marks, use LIN as the first header and the assessment codes as the remaining headers. Format LIN cells as text to preserve leading zeros.
 
 Prepare the draft reports for the entire cohort together before publishing to establish comparable positions. Staff review, approve and publish in Results, moderation & reports. Reports show both ranked and enrolled counts. Published positions stay fixed for that revision.
 
@@ -22,15 +23,15 @@ An authorized approver with publication permission can reopen a published report
 ### Quick guide for school staff
 
 1. The administrator sets up the term, class and subject teachers in **Academic finance & reports** and **Academic rosters**. Learners register for their subjects from their dashboards each term.
-2. The administrator opens **Results, moderation & reports → Report card design** to set the badge, wording and signatures. Use **Preview edits** to check the result and then save. GILMS generates each report card from the approved marks and the learner’s profile.
-3. The teacher opens **Weighted assessment marksheet**, selects the class and subject, enters MOT and EOT marks, then submits the sheet. A reviewer approves the marks. Authorized staff prepare the cohort reports, review, approve and publish them.
-4. Learners open **Report Cards** to see published results and download the PDF when cleared. To make an exception, the bursar opens **Academic finance & reports → Individual result access**, selects the learner and period, and enters the agreed verified fee percentage and reason. Use **Restore period policy** to remove the exception. The balance remains visible in the fees section.
+2. The administrator opens **Academic reports → Report settings** to set grading and report card design. Use **Preview edits** to check the badge, wording and signatures before saving.
+3. The teacher opens **Exams & marks**, selects the class and subject, enters marks, and submits the sheet. An authorized reviewer uses **Review marks** before preparing and publishing under **Report cards**.
+4. Learners open **Report Cards** to see published results and download the PDF when cleared. To make an exception, the bursar opens **Academic finance & reports → Report access → Individual result access**, selects the learner and period, and enters the agreed verified fee percentage and reason. Choose **Remove the exception and restore the term rule** to remove it. The balance remains visible in the fees section.
 
 ## Deploy safely
 
 1. Review the development branch and rehearse deployment on staging. Verify backups of the target database and the storage/app files.
 2. In the new release directory, run **composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader** and **composer check-platform-reqs --no-dev**. PHP needs GD for report photos and QR images. The release includes built frontend assets. To rebuild from source, run **npm ci** followed by **npm run build**.
-3. Verify the target database and canonical HTTPS APP_URL. With the backup ready, run **php artisan migrate --force** to apply pending migrations, including **2026_12_13_120000_create_institution_subject_enrollments_table.php** for term subject registrations.
+3. Verify the target database and canonical HTTPS APP_URL. With the backup ready, run **php artisan migrate --force** to apply pending migrations, including **2026_12_13_210000_add_academic_defaults_to_institutions.php** for the grading and fee access defaults.
 4. Run **php artisan optimize:clear**, rebuild any caches required by your deployment, and restart application workers. Open a sample report, download a PDF, scan a published report’s QR code, and check access for a cleared learner, a held learner, and an unrelated account.
 5. If the application release needs to be rolled back, switch the application back to the prior release and preserve the expanded schema. Use database restoration only under the agreed recovery plan because a restore can replace writes made after the backup.
 

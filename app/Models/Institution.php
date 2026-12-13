@@ -22,7 +22,12 @@ class Institution extends Model
         'report_template',
     ];
 
-    protected $casts = ['report_template' => 'array'];
+    protected $casts = ['report_template' => 'array', 'academic_defaults' => 'array'];
+
+    public function academicDefaults(): array
+    {
+        return $this->academic_defaults[$this->academic_level] ?? [];
+    }
 
     public function memberships(): HasMany
     {

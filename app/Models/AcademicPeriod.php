@@ -55,6 +55,11 @@ class AcademicPeriod extends Model
         return $this->hasMany(AcademicReport::class);
     }
 
+    public function markSubmissions(): HasMany
+    {
+        return $this->hasMany(InstitutionAcademicMarkSubmission::class);
+    }
+
     public function enrollments(): HasMany
     {
         return $this->hasMany(InstitutionAcademicEnrollment::class);

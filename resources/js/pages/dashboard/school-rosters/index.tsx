@@ -1,7 +1,8 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { BookOpen, GraduationCap, Layers3, Users } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { BookOpen, GraduationCap, Users } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
+import { AcademicFeedback, AcademicTaskNav } from '@/components/academic-task-nav';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -173,29 +174,20 @@ function GroupSelect({
    );
 }
 
-function SummaryCard({
-   icon,
-   label,
-   value,
-}: {
-   icon: ReactNode;
-   label: string;
-   value: number;
-}) {
-   return (
-      <Card className="flex items-center gap-3 border-border/70 p-4">
-         <span className="rounded-xl bg-primary/10 p-2.5 text-primary">{icon}</span>
-         <div>
-            <p className="text-xl font-semibold tabular-nums">{value}</p>
-            <p className="text-xs text-muted-foreground">{label}</p>
-         </div>
-      </Card>
-   );
-}
-
 const AcademicRosters = (props: AcademicRostersProps) => {
    const { institution, permissions, periods, groups, students, staff, groupTypes } = props;
    const can = (permission: string) => permissions.includes(permission);
+   const tasks = [
+      ...(can('institution.academics.manage') ? [{ id: 'teachers', label: 'Assign teachers' } as const] : []),
+      { id: 'classes', label: 'Classes & groups' } as const,
+      ...(can('institution.students.manage') ? [{ id: 'learners', label: 'Learners & guardians' } as const] : []),
+   ];
+   const [task, setTask] = useState<'teachers' | 'classes' | 'learners'>(can('institution.academics.manage') ? 'teachers' : 'learners');
+   const activePeriod = String(props.institutionContext?.activePeriod?.id ?? '');
+   const [assignmentPeriod, setAssignmentPeriod] = useState(activePeriod);
+   const listedAssignments = props.assignments.filter(assignment =>
+      !assignmentPeriod || String(assignment.academic_period?.id) === assignmentPeriod,
+   );
    const activeGroups = groups.filter((group) => group.is_active);
    const currentGroupType = groupTypes[0];
    const groupForm = useForm({
@@ -215,7 +207,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
       include_in_total: true,
       include_in_aggregate: true,
       teacher_user_id: '',
-      academic_period_id: '',
+      academic_period_id: activePeriod,
       academic_group_id: '',
       learning_area: '',
       course_code: '',
@@ -244,7 +236,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                      Academic rosters
                   </h1>
                   <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                     Set up a class, assign its teacher, then link the LMS subject. Learners already enrolled in that subject appear in the teacher’s marksheet automatically.
+                     Choose a class and a teacher, then select the online subject in the same form. Learners who enroll appear on the teacher’s marksheet automatically.
                   </p>
                </div>
                <div className="rounded-xl border border-border/70 bg-background/80 px-4 py-3 text-sm">
@@ -258,15 +250,9 @@ const AcademicRosters = (props: AcademicRostersProps) => {
             </div>
          </section>
 
-         <nav aria-label="Roster setup" className="grid gap-3 md:grid-cols-3">
-            {[
-               ['#academic-groups', '1. Find or create the class', 'For primary, save Nursery, Lower primary, or Upper primary on the class.'],
-               ['#teaching-assignment', '2. Assign the teacher', 'Choose the current period, class, teacher, and subject.'],
-               ['#subject-links', '3. Link the course', 'In Teaching assignments, choose Link an LMS subject. Use manual enrollment for offline learners.'],
-            ].map(([link, title, help]) => <a key={link} href={link} className="rounded-xl border bg-card p-4 hover:border-primary">
-               <strong className="text-sm text-primary">{title}</strong><p className="mt-1 text-sm text-muted-foreground">{help}</p>
-            </a>)}
-         </nav>
+         <AcademicTaskNav tasks={tasks} active={task} onSelect={setTask} />
+         <AcademicFeedback />
+         <div className="space-y-4" hidden={task !== 'classes'}>
          {props.primaryStages && Object.keys(props.primaryCurriculum).length > 0 && <details className="rounded-xl border bg-card p-4">
             <summary className="cursor-pointer font-semibold">Uganda primary curriculum by class</summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -276,17 +262,13 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                </div>)}
             </div>
          </details>}
-         <div className="grid gap-3 sm:grid-cols-3">
-            <SummaryCard icon={<Layers3 className="size-5" aria-hidden="true" />} label="Academic groups" value={props.counts.groups} />
-            <SummaryCard icon={<Users className="size-5" aria-hidden="true" />} label="Period enrollments" value={props.counts.enrollments} />
-            <SummaryCard icon={<BookOpen className="size-5" aria-hidden="true" />} label="Teaching assignments" value={props.counts.assignments} />
-         </div>
-
          {!institution.academic_level && (
             <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
                Institution level is required before creating groups. Existing custom academic terminology remains unchanged.
             </div>
          )}
+         </div>
+         <div hidden={task !== 'learners'}>
          {can('institution.students.manage') && <details className="rounded-xl border bg-card p-4">
             <summary className="cursor-pointer font-semibold">Guardian access to report cards</summary>
             <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={event => {
@@ -302,8 +284,9 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                {Object.entries(guardianForm.errors).map(([key, message]) => <InputError key={key} message={message} />)}
             </form>
          </details>}
+         </div>
 
-         <div className="grid gap-5 xl:grid-cols-2">
+         <div hidden={task !== 'classes'}>
             {can('institution.academics.manage') && (
                <Card className="border-border/70 p-5">
                   <div className="mb-5 flex items-center gap-3">
@@ -342,7 +325,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                         </div>
                         <div className="space-y-2">
                            <Label htmlFor="group-name">Name</Label>
-                           <Input id="group-name" maxLength={100} required value={groupForm.data.name} onChange={(event) => groupForm.setData('name', event.target.value)} placeholder={tertiary ? 'Year 1' : 'S.4'} />
+                           <Input id="group-name" maxLength={100} required value={groupForm.data.name} onChange={(event) => groupForm.setData('name', event.target.value)} placeholder={tertiary ? 'Year 1' : props.primaryStages ? 'P.6' : 'S.4'} />
                            <InputError message={groupForm.errors.name} />
                         </div>
                      </div>
@@ -370,7 +353,9 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                   </form>
                </Card>
             )}
+         </div>
 
+         <div hidden={task !== 'learners'}>
             {can('institution.students.manage') && (
                <details className="rounded-xl border border-border/70 bg-card p-5">
                   <summary className="cursor-pointer font-semibold">Manual enrollment for exceptions</summary>
@@ -383,8 +368,11 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                   </div>
                   <form
                      className="mb-4 flex flex-col gap-2 sm:flex-row"
-                     method="get"
-                     action={rosterUrl}
+                     onSubmit={event => {
+                        event.preventDefault();
+                        const query = new FormData(event.currentTarget).get('student_search');
+                        router.get(rosterUrl, { student_search: String(query ?? '') }, { preserveState: true });
+                     }}
                   >
                      <Input name="student_search" defaultValue={props.studentSearch} placeholder="Find learner by name or email" />
                      <Button type="submit" variant="outline">Search</Button>
@@ -427,14 +415,16 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                   </form>
                </details>
             )}
+         </div>
 
+         <div hidden={task !== 'teachers'}>
             {can('institution.academics.manage') && (
                <Card className="border-border/70 p-5 xl:col-span-2">
                   <div className="mb-5 flex items-center gap-3">
                      <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><BookOpen className="size-5" aria-hidden="true" /></span>
                      <div>
                         <h2 id="teaching-assignment" className="scroll-mt-24 font-semibold">Assign a teacher to a subject</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">Set up each group’s subjects and teachers. Link an LMS subject to open self-enrollment during the period.</p>
+                        <p className="mt-1 text-sm text-muted-foreground">Choose the term, class, teacher and online subject. Use the class roster option for subjects taught fully offline.</p>
                      </div>
                   </div>
                   <form
@@ -481,7 +471,9 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                         <Input id="assignment-area" required maxLength={100} value={assignmentForm.data.learning_area} onChange={(event) => assignmentForm.setData('learning_area', event.target.value)} placeholder={tertiary ? 'Database Systems' : 'Mathematics'} />
                         <InputError message={assignmentForm.errors.learning_area} />
                      </div>
-                     <div className="space-y-2">
+                     <details open={tertiary || undefined} className="rounded-lg border p-3 xl:col-span-2">
+                        <summary className="cursor-pointer text-sm font-medium">Subject code and report options</summary>
+                     <div className="mt-3 space-y-2">
                         <Label htmlFor="assignment-code">{tertiary ? 'Course code' : 'Subject code (optional)'}</Label>
                         <Input id="assignment-code" required={tertiary} maxLength={30} value={assignmentForm.data.course_code} onChange={(event) => assignmentForm.setData('course_code', event.target.value)} placeholder={tertiary ? 'IS2101' : 'Optional'} />
                         <InputError message={assignmentForm.errors.course_code} />
@@ -489,6 +481,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                      </div>
                      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={assignmentForm.data.include_in_total} onChange={event => assignmentForm.setData('include_in_total', event.target.checked)} /> Include this subject in total and average</label>
                      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={assignmentForm.data.include_in_aggregate} onChange={event => assignmentForm.setData('include_in_aggregate', event.target.checked)} /> Eligible for aggregate</label>
+                     </details>
                      <label className="grid gap-1 text-sm xl:col-span-2">LMS subject for self-enrollment
                         <select className="h-9 rounded border bg-background px-2" value={assignmentForm.data.lms_course_id} onChange={event => {
                            const subject = props.subjects.find(item => String(item.id) === event.target.value);
@@ -510,6 +503,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
             )}
          </div>
 
+         <div hidden={task !== 'classes'}>
          <Card className="border-border/70 p-5">
             <div className="mb-4">
                <h2 id="academic-groups" className="scroll-mt-24 font-semibold">Classes and groups</h2>
@@ -564,8 +558,9 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                </table>
             </div>
          </Card>
+         </div>
 
-         <div className="grid gap-5 xl:grid-cols-2">
+         <div hidden={task !== 'learners'}>
             {can('institution.students.manage') && <Card className="border-border/70 p-5">
                <div className="mb-4">
                   <h2 className="font-semibold">Recent period enrollments</h2>
@@ -590,11 +585,18 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                   </table>
                </div>
             </Card>}
+         </div>
 
+         <div hidden={task !== 'teachers'}>
             <Card className="border-border/70 p-5">
                <div className="mb-4">
                   <h2 id="subject-links" className="scroll-mt-24 font-semibold">Teaching assignments and subject links</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">Assignments are period-scoped and can be deactivated without deleting their history.</p>
+                  <label className="mt-2 grid max-w-md gap-1 text-sm">Academic period
+                     <select className="h-10 rounded-md border bg-background px-3" value={assignmentPeriod} onChange={event => setAssignmentPeriod(event.target.value)}>
+                        <option value="">All periods</option>
+                        {periods.map(period => <option key={period.id} value={period.id}>{period.name}</option>)}
+                     </select>
+                  </label>
                </div>
                <div className="overflow-x-auto">
                   <table className="w-full min-w-[600px] text-sm">
@@ -602,7 +604,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                         <tr><th className="px-3 py-3 font-medium">Teacher</th><th className="px-3 py-3 font-medium">Learning area</th><th className="px-3 py-3 font-medium">Group / period</th><th className="px-3 py-3 font-medium">Status</th><th className="px-3 py-3 text-right font-medium">Action</th></tr>
                      </thead>
                      <tbody>
-                        {props.assignments.map((assignment) => (
+                        {listedAssignments.map((assignment) => (
                            <tr key={assignment.id} className="border-b last:border-0">
                               <td className="px-3 py-3">{assignment.teacher.name}</td>
                               <td className="px-3 py-3">{assignment.course_code ? `${assignment.course_code} · ` : ''}{assignment.learning_area}
@@ -619,7 +621,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                               </td>
                            </tr>
                         ))}
-                        {props.assignments.length === 0 && <tr><td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">No teaching assignments yet.</td></tr>}
+                        {listedAssignments.length === 0 && <tr><td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">No teaching assignments for this period.</td></tr>}
                      </tbody>
                   </table>
                </div>

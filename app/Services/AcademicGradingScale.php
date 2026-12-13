@@ -4,6 +4,18 @@ namespace App\Services;
 
 final class AcademicGradingScale
 {
+    public static function withSchoolBands(array $rules, array $bands): array
+    {
+        $rules['scale'] = $bands;
+        if (isset($rules['weighted'])) {
+            $rules['weighted'] = app(WeightedAcademicResults::class)->validate([
+                ...$rules['weighted'], 'grades' => $bands,
+            ]);
+        }
+
+        return $rules;
+    }
+
     /** @return array{maximum: float, bands: list<array{minimum: float, grade: string}>} */
     public static function display(array $rules): array
     {

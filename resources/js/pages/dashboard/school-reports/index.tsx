@@ -1,8 +1,8 @@
-import { Head, router, useForm } from '@inertiajs/react';
-import { BookOpenCheck, ClipboardCheck, FileCheck2, GraduationCap, ShieldCheck } from 'lucide-react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { BookOpenCheck, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
-import WorkspaceSummary from '@/components/workspace-summary';
+import { AcademicFeedback, AcademicTaskNav } from '@/components/academic-task-nav';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -31,7 +31,7 @@ type Mark = {
 
 type Learner = { id: number; name: string; email: string; admission: string | null; submissions: Mark[] };
 type PhysicalExam = { id: number; title: string; maximum_score: string; assessment_code?: string | null };
-type ExamAssignment = { id: number; label: string; teacher_id: number; physical_exams: PhysicalExam[] };
+type ExamAssignment = { id: number; label: string; teacher_id: number; physical_exams: PhysicalExam[]; assessments: AssessmentPolicy['assessments'] };
 
 export type Assignment = {
    id: number;
@@ -98,6 +98,7 @@ interface SchoolReportsProps extends SharedData {
       gradeDistribution: Record<string, number>; divisionDistribution: Record<string, number>; subjects: Record<string, number>;
    } | null;
    gradingPeriods: GradingPeriod[];
+   schoolGradeBands: SchoolGradeBand[];
    reportTemplate: ReportTemplate | null;
    initialSheet: { assignment: string; exam: string };
 }
@@ -109,34 +110,24 @@ type CommentSection = keyof typeof commentLabels;
 type CommentRule = { minimum: number | string; comment: string };
 type CommentPeriod = { id: number; name: string; report_comment_rules: Partial<Record<CommentSection, CommentRule[]>> | null };
 type GradingBand = { minimum: number | string; maximum?: number | string; grade: string };
+type SchoolGradeBand = GradingBand & { points: number | string; remark?: string };
 export type GradingScale = { maximum: number; bands: GradingBand[] };
 type GradingPeriod = GradingScale & { id: number; name: string; level: string; weighted: AssessmentPolicy | null; defaultWeighted: AssessmentPolicy };
 const commentSections = (permissions: string[]) => (Object.keys(commentLabels) as CommentSection[])
    .filter(section => permissions.includes(`reports.comments.${section}`));
 
-function GradingScaleForm({ period }: { period: GradingPeriod }) {
+function GradingScaleForm({ bands }: { bands: SchoolGradeBand[] }) {
    const form = useForm({
-      maximum: String(period.maximum),
-      bands: period.bands.length > 0
-         ? period.bands.map((band, index) => ({
-            ...band,
-            maximum: band.maximum ?? (index > 0 ? Math.ceil(Number(period.bands[index - 1].minimum)) - 1 : 100),
-         })).reverse()
-         : [{ minimum: 0, maximum: '', grade: '' }],
+      bands: bands.length ? bands : [{ minimum: 0, maximum: '', grade: '', points: 1, remark: '' }],
    });
+   const [showDetails, setShowDetails] = useState(false);
 
    return (
-      <details className="rounded-lg border p-3">
-         <summary className="cursor-pointer font-medium">{period.name} · <span className="capitalize">{period.level}</span></summary>
-         <form className="mt-4 space-y-3" onSubmit={event => {
+      <form className="space-y-3" onSubmit={event => {
             event.preventDefault();
-            form.put(`${academicUrl}/periods/${period.id}/grading-scale`, { preserveScroll: true });
+            form.put(`${academicUrl}/grading-scale`, { preserveScroll: true });
          }}>
-            <div className="max-w-xs space-y-2">
-               <Label htmlFor={`grading-maximum-${period.id}`}>Maximum raw score</Label>
-               <Input id={`grading-maximum-${period.id}`} required type="number" min={1} step="0.01" value={form.data.maximum}
-                  onChange={event => form.setData('maximum', event.target.value)} />
-            </div>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showDetails} onChange={event => setShowDetails(event.target.checked)} /> Edit grade points and remarks</label>
             {form.data.bands.map((band, index) => (
                <div key={index} className="grid items-end gap-2 sm:grid-cols-[6rem_6rem_1fr_auto]">
                   <label className="space-y-1 text-sm">From (%)
@@ -153,44 +144,57 @@ function GradingScaleForm({ period }: { period: GradingPeriod }) {
                   </label>
                   <Button type="button" variant="outline" disabled={form.data.bands.length === 1}
                      onClick={() => form.setData('bands', form.data.bands.filter((_, i) => i !== index))}>Remove</Button>
+                  {showDetails && <div className="grid gap-2 border-b pb-3 sm:col-span-4 sm:grid-cols-[6rem_1fr]">
+                     <label className="text-sm">Points<Input required type="number" min={1} max={99} value={band.points}
+                        onChange={event => form.setData('bands', form.data.bands.map((row, i) => i === index ? { ...row, points: event.target.value } : row))} /></label>
+                     <label className="text-sm">Remark<Input maxLength={100} value={band.remark ?? ''}
+                        onChange={event => form.setData('bands', form.data.bands.map((row, i) => i === index ? { ...row, remark: event.target.value } : row))} /></label>
+                  </div>}
                </div>
             ))}
             {Object.entries(form.errors).map(([field, message]) => <InputError key={field} message={message} />)}
             <div className="flex flex-wrap gap-2">
                <Button type="button" variant="outline" disabled={form.data.bands.length >= 20}
-                  onClick={() => form.setData('bands', [...form.data.bands, { minimum: '', maximum: '', grade: '' }])}>Add grade band</Button>
-               <Button type="submit" disabled={form.processing}>Save grading scale</Button>
+                  onClick={() => form.setData('bands', [...form.data.bands, { minimum: '', maximum: '', grade: '', points: 1, remark: '' }])}>Add grade band</Button>
+               <Button type="submit" disabled={form.processing}>Save school grading</Button>
             </div>
          </form>
-      </details>
    );
 }
 
-function PhysicalExamSetup({ choices, markableIds, onSelect }: { choices: ExamAssignment[]; markableIds: number[]; onSelect: (assignment: string, exam: string) => void }) {
-   const form = useForm({ exam_assignment_id: '', exam_title: '', exam_maximum: '100', exam_date: '', exam_instructions: '' });
+function PhysicalExamSetup({ choices, markableIds, onSelect }: { choices: ExamAssignment[]; markableIds: number[]; onSelect: (assignment: string, exam: PhysicalExam) => void }) {
+   const form = useForm({ exam_assignment_id: '', assessment_code: '', exam_title: '', exam_maximum: '100', exam_date: '', exam_instructions: '' });
    const selected = choices.find(choice => String(choice.id) === form.data.exam_assignment_id);
+   const weighted = Boolean(selected?.assessments.length);
 
    return <Card id="physical-exams" className="scroll-mt-24 space-y-3 p-5">
       <h2 className="font-semibold">Physical exams</h2>
-      <p className="text-sm text-muted-foreground">Choose a class and learning area to see its exams or add one. Each exam has a maximum score and uses the period’s grade bands.</p>
+      <p className="text-sm text-muted-foreground">Choose a class and subject. For a weighted term, select its assessment, such as MOT or EOT, then add the date and instructions for learners.</p>
       {choices.length === 0 ? <p className="text-sm text-muted-foreground">Set up an active teaching assignment in Academic rosters before creating an exam.</p>
       : <form className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_2fr_1fr_auto]" onSubmit={event => {
          event.preventDefault();
          form.post(`${academicUrl}/physical-exams`, { preserveScroll: true, onSuccess: () => form.reset('exam_title', 'exam_date', 'exam_instructions') });
       }}>
          <label className="space-y-1 text-sm">Class and learning area
-            <select required className={fieldClass} value={form.data.exam_assignment_id} onChange={event => form.setData('exam_assignment_id', event.target.value)}>
+            <select required className={fieldClass} value={form.data.exam_assignment_id} onChange={event => form.setData({ ...form.data, exam_assignment_id: event.target.value, assessment_code: '' })}>
                <option value="">Select a teaching assignment</option>
                {choices.map(choice => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
             </select>
          </label>
+         {weighted ? <label className="space-y-1 text-sm">Assessment
+            <select required className={fieldClass} value={form.data.assessment_code} onChange={event => form.setData('assessment_code', event.target.value)}>
+               <option value="">Choose an assessment</option>
+               {selected?.assessments.map(paper => <option key={paper.code} value={paper.code}>{paper.code} · {paper.maximum} marks</option>)}
+            </select>
+         </label> : <>
          <label className="space-y-1 text-sm">Exam title
             <Input required maxLength={150} value={form.data.exam_title} onChange={event => form.setData('exam_title', event.target.value)} placeholder="End-of-term paper" />
          </label>
          <label className="space-y-1 text-sm">Maximum score
             <Input required type="number" step="0.01" min={1} max={999999.99} value={form.data.exam_maximum} onChange={event => form.setData('exam_maximum', event.target.value)} />
          </label>
-         <Button type="submit" disabled={form.processing}>Create physical exam</Button>
+         </>}
+         <Button type="submit" disabled={form.processing}>{weighted ? 'Save assessment schedule' : 'Create physical exam'}</Button>
          <label className="space-y-1 text-sm">Exam date (optional)
             <Input type="date" value={form.data.exam_date} onChange={event => form.setData('exam_date', event.target.value)} />
          </label>
@@ -201,8 +205,8 @@ function PhysicalExamSetup({ choices, markableIds, onSelect }: { choices: ExamAs
       </form>}
       {selected && <div className="flex flex-wrap gap-2">
          {selected.physical_exams.length === 0 && <p className="text-sm text-muted-foreground">No physical exams for this assignment yet.</p>}
-         {selected.physical_exams.map(exam => markableIds.includes(selected.id)
-            ? <Button key={exam.id} type="button" variant="outline" onClick={() => onSelect(String(selected.id), String(exam.id))}>
+         {selected.physical_exams.map(exam => markableIds.includes(selected.id) && (!weighted || exam.assessment_code)
+            ? <Button key={exam.id} type="button" variant="outline" onClick={() => onSelect(String(selected.id), exam)}>
                Enter marks for {exam.title} · {Number(exam.maximum_score)} points
             </Button>
             : <span key={exam.id} className="rounded-lg border px-3 py-2 text-sm">{exam.title} · {Number(exam.maximum_score)} points</span>)}
@@ -452,16 +456,32 @@ function ReportPreview({ report }: { report: Report }) {
 const SchoolReports = (props: SchoolReportsProps) => {
    const { assignments, permissions } = props;
    const can = (permission: string) => permissions.includes(permission);
+   const settingsRequested = new URLSearchParams(usePage().url.split('?')[1]).get('task') === 'settings';
    const [assignmentId, setAssignmentId] = useState(assignments[0]?.id.toString() ?? '');
    const [studentId, setStudentId] = useState('');
    const [selectedReview, setSelectedReview] = useState<number[]>([]);
    const [sheet, setSheet] = useState(props.initialSheet);
+   const tasks = [
+      ...(can('reports.submit') || can('institution.academics.manage') ? [{ id: 'marks', label: 'Exams & marks' } as const] : []),
+      ...(can('reports.approve') ? [{ id: 'review', label: 'Review marks' } as const] : []),
+      { id: 'reports', label: 'Report cards' } as const,
+      ...(can('institution.academics.manage') || commentSections(permissions).length ? [{ id: 'settings', label: 'Report settings' } as const] : []),
+   ];
+   const [task, setTask] = useState<'marks' | 'review' | 'reports' | 'settings'>(
+      settingsRequested && tasks.some(option => option.id === 'settings') ? 'settings'
+         : props.initialSheet.exam || (can('reports.submit') && !can('reports.approve')) ? 'marks' : props.reviewQueue.length ? 'review' : 'reports',
+   );
+   const [settingsPeriod, setSettingsPeriod] = useState('');
+   const settingPeriod = props.gradingPeriods.find(period => String(period.id) === settingsPeriod);
+   const commentPeriod = props.commentPeriods.find(period => String(period.id) === settingsPeriod);
    const initialAssignment = props.initialSheet.assignment;
    const initialExam = props.initialSheet.exam;
    useEffect(() => {
       if (initialAssignment && initialExam) {
+         setTask('marks');
          setSheet({ assignment: initialAssignment, exam: initialExam });
-         document.getElementById('physical-mark-entry')?.scrollIntoView({ block: 'start' });
+         const target = assignments.some(row => String(row.id) === initialAssignment && row.weighted) ? 'weighted-marks' : 'physical-mark-entry';
+         document.getElementById(target)?.scrollIntoView({ block: 'start' });
       }
    }, [initialAssignment, initialExam]);
    const selectSheet = (assignment: string, exam: string) => setSheet({ assignment, exam });
@@ -539,45 +559,37 @@ const SchoolReports = (props: SchoolReportsProps) => {
             <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
                {can('reports.publish') ? 'Review marks, prepare reports, then approve and publish.' : can('reports.submit') ? 'Choose your term and subject. Learners who enroll appear on its marksheet automatically. Enter marks, then submit for review.' : 'Review assessment records for your institution.'}
             </p>
-            <nav aria-label="Report tasks" className="mt-4 flex flex-wrap gap-2">
-               {can('reports.submit') && assignments.some(row => row.weighted) && <Button asChild size="sm"><a href="#weighted-marks">Enter term marks</a></Button>}
-               {can('reports.submit') && assignments.some(row => !row.weighted) && <Button asChild size="sm" variant="outline"><a href="#physical-mark-entry">Enter physical exam marks</a></Button>}
-               {can('reports.approve') && <Button asChild size="sm" variant="outline"><a href="#mark-moderation">Review submitted marks</a></Button>}
-               {can('reports.publish') && <Button asChild size="sm" variant="outline"><a href="#prepare-reports">Prepare reports</a></Button>}
-               {can('reports.view') && <Button asChild size="sm" variant="outline"><a href="#report-publication">{can('reports.publish') ? 'Approve and publish reports' : 'Find reports'}</a></Button>}
-            </nav>
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
-               <div className="flex items-center gap-2 rounded-xl border border-border/70 bg-background/80 p-3 text-sm"><GraduationCap className="size-4 text-primary" /> {assignments.length} assigned learning areas</div>
-               <div className="flex items-center gap-2 rounded-xl border border-border/70 bg-background/80 p-3 text-sm"><ClipboardCheck className="size-4 text-primary" /> {props.reviewQueue.length} marks awaiting review</div>
-               <div className="flex items-center gap-2 rounded-xl border border-border/70 bg-background/80 p-3 text-sm"><FileCheck2 className="size-4 text-primary" /> {props.reports.length} recent reports</div>
-            </div>
          </section>
 
-         <WorkspaceSummary title="Report cards by status" entries={['Draft', 'Submitted', 'Approved', 'Published'].map(label => ({
-            label, value: Number(props.reportTotals[label.toLowerCase()] ?? 0),
-         }))} />
+         <AcademicTaskNav tasks={tasks} active={task} onSelect={setTask} />
+         <AcademicFeedback />
+         <div className="space-y-4" hidden={task !== 'settings'}>
+            {can('institution.academics.manage') && <Card className="space-y-3 p-5">
+               <h2 className="font-semibold">School grading scale</h2>
+               <p className="text-sm text-muted-foreground">Set From, To and Grade once for all subjects at this school level. Cover 0% to 100% without gaps. The scale applies to new periods and open or upcoming periods that have no marks or reports.</p>
+               <GradingScaleForm bands={props.schoolGradeBands} />
+            </Card>}
+            {props.reportTemplate && <ReportTemplateEditor template={props.reportTemplate} />}
+            {(props.gradingPeriods.length > 0 || props.commentPeriods.length > 0) && <details className="space-y-3 rounded-xl border bg-card p-5">
+               <summary className="cursor-pointer font-semibold">Term options for assessment weights and comments</summary>
+               <label className="grid max-w-md gap-1 text-sm">Academic period
+                  <select className={fieldClass} value={settingsPeriod} onChange={event => setSettingsPeriod(event.target.value)}>
+                     <option value="">Choose a term or semester</option>
+                     {(props.gradingPeriods.length ? props.gradingPeriods : props.commentPeriods).map(period => <option key={period.id} value={period.id}>{period.name}</option>)}
+                  </select>
+               </label>
+               {settingPeriod && <WeightedPolicy key={settingPeriod.id} period={settingPeriod} />}
+               {commentPeriod && commentSections(permissions).map(section => <CommentRules key={`${commentPeriod.id}-${section}`} period={commentPeriod} section={section} />)}
+            </details>}
+         </div>
+         <div className="space-y-4" hidden={task !== 'marks'}>
          {(can('institution.academics.manage') || can('reports.submit')) &&
             <PhysicalExamSetup choices={props.examAssignments} markableIds={assignments.map(row => row.id)} onSelect={(assignment, exam) => {
-               selectSheet(assignment, exam);
-               document.getElementById('physical-mark-entry')?.scrollIntoView({ block: 'start' });
+               selectSheet(assignment, String(exam.id));
+               document.getElementById(exam.assessment_code ? 'weighted-marks' : 'physical-mark-entry')?.scrollIntoView({ block: 'start' });
             }} />}
-         {can('reports.submit') && <WeightedMarks assignments={assignments} />}
+         {can('reports.submit') && <WeightedMarks key={sheet.assignment} selectedAssignment={sheet.assignment} assignments={assignments} />}
          {can('reports.submit') && assignments.some(row => !row.weighted) && <Marksheet assignments={assignments.filter(row => !row.weighted)} selection={sheet} onSelect={selectSheet} />}
-         {props.reportTemplate && <ReportTemplateEditor template={props.reportTemplate} />}
-         {can('institution.academics.manage') && <Card className="space-y-3 p-5">
-            <h2 className="font-semibold">Grading scales</h2>
-            <p className="text-sm text-muted-foreground">Enter inclusive From and To percentages for each grade. Cover 0 through 100 without gaps or overlaps. For example, 50 to 60 can be C5. Decimals are rounded down to the whole percentage for these bands.</p>
-            {props.gradingPeriods.length === 0 && <p className="text-sm text-muted-foreground">Create an academic period to set its scale.</p>}
-            {props.gradingPeriods.map(period => <GradingScaleForm key={period.id} period={period} />)}
-            <h3 className="font-semibold">Weighted assessment policies</h3>
-            <p className="text-sm text-muted-foreground">Set the assessment weights and grading policy before teachers enter marks. The primary preset is MOT 40% and EOT 60%.</p>
-            {props.gradingPeriods.map(period => <WeightedPolicy key={period.id} period={period} />)}
-         </Card>}
-         {commentSections(permissions).length > 0 && <Card className="space-y-3 p-5">
-            <h2 className="font-semibold">Report card comment ranges</h2>
-            <p className="text-sm text-muted-foreground">At publication, each section uses its highest matching minimum based on the learner’s average physical exam score. A personal comment takes priority.</p>
-            {props.commentPeriods.flatMap(period => commentSections(permissions).map(section => <CommentRules key={`${period.id}-${section}`} period={period} section={section} />))}
-         </Card>}
          {can('reports.submit') && (
             <details className="rounded-xl border bg-card p-5">
                <summary className="cursor-pointer font-semibold">Earlier marks and individual corrections</summary>
@@ -697,6 +709,8 @@ const SchoolReports = (props: SchoolReportsProps) => {
             </details>
          )}
 
+         </div>
+         <div hidden={task !== 'review'}>
          {can('reports.approve') && (
             <Card id="mark-moderation" className="scroll-mt-24 border-border/70 p-5">
                <div className="mb-3">
@@ -722,6 +736,8 @@ const SchoolReports = (props: SchoolReportsProps) => {
             </Card>
          )}
 
+         </div>
+         <div className="space-y-4" hidden={task !== 'reports'}>
          {can('reports.publish') && (
             <Card id="prepare-reports" className="scroll-mt-24 border-border/70 p-5">
                <div className="mb-4">
@@ -828,9 +844,9 @@ const SchoolReports = (props: SchoolReportsProps) => {
          )}
 
          {props.markSubmissions.length > 0 && (
-            <Card className="border-border/70 p-5">
+            <details className="rounded-xl border bg-card p-5">
+               <summary className="cursor-pointer font-semibold">Recent mark history</summary>
                <div className="mb-3">
-                  <h2 className="font-semibold">Recent mark history</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Each mark remains attached to its original assignment, group, period, and grading snapshot.</p>
                </div>
                <div className="overflow-x-auto">
@@ -851,8 +867,9 @@ const SchoolReports = (props: SchoolReportsProps) => {
                      </tbody>
                   </table>
                </div>
-            </Card>
+            </details>
          )}
+         </div>
       </div>
    );
 };
