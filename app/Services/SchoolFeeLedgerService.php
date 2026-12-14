@@ -125,8 +125,9 @@ class SchoolFeeLedgerService
         string $description,
         int $amountUgx,
         ?string $dueOn,
+        ?int $tuitionPlanId = null,
     ): StudentFeeCharge {
-        return DB::transaction(function () use ($student, $period, $issuedBy, $description, $amountUgx, $dueOn): StudentFeeCharge {
+        return DB::transaction(function () use ($student, $period, $issuedBy, $description, $amountUgx, $dueOn, $tuitionPlanId): StudentFeeCharge {
             $institutionId = $this->assertStudentPeriodInstitution($student, $period);
             User::query()->lockForUpdate()->findOrFail($student->id);
 
@@ -135,6 +136,7 @@ class SchoolFeeLedgerService
                 'academic_period_id' => $period->id,
                 'student_id' => $student->id,
                 'issued_by' => $issuedBy->id,
+                'class_tuition_plan_id' => $tuitionPlanId,
                 'description' => $description,
                 'amount_ugx' => $amountUgx,
                 'due_on' => $dueOn,

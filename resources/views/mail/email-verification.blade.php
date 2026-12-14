@@ -57,7 +57,7 @@
       Verify Email Address
    </a>
    <p style="margin-bottom: 1em;">
-      This verification link will expire in 5 minutes.
+      This verification link will expire in {{ $expiresIn }} minutes.
    </p>
    <p style="margin-bottom: 1em;">
       If you did not create an account, no further action is required.

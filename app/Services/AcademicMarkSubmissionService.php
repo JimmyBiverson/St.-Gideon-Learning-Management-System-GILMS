@@ -124,6 +124,9 @@ class AcademicMarkSubmissionService
                     'group_name_snapshot' => $assignment->group_name_snapshot, 'group_type_snapshot' => $assignment->academicGroup->group_type,
                 ]);
                 abort_unless((int) $placement->academic_group_id === (int) $assignment->academic_group_id && $placement->status === 'active', 404);
+                if ($placement->wasRecentlyCreated) {
+                    app(ClassTuitionService::class)->charge($placement);
+                }
             }
 
             $exam = $physicalExamId === null ? null : InstitutionPhysicalExam::query()

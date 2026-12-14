@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\AcademicPeriod;
 use App\Models\AcademicReport;
+use App\Models\ClassTuitionPlan;
 use App\Models\Institution;
+use App\Models\InstitutionAcademicGroup;
 use App\Models\InstitutionAuditLog;
 use App\Models\InstitutionPhysicalExam;
 use App\Models\InstitutionMembership;
@@ -14,6 +16,7 @@ use App\Models\StudentFeePayment;
 use App\Models\User;
 use App\Services\AcademicReportAccessService;
 use App\Services\AcademicGradingScale;
+use App\Services\ClassTuitionService;
 use App\Services\InstitutionRoleAccess;
 use App\Services\SchoolFeeLedgerService;
 use Illuminate\Http\RedirectResponse;
@@ -34,8 +37,9 @@ class SchoolFinanceController extends Controller
         $permissions = $access->permissionsFor($request->user(), $institution);
         $canViewStatements = in_array('finance.statements.view', $permissions, true);
         $canViewPayments = in_array('finance.dashboard.view', $permissions, true);
+        $canManageCharges = in_array('finance.charges.manage', $permissions, true);
         $canFindStudents = array_intersect([
-            'finance.statements.view', 'finance.access-policy.manage', 'institution.academics.manage',
+            'finance.statements.view', 'finance.access-policy.manage', 'institution.academics.manage', 'finance.charges.manage',
         ], $permissions) !== [];
         $studentSearch = trim((string) $request->query('student_search', ''));
 
@@ -85,6 +89,14 @@ class SchoolFinanceController extends Controller
                     'online_exam_allowance',
                     'physical_results_locked',
                 ]),
+            'tuitionGroups' => $canManageCharges ? InstitutionAcademicGroup::query()
+                ->where('institution_id', $institution->id)->where('is_active', true)
+                ->whereDoesntHave('children', fn ($query) => $query->where('is_active', true))
+                ->orderBy('name')->get(['id', 'name', 'level_snapshot']) : [],
+            'tuitionPlans' => $canManageCharges ? ClassTuitionPlan::query()
+                ->whereHas('period', fn ($query) => $query->where('institution_id', $institution->id))
+                ->with('group:id,name')->withCount('charges')
+                ->get(['id', 'academic_period_id', 'academic_group_id', 'amount_ugx', 'due_on']) : [],
             'charges' => $canViewStatements ? StudentFeeCharge::query()
                 ->where('institution_id', $institution->id)
                 ->with(['student:id,name,email', 'academicPeriod:id,name'])
@@ -261,6 +273,7 @@ class SchoolFinanceController extends Controller
         $assignments = $period->teachingAssignments();
         return $period->enrollments()->exists() || $period->markSubmissions()->exists() || $period->reports()->exists()
             || $period->charges()->exists() || $period->payments()->exists()
+            || ClassTuitionPlan::query()->where('academic_period_id', $period->id)->exists()
             || ReportAccessRequest::query()->where('academic_period_id', $period->id)->exists()
             || DB::table('individual_result_policies')->where('academic_period_id', $period->id)->exists()
             || Exam::query()->where('academic_period_id', $period->id)->exists()
@@ -378,6 +391,29 @@ class SchoolFinanceController extends Controller
         return back()->with('success', 'Report access grant saved for the selected student and period.');
     }
 
+    public function storeClassTuition(Request $request, InstitutionRoleAccess $access, ClassTuitionService $tuition): RedirectResponse
+    {
+        $data = $request->validate([
+            'academic_period_id' => ['required', 'integer'],
+            'academic_group_id' => ['required', 'integer'],
+            'amount_ugx' => ['required', 'integer', 'min:1', 'max:1000000000'],
+            'due_on' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $institution = $this->currentInstitution($request, $access);
+        $period = AcademicPeriod::where('institution_id', $institution->id)->findOrFail($data['academic_period_id']);
+        $group = InstitutionAcademicGroup::where('institution_id', $institution->id)
+            ->where('is_active', true)
+            ->whereDoesntHave('children', fn ($query) => $query->where('is_active', true))
+            ->findOrFail($data['academic_group_id']);
+        if ($group->level_snapshot !== $period->level) {
+            throw ValidationException::withMessages(['academic_group_id' => 'Choose a group that matches the period’s institution level.']);
+        }
+
+        $issued = $tuition->save($period, $group, $request->user(), (int) $data['amount_ugx'], $data['due_on'] ?? null);
+
+        return back()->with('success', "Class tuition saved. Learner charges created: {$issued}.");
+    }
+
     public function storeCharge(
         Request $request,
         SchoolFeeLedgerService $ledger,
@@ -448,17 +484,12 @@ class SchoolFinanceController extends Controller
                 $data['method'],
                 $data['reference'],
             );
-        } else {
-            $ledger->recordPendingPayment(
-                $student,
-                $period,
-                (int) $data['amount_ugx'],
-                $data['method'],
-                $data['reference'],
-            );
+            return back()->with('success', 'Payment verified and applied to the learner’s balance.');
         }
 
-        return back()->with('success', 'Payment recorded and allocated to the student ledger.');
+        $ledger->recordPendingPayment($student, $period, (int) $data['amount_ugx'], $data['method'], $data['reference']);
+
+        return back()->with('success', 'Payment saved for verification. The learner’s balance will update after confirmation.');
     }
 
     public function confirmPayment(Request $request, StudentFeePayment $payment, SchoolFeeLedgerService $ledger): RedirectResponse

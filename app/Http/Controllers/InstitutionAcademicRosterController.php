@@ -12,6 +12,7 @@ use App\Models\InstitutionRoleAssignment;
 use App\Models\InstitutionTeachingAssignment;
 use App\Models\PlatformRoleAssignment;
 use App\Models\User;
+use App\Services\ClassTuitionService;
 use App\Services\InstitutionRoleAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -299,6 +300,7 @@ class InstitutionAcademicRosterController extends Controller
         abort_unless($actor instanceof User, 401);
 
         DB::transaction(function () use ($institution, $actor, $student, $period, $group, $data): void {
+            AcademicPeriod::query()->lockForUpdate()->findOrFail($period->id);
             $enrollment = InstitutionAcademicEnrollment::query()->create([
                 'institution_id' => $institution->id,
                 'academic_period_id' => $period->id,
@@ -313,6 +315,7 @@ class InstitutionAcademicRosterController extends Controller
                 'admission_number' => $data['admission_number'] ?? null,
                 'sex' => $data['sex'] ?? null,
             ]);
+            app(ClassTuitionService::class)->charge($enrollment);
 
             $this->audit($institution, $actor, $student->id, 'academic_enrollment.created', [
                 'enrollment_id' => $enrollment->id,

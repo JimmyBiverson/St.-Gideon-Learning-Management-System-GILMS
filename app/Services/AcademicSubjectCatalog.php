@@ -213,6 +213,9 @@ final class AcademicSubjectCatalog
                 'admission_number' => $previous?->admission_number, 'sex' => $previous?->sex,
             ]);
             $placement->subjects()->syncWithoutDetaching([$courseId]);
+            if ($placement->wasRecentlyCreated) {
+                app(ClassTuitionService::class)->charge($placement);
+            }
         }, 3);
     }
 }

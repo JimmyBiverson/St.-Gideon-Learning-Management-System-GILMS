@@ -56,9 +56,10 @@ class VerifyEmailNotification extends Notification
 
         return (new MailMessage)
             ->subject('Verify Email Address')
-            ->view('mail.email-verification', [
+            ->view(['html' => 'mail.email-verification', 'text' => 'mail.email-verification-text'], [
                 'user' => $notifiable,
                 'url' => $verificationUrl,
+                'expiresIn' => (int) config('auth.verification.expire', 60),
             ]);
     }
 

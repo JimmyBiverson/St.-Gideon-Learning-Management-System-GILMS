@@ -17,6 +17,7 @@ class StudentFeeCharge extends Model
         'academic_period_id',
         'student_id',
         'issued_by',
+        'class_tuition_plan_id',
         'description',
         'amount_ugx',
         'due_on',

@@ -2,11 +2,13 @@
 
 use App\Models\AcademicPeriod;
 use App\Models\AcademicReport;
+use App\Models\ClassTuitionPlan;
 use App\Models\Institution;
 use App\Models\InstitutionAcademicGroup;
 use App\Models\InstitutionAcademicMarkSubmission;
 use App\Models\InstitutionTeachingAssignment;
 use App\Models\Instructor;
+use App\Models\StudentFeeCharge;
 use App\Models\User;
 use App\Notifications\VerifyEmailNotification;
 use App\Services\InstitutionRoleCatalog;
@@ -58,6 +60,9 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
         'name' => $periodLabel, 'starts_on' => '2027-01-10', 'ends_on' => '2027-03-10', 'use_primary_weights' => true,
     ])->assertSessionHasNoErrors();
     $period = AcademicPeriod::where('institution_id', $school->id)->where('name', $periodLabel)->sole();
+    $tuition = ['academic_period_id' => $period->id, 'academic_group_id' => $group->id, 'amount_ugx' => 150000];
+    $this->actingAs($bursar)->post(route('school-academics.class-tuition.store'), $tuition)->assertSessionHasNoErrors();
+    $this->actingAs($admin);
     $draft = $course->replicate();
     $draft->fill(['slug' => 'draft-english-'.$key, 'title' => 'Draft English', 'status' => 'draft'])->save();
     $this->get(route('school-academics.rosters.index'))->assertInertia(fn ($page) => $page
@@ -98,6 +103,11 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     $this->assertDatabaseMissing('institution_academic_enrollments', ['student_id' => $student->id]);
     $this->travelTo(Carbon::parse('2027-01-10 00:01', 'Africa/Kampala'));
     $this->from($subjects)->post($enroll, $registration)->assertSessionHas('success');
+    $this->assertDatabaseHas('student_fee_charges', [
+        'student_id' => $student->id, 'academic_period_id' => $period->id, 'amount_ugx' => 150000,
+        'class_tuition_plan_id' => ClassTuitionPlan::sole()->id,
+    ]);
+    $this->post(route('school-academics.class-tuition.store'), $tuition)->assertForbidden();
     $this->get($subjects)->assertInertia(fn ($page) => $page->where('primaryCatalog.subjects.0.registered', true));
     $this->actingAs($teacher)->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
         ->where('assignments.0.id', $assignment->id)->where('assignments.0.learners.0.id', $student->id)
@@ -151,9 +161,10 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     }
     expect($report->fresh()->status)->toBe('published')->and($report->results[0]['grade'])->toBe('D1');
 
-    $this->actingAs($bursar)->post(route('school-academics.charges.store'), $ledger + [
-        'description' => 'Test tuition', 'amount_ugx' => 150000,
-    ])->assertSessionHasNoErrors();
+    $this->actingAs($bursar)->post(route('school-academics.class-tuition.store'), $tuition)->assertSessionHasNoErrors();
+    expect(StudentFeeCharge::where('student_id', $student->id)->count())->toBe(1);
+    $this->post(route('school-academics.class-tuition.store'), array_replace($tuition, ['amount_ugx' => 175000]))
+        ->assertSessionHasErrors('amount_ugx');
     $this->post(route('school-academics.payments.store'), $ledger + [
         'amount_ugx' => 100000, 'method' => 'bank', 'reference' => 'test-'.$key,
     ])->assertSessionHasNoErrors();
@@ -213,4 +224,43 @@ it('saves school grades once and reuses term fee rules without changing historic
         ->and($new->fee_clearance_percentage)->toBe(80)
         ->and($new->online_exam_allowance)->toBe(1)
         ->and($locked->fresh()->fee_clearance_percentage)->toBe(100);
+});
+
+it('applies distinct tuition to enrolled classes and evaluates the same clearance target against each ledger', function () {
+    $school = Institution::factory()->create(['academic_level' => 'primary']);
+    $period = AcademicPeriod::factory()->create([
+        'institution_id' => $school->id, 'level' => 'primary', 'fee_clearance_percentage' => 80,
+    ]);
+    $join = function (string $role) use ($school): User {
+        $user = User::factory()->create(['role' => $role, 'status' => 1]);
+        $user->institutionMemberships()->firstOrCreate(['institution_id' => $school->id], ['status' => 'active', 'is_default' => true]);
+
+        return $user;
+    };
+    $admin = $join('admin');
+    $this->actingAs($admin);
+
+    foreach (['P.5' => [800000, 640000, 160000], 'P.7' => [1000000, 800000, 200000]] as $name => [$fees, $paid, $balance]) {
+        $student = $join('student');
+        $group = InstitutionAcademicGroup::factory()->create([
+            'institution_id' => $school->id, 'name' => $name, 'group_type' => 'class', 'level_snapshot' => 'primary',
+        ]);
+        $learnerAndPeriod = ['academic_period_id' => $period->id, 'student_id' => $student->id];
+        $this->post(route('school-academics.rosters.enrollments.store'), $learnerAndPeriod + ['academic_group_id' => $group->id])
+            ->assertSessionHasNoErrors();
+        $this->post(route('school-academics.class-tuition.store'), [
+            'academic_period_id' => $period->id, 'academic_group_id' => $group->id, 'amount_ugx' => $fees,
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('student_fee_charges', $learnerAndPeriod + ['amount_ugx' => $fees]);
+        $this->post(route('school-academics.payments.store'), $learnerAndPeriod + [
+            'amount_ugx' => $paid, 'method' => 'bank', 'reference' => 'tuition-'.$group->id,
+        ])->assertSessionHasNoErrors();
+        $decision = app(\App\Services\AcademicReportAccessService::class)->accessDecision($student, $period->id);
+        expect($decision['paid_percentage'])->toBe(80)
+            ->and($decision['balance_ugx'])->toBe($balance)
+            ->and($decision['financially_cleared'])->toBeTrue();
+    }
+
+    $this->get(route('school-academics.index'))->assertInertia(fn ($page) => $page
+        ->has('tuitionPlans', 2)->where('tuitionPlans.0.charges_count', 1));
 });

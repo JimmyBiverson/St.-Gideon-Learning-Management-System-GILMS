@@ -72,6 +72,8 @@ type PublishedReportOption = {
 };
 
 interface SchoolWorkspaceProps extends SharedData {
+   tuitionGroups: { id: number; name: string; level_snapshot: string }[];
+   tuitionPlans: { id: number; academic_period_id: number; academic_group_id: number; amount_ugx: number; due_on: string | null; charges_count: number; group: { name: string } }[];
    paymentTotals: Partial<Record<'pending' | 'confirmed' | 'reversed', string | number>>;
    individualPolicies: { student_id: number; academic_period_id: number; student_name: string; period_name: string; target: number; held: boolean }[];
    institutionLevel: string;
@@ -120,6 +122,57 @@ const SectionHeading = ({
       <p className="mt-1 text-sm text-muted-foreground">{description}</p>
    </div>
 );
+
+function ClassTuition({ periods, tuitionGroups, tuitionPlans }: Pick<SchoolWorkspaceProps, 'periods' | 'tuitionGroups' | 'tuitionPlans'>) {
+   const form = useForm({ academic_period_id: '', academic_group_id: '', amount_ugx: '', due_on: '' });
+   const period = periods.find(item => String(item.id) === form.data.academic_period_id);
+   const plans = tuitionPlans.filter(item => item.academic_period_id === period?.id);
+   const current = plans.find(item => String(item.academic_group_id) === form.data.academic_group_id);
+   const locked = Boolean(current?.charges_count);
+
+   return <Card className="space-y-4 border border-border/70 p-5">
+      <SectionHeading title="Set class tuition" description="Set the tuition once per period for each class, stream or programme roster. The system adds it for current and future learners in that roster if they have no fees recorded for the period." />
+      <form className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4" onSubmit={event => {
+         event.preventDefault();
+         form.post('/dashboard/school-academics/class-tuition', { preserveScroll: true });
+      }}>
+         <PeriodPicker idPrefix="class-tuition" periods={periods} value={form.data.academic_period_id} error={form.errors.academic_period_id} onChange={value => {
+            form.clearErrors();
+            form.setData({ academic_period_id: value, academic_group_id: '', amount_ugx: '', due_on: '' });
+         }} />
+         <div className="space-y-2">
+            <Label htmlFor="class-tuition-group">Class or programme roster</Label>
+            <select id="class-tuition-group" className="h-9 w-full rounded-md border bg-background px-3 text-sm" required disabled={!period} value={form.data.academic_group_id} onChange={event => {
+               const existing = plans.find(item => String(item.academic_group_id) === event.target.value);
+               form.clearErrors();
+               form.setData({ ...form.data, academic_group_id: event.target.value, amount_ugx: existing ? String(existing.amount_ugx) : '', due_on: existing?.due_on?.slice(0, 10) ?? '' });
+            }}>
+               <option value="">Choose a roster</option>
+               {tuitionGroups.filter(group => group.level_snapshot === period?.level).map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
+            </select>
+            <InputError message={form.errors.academic_group_id} />
+         </div>
+         <div className="space-y-2">
+            <Label htmlFor="class-tuition-amount">Tuition per learner (UGX)</Label>
+            <Input id="class-tuition-amount" type="number" min="1" max="1000000000" step="1" required readOnly={locked} value={form.data.amount_ugx} onChange={event => form.setData('amount_ugx', event.target.value)} />
+            <InputError message={form.errors.amount_ugx} />
+         </div>
+         <div className="space-y-2">
+            <Label htmlFor="class-tuition-due">Due date (optional)</Label>
+            <Input id="class-tuition-due" type="date" readOnly={locked} value={form.data.due_on} onChange={event => form.setData('due_on', event.target.value)} />
+            <InputError message={form.errors.due_on} />
+         </div>
+         <Button type="submit" className="w-fit" disabled={form.processing || !form.data.academic_group_id || locked}>Save class tuition</Button>
+         {locked && <p className="text-sm text-muted-foreground sm:col-span-2 xl:col-span-3">Tuition is locked after the first learner charge is issued.</p>}
+      </form>
+      {plans.length > 0 && <ul className="divide-y rounded-lg border px-3 text-sm">
+         {plans.map(plan => <li key={plan.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <span className="font-medium">{plan.group.name}</span>
+            <span>{formatUgx(plan.amount_ugx)} · {plan.charges_count ?? 0} learners charged</span>
+         </li>)}
+      </ul>}
+   </Card>;
+}
 
 function StudentPicker({
    idPrefix,
@@ -187,7 +240,7 @@ function PeriodPicker({
             <option value="">Choose an academic period</option>
             {periods.map((period) => (
                <option key={period.id} value={period.id}>
-                  {period.name}
+                  {period.name} · {period.starts_on.slice(0, 10)} to {period.ends_on.slice(0, 10)}
                </option>
             ))}
          </select>
@@ -539,7 +592,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
    const can = (permission: string) => permissions.includes(permission);
    const tasks = [
       ...(can('institution.academics.manage') ? [{ id: 'terms', label: 'Academic periods' } as const] : []),
-      ...(can('finance.dashboard.view') || can('finance.statements.view') ? [{ id: 'payments', label: 'Charges & payments' } as const] : []),
+      ...(can('finance.dashboard.view') || can('finance.statements.view') || can('finance.charges.manage') ? [{ id: 'payments', label: 'Charges & payments' } as const] : []),
       ...(can('finance.access-policy.manage') || can('reports.access.override') ? [{ id: 'access', label: 'Report access' } as const] : []),
    ];
    const [task, setTask] = useState<'terms' | 'payments' | 'access'>(tasks[0]?.id ?? 'access');
@@ -699,13 +752,15 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
             </Card>}
          </div>
          <div className="space-y-5" hidden={task !== 'payments'}>
+         {can('finance.charges.manage') && <ClassTuition periods={periods} tuitionGroups={props.tuitionGroups} tuitionPlans={props.tuitionPlans} />}
          {can('finance.statements.view') && <p className="text-sm text-muted-foreground">Confirmed collections across periods <strong className="ml-2 text-foreground">{formatUgx(Number(props.paymentTotals.confirmed ?? 0))}</strong></p>}
          <div className="grid gap-5 xl:grid-cols-2">
 
-               {can('finance.charges.manage') && <Card className="gap-0 border border-border/70 p-5">
+               {can('finance.charges.manage') && <details open={Object.keys(chargeForm.errors).length > 0} className="rounded-xl border border-border/70 bg-card p-5">
+               <summary className="cursor-pointer font-semibold">Add a one-off charge</summary>
                <div className="mb-5 flex items-center gap-3">
                   <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><Coins className="h-5 w-5" aria-hidden="true" /></span>
-                  <SectionHeading title="Issue a student charge" description="Each charge is recorded against one student and one academic period." />
+                  <SectionHeading title="Issue a student charge" description="Add a fee one learner owes, such as an individual transport charge." />
                </div>
                <form
                   className="space-y-4"
@@ -738,12 +793,12 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                   </Button>
                   {periods.length === 0 && <p className="text-sm text-muted-foreground">Create an academic period first.</p>}
                </form>
-            </Card>}
+            </details>}
 
             {can('finance.payments.record') && <Card className="gap-0 border border-border/70 p-5">
                <div className="mb-5 flex items-center gap-3">
                   <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><Wallet className="h-5 w-5" aria-hidden="true" /></span>
-                  <SectionHeading title="Record a verified payment" description="Use this for cash, bank, or reconciled mobile-money receipts." />
+                  <SectionHeading title="Record a payment" description="Use this after receiving money. Enter the receipt or transaction reference and choose the term it pays for." />
                </div>
                <form
                   className="space-y-4"
@@ -775,7 +830,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                      <InputError message={paymentForm.errors.reference} />
                   </div>
                   <Button type="submit" disabled={paymentForm.processing || periods.length === 0}>
-                     {paymentForm.processing ? 'Posting…' : 'Post and allocate payment'}
+                   {paymentForm.processing ? 'Saving…' : 'Save payment'}
                   </Button>
                </form>
             </Card>}
@@ -846,7 +901,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
 
          <div className="space-y-5" hidden={task !== 'payments'}>
          {can('finance.dashboard.view') && <Card className="border border-border/70 p-5">
-            <SectionHeading title="Payment reconciliation" description="Repeated confirmation of the same reference does not credit the ledger twice." />
+            <SectionHeading title="Payment reconciliation" description="Match a pending entry to a cash receipt, bank statement or mobile-money transaction. Confirmed payments reduce the balance once." />
             <div className="mt-4 divide-y">
                {props.payments.map((payment) => (
                   <PaymentEntry
@@ -861,7 +916,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
          </Card>}
 
          {can('finance.statements.view') && <Card className="border border-border/70 p-5">
-            <SectionHeading title="Recent student charges" description="Every fee item remains attached to its original student and academic period." />
+            <SectionHeading title="Recent student charges" description="These rows show what each learner was billed for a period. Check the learner’s fee statement for what is still owed." />
             <div className="mt-4 overflow-x-auto">
                <table className="w-full min-w-[560px] text-sm">
                   <thead className="border-b bg-muted/50 text-left text-muted-foreground">

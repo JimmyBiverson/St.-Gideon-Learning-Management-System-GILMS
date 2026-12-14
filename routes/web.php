@@ -100,6 +100,9 @@ Route::middleware(['web'])->group(function () {
             Route::post('charges', [SchoolFinanceController::class, 'storeCharge'])
                 ->middleware('institution.permission:finance.charges.manage')
                 ->name('charges.store');
+            Route::post('class-tuition', [SchoolFinanceController::class, 'storeClassTuition'])
+                ->middleware('institution.permission:finance.charges.manage')
+                ->name('class-tuition.store');
             Route::post('payments', [SchoolFinanceController::class, 'storePayment'])
                 ->middleware('institution.permission:finance.payments.record')
                 ->name('payments.store');

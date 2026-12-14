@@ -44,8 +44,11 @@ const SMTP = ({ smtp }: Props) => {
                <div className="mb-5 space-y-1">
                   <h2 className="font-semibold">Notification email delivery</h2>
                   <p className="text-sm text-muted-foreground">
-                     Use a sender address authorized by your SMTP provider. For a school-domain address, verify SPF, DKIM and DMARC with that provider. Test with a mailbox you control to check inbox placement.
+                     Use a school-domain sender verified by your SMTP provider. Send a test notification to a Gmail mailbox you control. In Gmail, open Show original and check that SPF, DKIM and DMARC pass and that the authenticated domain aligns with the From address.
                   </p>
+                  {smtp.fields.mail_from_address?.trim().toLowerCase().endsWith('@gmail.com') && (
+                     <p className="text-sm text-muted-foreground">The saved sender uses gmail.com. For a GILMS school-domain sender, first verify the school domain with your email provider and configure the DNS records it supplies.</p>
+                  )}
                </div>
                <Form
                   {...smtpUpdate.form(Number(smtp.id))}
