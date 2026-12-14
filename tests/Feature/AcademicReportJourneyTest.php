@@ -10,6 +10,7 @@ use App\Models\InstitutionTeachingAssignment;
 use App\Models\Instructor;
 use App\Models\StudentFeeCharge;
 use App\Models\User;
+use App\Notifications\CourseActivityNotification;
 use App\Notifications\VerifyEmailNotification;
 use App\Services\InstitutionRoleCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,9 +38,19 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     $admin = $staff('admin');
     $teacher = $staff('instructor');
     $bursar = $staff('student');
+    $examsOfficer = $staff('instructor');
+    $otherSchoolAdmin = User::factory()->create(['role' => 'admin', 'status' => 1]);
+    $otherSchoolAdmin->institutionMemberships()->firstOrCreate(
+        ['institution_id' => Institution::factory()->create(['academic_level' => 'primary'])->id],
+        ['status' => 'active', 'is_default' => true],
+    );
+    config(['notifications.email_admins' => true]);
     app(InstitutionRoleCatalog::class)->provision($school);
     $this->actingAs($admin)->put(route('institution-access.users.roles.update', $bursar), [
         'role_ids' => [$school->roles()->where('key', 'bursar')->sole()->id],
+    ])->assertSessionHasNoErrors();
+    $this->put(route('institution-access.users.roles.update', $examsOfficer), [
+        'role_ids' => [$school->roles()->where('key', 'exams_officer')->sole()->id],
     ])->assertSessionHasNoErrors();
     $group = InstitutionAcademicGroup::factory()->create([
         'institution_id' => $school->id, 'name' => 'Primary 6 Blue', 'group_type' => 'class',
@@ -140,6 +151,12 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
         ],
     ])->assertSessionHasNoErrors();
     $marks = InstitutionAcademicMarkSubmission::where('student_id', $student->id)->pluck('id')->all();
+    Notification::assertSentToTimes($admin, CourseActivityNotification::class, 1);
+    Notification::assertSentTo($admin, CourseActivityNotification::class,
+        fn ($notice, $channels) => $channels === ['database', 'mail']
+            && $notice->toArray($admin)['title'] === 'Exam marks awaiting review');
+    Notification::assertSentToTimes($examsOfficer, CourseActivityNotification::class, 1);
+    Notification::assertNotSentTo([$bursar, $otherSchoolAdmin, $teacher, $student], CourseActivityNotification::class);
     expect($marks)->toHaveCount(2);
     expect($scheduledPaper->fresh()->instructions)->toBe('Bring a pencil.');
     expect(\App\Models\InstitutionPhysicalExam::where('teaching_assignment_id', $assignment->id)->count())->toBe(2);
@@ -159,6 +176,8 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     foreach (['submit', 'review', 'approve', 'publish'] as $step) {
         $this->actingAs($admin)->post(route('school-academics.reports.'.$step, $report))->assertSessionHasNoErrors();
     }
+    Notification::assertSentTo($examsOfficer, CourseActivityNotification::class,
+        fn ($notice) => $notice->toArray($examsOfficer)['title'] === 'Report card awaiting review');
     expect($report->fresh()->status)->toBe('published')->and($report->results[0]['grade'])->toBe('D1');
 
     $this->actingAs($bursar)->post(route('school-academics.class-tuition.store'), $tuition)->assertSessionHasNoErrors();
@@ -180,6 +199,10 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     expect(app(\App\Services\AcademicReportAccessService::class)->accessDecision($student, $period->id)['balance_ugx'])->toBe(50000);
     $this->actingAs($bursar)->put($clearance, $policy + ['reset' => true])->assertSessionHas('success');
     $this->actingAs($student)->get($pdf)->assertForbidden();
+    $this->actingAs($admin)->post(route('school-academics.payments.store'), $ledger + [
+        'amount_ugx' => 50000, 'method' => 'bank', 'reference' => 'final-'.$key,
+    ])->assertSessionHasNoErrors();
+    $this->actingAs($student)->get($pdf)->assertOk()->assertHeader('Content-Type', 'application/pdf');
 });
 
 it('saves school grades once and reuses term fee rules without changing historical reports', function () {

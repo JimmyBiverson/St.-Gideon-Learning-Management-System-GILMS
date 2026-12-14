@@ -18,6 +18,7 @@ use App\Services\ReportCardTemplate;
 use Illuminate\Support\Facades\DB;
 use App\Services\AcademicReportAccessService;
 use App\Services\InstitutionRoleAccess;
+use App\Services\NotificationAudienceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -508,7 +509,7 @@ class SchoolReportController extends Controller
             'rows.*.student_id' => ['required', 'integer', 'distinct'],
             'rows.*.score' => ['required', 'numeric', 'min:0', 'max:999999.99', 'decimal:0,2'],
         ]);
-        DB::transaction(function () use ($request, $data, $marks): void {
+        $institutionId = DB::transaction(function () use ($request, $data, $marks): ?int {
             $drafts = collect();
             foreach (collect($data['rows'])->sortBy('student_id') as $row) {
                 $draft = $marks->saveDraft($request->user(), (int) $data['teaching_assignment_id'], (int) $row['student_id'],
@@ -516,7 +517,7 @@ class SchoolReportController extends Controller
                 $drafts->push($draft);
             }
             if (! $data['submit_sheet']) {
-                return;
+                return null;
             }
             $eligible = $marks->eligibleLearners($drafts->first()->teachingAssignment)->pluck('id');
             $lockedStudents = InstitutionAcademicMarkSubmission::where('physical_exam_id', $data['physical_exam_id'])
@@ -527,7 +528,12 @@ class SchoolReportController extends Controller
             foreach ($drafts as $draft) {
                 $marks->submit($draft->id, $request->user());
             }
+
+            return $drafts->first()->institution_id;
         });
+        if ($institutionId !== null) {
+            app(NotificationAudienceService::class)->academicReviewRequested($institutionId, $request->user());
+        }
 
         return back()->with('success', $data['submit_sheet'] ? 'Marksheet submitted for review.' : 'Marksheet saved as a draft.');
     }
@@ -813,7 +819,8 @@ class SchoolReportController extends Controller
     ): RedirectResponse {
         $teacher = $request->user();
         abort_unless($teacher instanceof User, 401);
-        $marks->submit($submission->id, $teacher);
+        $submitted = $marks->submit($submission->id, $teacher);
+        app(NotificationAudienceService::class)->academicReviewRequested($submitted->institution_id, $teacher);
 
         return back()->with('success', 'Mark submitted for academic moderation.');
     }
@@ -878,7 +885,8 @@ class SchoolReportController extends Controller
             403,
         );
 
-        $reports->submit($report->id, request()->user());
+        $reports->submit($report->id, $actor);
+        app(NotificationAudienceService::class)->academicReviewRequested($institution->id, $actor, reportCard: true);
 
         return back()->with('success', 'Academic report submitted for approval.');
     }

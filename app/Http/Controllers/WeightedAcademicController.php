@@ -10,6 +10,7 @@ use App\Models\InstitutionPhysicalExam;
 use App\Models\InstitutionTeachingAssignment;
 use App\Services\AcademicMarkSubmissionService;
 use App\Services\InstitutionRoleAccess;
+use App\Services\NotificationAudienceService;
 use App\Services\WeightedAcademicResults;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -94,6 +95,10 @@ class WeightedAcademicController extends Controller
                 }
             }
         });
+
+        if ($data['submit_sheet']) {
+            app(NotificationAudienceService::class)->academicReviewRequested($institution->id, $actor);
+        }
 
         return back()->with('success', $data['submit_sheet'] ? 'Assessment marks submitted for review.' : 'Assessment drafts saved.');
     }
