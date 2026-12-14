@@ -311,11 +311,14 @@ class SchoolReportController extends Controller
             'assignments' => $assignments,
             'examAssignments' => $examAssignments->map(fn ($assignment) => [
                 'id' => $assignment->id,
-                'label' => "{$assignment->academicPeriod->name} · {$assignment->group_name_snapshot} · {$assignment->learning_area}"
-                    .($assignment->lmsCourse && $assignment->lmsCourse->title !== $assignment->learning_area ? " ({$assignment->lmsCourse->title})" : ''),
+                'label' => ($assignment->lmsCourse?->title ?? $assignment->learning_area)
+                    ." · {$assignment->group_name_snapshot} · {$assignment->academicPeriod->name}",
                 'teacher_id' => $assignment->teacher_user_id,
                 'assessments' => $assignment->academicPeriod->grading_rules['weighted']['assessments'] ?? [],
-                'physical_exams' => $physicalExams->get($assignment->id, collect())->map->only(['id', 'title', 'maximum_score', 'assessment_code'])->values(),
+                'physical_exams' => $physicalExams->get($assignment->id, collect())->map(fn ($exam) => [
+                    ...$exam->only(['id', 'title', 'maximum_score', 'assessment_code', 'instructions']),
+                    'scheduled_on' => $exam->scheduled_on?->toDateString(),
+                ])->values(),
             ])->values(),
             'markSubmissions' => $submissionCards,
             'reviewQueue' => $reviewQueue->map($submissionCard)->values(),

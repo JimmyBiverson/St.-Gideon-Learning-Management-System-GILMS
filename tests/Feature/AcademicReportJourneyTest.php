@@ -67,6 +67,11 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
         'learning_area' => 'English Language', 'lms_course_id' => $course->id,
     ])->assertSessionHasNoErrors();
     $assignment = InstitutionTeachingAssignment::where('academic_period_id', $period->id)->sole();
+    $this->postJson(route('school-academics.rosters.teaching-assignments.store'), [
+        'teacher_user_id' => $teacher->id, 'academic_period_id' => $period->id, 'academic_group_id' => $group->id,
+        'learning_area' => 'Second English name', 'lms_course_id' => $course->id,
+    ])->assertUnprocessable()->assertJsonValidationErrors('lms_course_id')
+        ->assertJsonPath('errors.lms_course_id.0', "English is already assigned to {$teacher->name} for Primary 6 Blue in Test Term I. Use that assignment to create the exam in Academic reports → Exams & marks.");
     $this->post(route('logout'))->assertRedirect();
 
     $email = "report-journey-{$key}@example.test";
@@ -96,12 +101,15 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     $this->get($subjects)->assertInertia(fn ($page) => $page->where('primaryCatalog.subjects.0.registered', true));
     $this->actingAs($teacher)->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
         ->where('assignments.0.id', $assignment->id)->where('assignments.0.learners.0.id', $student->id)
-        ->where('examAssignments.0.label', fn ($label) => str_contains($label, 'English Language (English)')));
+        ->where('examAssignments.0.label', 'English · Primary 6 Blue · Test Term I'));
     $this->post(route('school-academics.physical-exams.store'), [
         'exam_assignment_id' => $assignment->id, 'assessment_code' => 'MOT',
         'exam_date' => '2027-02-01', 'exam_instructions' => 'Bring a pencil.',
     ])->assertSessionHasNoErrors()->assertRedirectContains('#weighted-marks');
     $scheduledPaper = \App\Models\InstitutionPhysicalExam::where('teaching_assignment_id', $assignment->id)->sole();
+    $this->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
+        ->where('examAssignments.0.physical_exams.0.scheduled_on', '2027-02-01')
+        ->where('examAssignments.0.physical_exams.0.instructions', 'Bring a pencil.'));
     $this->actingAs($student)->get(route('student.index', 'exams'))->assertInertia(fn ($page) => $page
         ->where('physicalExams.0.title', 'MOT')->where('physicalExams.0.instructions', 'Bring a pencil.'));
 

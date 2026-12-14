@@ -14,7 +14,7 @@ After a period ends, learners can open **Subjects → Revision library**, select
 
 ## Marks, review and printing
 
-Teachers open **Academic reports → Exams & marks**. Under **Physical exams**, choose the class and subject. For a weighted term, choose the configured assessment, such as MOT or EOT, and save the date and instructions. The same assessment appears on the weighted marksheet. Choose the class and subject, enter scores, then save a draft or submit for review. To import XLSX marks, use LIN as the first header and the assessment codes as the remaining headers. Format LIN cells as text to preserve leading zeros.
+Teachers open **Academic reports → Exams & marks → Physical exams**. In **Assigned subject**, choose the subject, class and term. For a weighted term, choose MOT or EOT and select **Save assessment schedule**. The marksheet below uses the same selection. After the exam, enter scores, then save a draft or submit for review. To import XLSX marks, use LIN as the first header and the assessment codes as the remaining headers. Format LIN cells as text to preserve leading zeros.
 
 Prepare the draft reports for the entire cohort together before publishing to establish comparable positions. Staff review, approve and publish in Results, moderation & reports. Reports show both ranked and enrolled counts. Published positions stay fixed for that revision.
 

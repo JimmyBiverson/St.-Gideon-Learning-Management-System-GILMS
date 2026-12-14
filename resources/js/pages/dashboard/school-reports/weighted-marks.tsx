@@ -9,22 +9,14 @@ type Cell = { state: 'pending' | 'completed' | 'absent' | 'exempted'; score: str
 const states = ['pending', 'completed', 'absent', 'exempted'] as const;
 const key = (id: number, code: string) => `${id}:${code}`;
 
-export default function WeightedMarks({ assignments, selectedAssignment }: { assignments: Assignment[]; selectedAssignment: string }) {
-   const weighted = assignments.filter(row => row.weighted);
-   const [id, setId] = useState(weighted.find(row => String(row.id) === selectedAssignment)?.id.toString() ?? weighted[0]?.id.toString() ?? '');
-   if (weighted.length === 0) return null;
-   const assignment = weighted.find(row => String(row.id) === id);
+export default function WeightedMarks({ assignment }: { assignment: Assignment }) {
    return <section id="weighted-marks" className="scroll-mt-24 space-y-3 rounded-xl border bg-card p-5">
       <h2 className="font-semibold">Weighted assessment marksheet</h2>
-      <p className="text-sm text-muted-foreground">Choose your class and subject, type the assessment scores, then save a draft or submit for review.</p>
-      <label className="grid max-w-2xl gap-1 text-sm">Academic year, term, class and subject
-         <select className="h-10 rounded border bg-background px-3" value={id} onChange={event => setId(event.target.value)}>
-            {weighted.map(row => <option key={row.id} value={row.id}>{row.period_name} · {row.group_name} · {row.learning_area}</option>)}
-         </select>
-      </label>
-      {assignment && (assignment.learners.length
+      <p className="text-sm font-medium">{assignment.subject_title ?? assignment.learning_area} · {assignment.group_name} · {assignment.period_name}</p>
+      <p className="text-sm text-muted-foreground">Enter marks after the exam. Learners appear here after enrolling in this subject for the selected term.</p>
+      {assignment.learners.length
          ? <Sheet key={assignment.id} assignment={assignment} />
-         : <p className="text-sm text-muted-foreground">No learners have registered for this subject and term yet. Check the selected class or ask the school office to verify the subject link.</p>)}
+         : <p className="text-sm text-muted-foreground">No learners have registered for this subject and term yet. You can still schedule the exam above.</p>}
    </section>;
 }
 

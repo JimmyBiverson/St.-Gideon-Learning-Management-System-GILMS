@@ -193,25 +193,35 @@ function PhysicalExamActions({ exam }: { exam: PhysicalExam }) {
    </>;
 }
 
-function PhysicalExamSetup({ choices, markableIds, onSelect }: { choices: ExamAssignment[]; markableIds: number[]; onSelect: (assignment: string, exam: PhysicalExam) => void }) {
-   const form = useForm({ exam_assignment_id: '', assessment_code: '', exam_title: '', exam_maximum: '100', exam_date: '', exam_instructions: '' });
-   const selected = choices.find(choice => String(choice.id) === form.data.exam_assignment_id);
+function PhysicalExamSetup({ choices, assignmentId, markableIds, onChooseSubject, onSelect }: {
+   choices: ExamAssignment[]; assignmentId: string; markableIds: number[];
+   onChooseSubject: (assignment: string) => void;
+   onSelect: (assignment: string, exam: PhysicalExam) => void;
+}) {
+   const form = useForm({ assessment_code: '', exam_title: '', exam_maximum: '100', exam_date: '', exam_instructions: '' });
+   const selected = choices.find(choice => String(choice.id) === assignmentId);
    const weighted = Boolean(selected?.assessments.length);
 
    return <Card id="physical-exams" className="scroll-mt-24 space-y-3 p-5">
       <h2 className="font-semibold">Physical exams</h2>
-      <p className="text-sm text-muted-foreground">Choose a class and subject. For a weighted term, select its assessment, such as MOT or EOT, then add the date and instructions for learners.</p>
+      <p className="text-sm text-muted-foreground">Select the subject the school assigned to you. The list shows the subject first, followed by the class and term.</p>
       {choices.length === 0 ? <p className="text-sm text-muted-foreground">Set up an active teaching assignment in Academic rosters before creating an exam.</p>
       : <form className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_2fr_1fr_auto]" onSubmit={event => {
          event.preventDefault();
+         if (!selected) return;
+         form.transform(data => ({ ...data, exam_assignment_id: selected.id }));
          form.post(`${academicUrl}/physical-exams`, { preserveScroll: true, onSuccess: () => form.reset('exam_title', 'exam_date', 'exam_instructions') });
       }}>
-         <label className="space-y-1 text-sm">Class and learning area
-            <select required className={fieldClass} value={form.data.exam_assignment_id} onChange={event => form.setData({ ...form.data, exam_assignment_id: event.target.value, assessment_code: '' })}>
-               <option value="">Select a teaching assignment</option>
-               {choices.map(choice => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
+         <label className="space-y-1 text-sm sm:col-span-2 lg:col-span-4">Assigned subject
+            <select required className={fieldClass} value={assignmentId} onChange={event => {
+               form.resetAndClearErrors();
+               onChooseSubject(event.target.value);
+            }}>
+               <option value="">Choose a subject, class and term</option>
+               {[...choices].sort((a, b) => a.label.localeCompare(b.label)).map(choice => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
             </select>
          </label>
+         {selected && <>
          {weighted ? <label className="space-y-1 text-sm">Assessment
             <select required className={fieldClass} value={form.data.assessment_code} onChange={event => form.setData('assessment_code', event.target.value)}>
                <option value="">Choose an assessment</option>
@@ -225,17 +235,18 @@ function PhysicalExamSetup({ choices, markableIds, onSelect }: { choices: ExamAs
             <Input required type="number" step="0.01" min={1} max={999999.99} value={form.data.exam_maximum} onChange={event => form.setData('exam_maximum', event.target.value)} />
          </label>
          </>}
-         <Button type="submit" disabled={form.processing}>{weighted ? 'Save assessment schedule' : 'Create physical exam'}</Button>
          <label className="space-y-1 text-sm">Exam date (optional)
             <Input type="date" value={form.data.exam_date} onChange={event => form.setData('exam_date', event.target.value)} />
          </label>
          <label className="space-y-1 text-sm lg:col-span-3">Instructions for learners (optional)
             <Input maxLength={2000} value={form.data.exam_instructions} onChange={event => form.setData('exam_instructions', event.target.value)} />
          </label>
+         <Button type="submit" className="w-fit" disabled={form.processing}>{weighted ? 'Save assessment schedule' : 'Create physical exam'}</Button>
          {Object.entries(form.errors).map(([key, message]) => <InputError key={key} message={message} />)}
+         </>}
       </form>}
       {selected && <div className="space-y-2">
-         {selected.physical_exams.length === 0 && <p className="text-sm text-muted-foreground">No physical exams for this assignment yet.</p>}
+         {selected.physical_exams.length === 0 && <p className="text-sm text-muted-foreground">No exams have been scheduled for this subject, class and term.</p>}
          {selected.physical_exams.map(exam => <div className="flex flex-wrap items-center gap-2 rounded-lg border p-2" key={exam.id}>
             {markableIds.includes(selected.id) && (!weighted || exam.assessment_code)
             ? <Button type="button" variant="outline" onClick={() => onSelect(String(selected.id), exam)}>
@@ -496,6 +507,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
    const [studentId, setStudentId] = useState('');
    const [selectedReview, setSelectedReview] = useState<number[]>([]);
    const [sheet, setSheet] = useState(props.initialSheet);
+   const selectedMarksAssignment = assignments.find(row => String(row.id) === sheet.assignment);
    const tasks = [
       ...(can('reports.submit') || can('institution.academics.manage') ? [{ id: 'marks', label: 'Exams & marks' } as const] : []),
       ...(can('reports.approve') ? [{ id: 'review', label: 'Review marks' } as const] : []),
@@ -619,12 +631,14 @@ const SchoolReports = (props: SchoolReportsProps) => {
          </div>
          <div className="space-y-4" hidden={task !== 'marks'}>
          {(can('institution.academics.manage') || can('reports.submit')) &&
-            <PhysicalExamSetup choices={props.examAssignments} markableIds={assignments.map(row => row.id)} onSelect={(assignment, exam) => {
+            <PhysicalExamSetup choices={props.examAssignments} assignmentId={sheet.assignment} markableIds={assignments.map(row => row.id)}
+               onChooseSubject={assignment => selectSheet(assignment, '')} onSelect={(assignment, exam) => {
                selectSheet(assignment, String(exam.id));
                document.getElementById(exam.assessment_code ? 'weighted-marks' : 'physical-mark-entry')?.scrollIntoView({ block: 'start' });
             }} />}
-         {can('reports.submit') && <WeightedMarks key={sheet.assignment} selectedAssignment={sheet.assignment} assignments={assignments} />}
-         {can('reports.submit') && assignments.some(row => !row.weighted) && <Marksheet assignments={assignments.filter(row => !row.weighted)} selection={sheet} onSelect={selectSheet} />}
+         {selectedMarksAssignment?.weighted && <WeightedMarks key={sheet.assignment} assignment={selectedMarksAssignment} />}
+         {selectedMarksAssignment && !selectedMarksAssignment.weighted && selectedMarksAssignment.physical_exams.length > 0 &&
+            <Marksheet assignment={selectedMarksAssignment} examId={sheet.exam} onSelectExam={exam => selectSheet(sheet.assignment, exam)} />}
          {can('reports.submit') && (
             <details className="rounded-xl border bg-card p-5">
                <summary className="cursor-pointer font-semibold">Earlier marks and individual corrections</summary>

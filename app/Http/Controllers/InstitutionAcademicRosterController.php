@@ -425,9 +425,7 @@ class InstitutionAcademicRosterController extends Controller
 
         DB::transaction(function () use ($institution, $actor, $teacher, $period, $group, $learningArea, $activeAreaKey, $data, $courseId): void {
             AcademicPeriod::query()->lockForUpdate()->findOrFail($period->id);
-            if ($courseId && $period->teachingAssignments()->where('is_active', true)->where('lms_course_id', $courseId)->exists()) {
-                throw ValidationException::withMessages(['lms_course_id' => 'This subject is already linked to an assignment in the selected period.']);
-            }
+            $this->ensureSubjectLinkAvailable($period->id, $courseId);
             $assignment = InstitutionTeachingAssignment::query()->create([
                 'institution_id' => $institution->id,
                 'academic_period_id' => $period->id,
@@ -547,11 +545,7 @@ class InstitutionAcademicRosterController extends Controller
             if ($locked->lms_course_id && ($hasRegistrations || $locked->markSubmissions()->exists())) {
                 throw ValidationException::withMessages(['lms_course_id' => 'This subject already has registrations or marks. Keep its link for this period.']);
             }
-            if ($courseId && InstitutionTeachingAssignment::query()->where('institution_id', $institution->id)
-                ->where('academic_period_id', $locked->academic_period_id)->where('is_active', true)
-                ->where('lms_course_id', $courseId)->whereKeyNot($locked->id)->exists()) {
-                throw ValidationException::withMessages(['lms_course_id' => 'This subject is already linked to an assignment in the selected period.']);
-            }
+            $this->ensureSubjectLinkAvailable($locked->academic_period_id, $courseId, $locked->id);
             $locked->update(['lms_course_id' => $courseId]);
             $this->audit($institution, $request->user(), $locked->teacher_user_id, 'teaching_assignment.subject_linked', [
                 'assignment_id' => $locked->id, 'lms_course_id' => $courseId,
@@ -559,6 +553,23 @@ class InstitutionAcademicRosterController extends Controller
         });
 
         return back()->with('success', $courseId ? 'Subject linked to the teaching assignment.' : 'Subject link removed.');
+    }
+
+    private function ensureSubjectLinkAvailable(int $periodId, ?int $courseId, ?int $except = null): void
+    {
+        if ($courseId === null) {
+            return;
+        }
+        $linked = InstitutionTeachingAssignment::query()->where('academic_period_id', $periodId)
+            ->where('is_active', true)->where('lms_course_id', $courseId)
+            ->when($except, fn ($query) => $query->whereKeyNot($except))
+            ->with(['teacher:id,name', 'academicPeriod:id,name', 'lmsCourse:id,title'])->first();
+        if ($linked) {
+            throw ValidationException::withMessages(['lms_course_id' =>
+                "{$linked->lmsCourse->title} is already assigned to {$linked->teacher->name} for {$linked->group_name_snapshot} in {$linked->academicPeriod->name}. "
+                .'Use that assignment to create the exam in Academic reports → Exams & marks.',
+            ]);
+        }
     }
 
     public function deactivateTeachingAssignment(

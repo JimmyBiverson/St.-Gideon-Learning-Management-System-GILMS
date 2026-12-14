@@ -17,35 +17,25 @@ function gradeFor(score: string, scale: GradingScale) {
    })?.grade ?? '—';
 }
 
-export default function Marksheet({ assignments, selection, onSelect }: {
-   assignments: Assignment[];
-   selection: { assignment: string; exam: string };
-   onSelect: (assignment: string, exam: string) => void;
+export default function Marksheet({ assignment, examId, onSelectExam }: {
+   assignment: Assignment;
+   examId: string;
+   onSelectExam: (exam: string) => void;
 }) {
-   const assignment = assignments.find(row => String(row.id) === selection.assignment);
-   const exam = assignment?.physical_exams.find(row => String(row.id) === selection.exam);
+   const exam = assignment.physical_exams.find(row => String(row.id) === examId);
    return <Card id="physical-mark-entry" className="scroll-mt-24 space-y-4 p-5">
       <div><h2 className="font-semibold">Enter physical exam marks</h2>
-         <p className="text-sm text-muted-foreground">Choose the subject and paper once. Enter each learner’s raw mark. Grades are calculated from the academic period’s scale.</p></div>
+         <p className="text-sm font-medium">{assignment.subject_title ?? assignment.learning_area} · {assignment.group_name} · {assignment.period_name}</p>
+         <p className="text-sm text-muted-foreground">Choose the paper and enter each learner’s raw mark. GILMS calculates the grade.</p></div>
       <div className="grid gap-3 sm:grid-cols-2">
-         <label className="space-y-1 text-sm">Subject and class
-            <select className={inputClass} value={selection.assignment} onChange={event => {
-               const choice = assignments.find(row => String(row.id) === event.target.value);
-               onSelect(event.target.value, String(choice?.physical_exams[0]?.id ?? ''));
-            }}>
-               <option value="">Choose a subject</option>
-               {assignments.map(row => <option key={row.id} value={row.id}>{row.subject_title ?? row.learning_area} · {row.group_name} · {row.period_name}</option>)}
-            </select>
-         </label>
          <label className="space-y-1 text-sm">Physical paper
-            <select className={inputClass} value={selection.exam} onChange={event => onSelect(selection.assignment, event.target.value)} disabled={!assignment}>
+            <select className={inputClass} value={examId} onChange={event => onSelectExam(event.target.value)}>
                <option value="">Choose a paper</option>
-               {assignment?.physical_exams.map(row => <option key={row.id} value={row.id}>{row.title} · {Number(row.maximum_score)} points</option>)}
+               {assignment.physical_exams.map(row => <option key={row.id} value={row.id}>{row.title} · {Number(row.maximum_score)} points</option>)}
             </select>
          </label>
       </div>
-      {assignment && !exam && <p className="text-sm text-muted-foreground">Create or select a paper under Physical exams on this page.</p>}
-      {assignment && exam && <MarkRows key={`${assignment.id}:${exam.id}`} assignment={assignment} exam={exam} />}
+      {exam && <MarkRows key={`${assignment.id}:${exam.id}`} assignment={assignment} exam={exam} />}
    </Card>;
 }
 
