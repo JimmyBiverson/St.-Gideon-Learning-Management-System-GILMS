@@ -22,6 +22,15 @@ class SchoolFeeLedgerService
         return $this->statementForInstitution($student, $periodId, $this->institutionIdFor($student));
     }
 
+    public function paymentSummary(User $student, AcademicPeriod $period): array
+    {
+        $institutionId = $this->assertStudentPeriodInstitution($student, $period);
+        $totals = $this->statementForInstitution($student, $period->id, $institutionId)['totals'];
+        $totals['available_ugx'] = max(0, $totals['balance_ugx'] - $totals['pending_ugx']);
+
+        return $totals;
+    }
+
     private function statementForInstitution(User $student, ?int $periodId, int $institutionId): array
     {
         $periods = AcademicPeriod::query()
@@ -192,20 +201,7 @@ class SchoolFeeLedgerService
                 ]);
             }
 
-            $statement = $this->statementForInstitution($student, $period->id, $institutionId);
-            $pending = (int) StudentFeePayment::query()
-                ->where('institution_id', $institutionId)
-                ->where('student_id', $student->id)
-                ->where('academic_period_id', $period->id)
-                ->where('status', 'pending')
-                ->sum('amount_ugx');
-            $available = $statement['totals']['balance_ugx'] - $pending;
-
-            if ($amountUgx > $available) {
-                throw ValidationException::withMessages([
-                    'amount_ugx' => 'The payment cannot exceed the remaining amount due after other pending payments.',
-                ]);
-            }
+            $this->assertPaymentFits($student, $period, $amountUgx);
 
             return StudentFeePayment::query()->create([
                 'institution_id' => $institutionId,
@@ -251,6 +247,7 @@ class SchoolFeeLedgerService
                 ]);
             }
 
+            $this->assertPaymentFits($student, $period, $amountUgx);
             $payment = StudentFeePayment::query()->create([
                 'institution_id' => $institutionId,
                 'academic_period_id' => $period->id,
@@ -281,6 +278,15 @@ class SchoolFeeLedgerService
 
             return $this->confirmWithinTransaction($lockedPayment, $confirmedBy);
         });
+    }
+
+    private function assertPaymentFits(User $student, AcademicPeriod $period, int $amountUgx): void
+    {
+        if ($amountUgx > $this->paymentSummary($student, $period)['available_ugx']) {
+            throw ValidationException::withMessages([
+                'amount_ugx' => 'The payment cannot exceed the remaining balance after pending payments. Confirm existing receipts in Payment reconciliation.',
+            ]);
+        }
     }
 
     public function reversePayment(int $paymentId, User $reversedBy, string $reason): StudentFeePayment

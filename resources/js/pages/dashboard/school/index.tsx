@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ClipboardCheck, Coins, FileCheck2, Wallet } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { AcademicFeedback, AcademicTaskNav } from '@/components/academic-task-nav';
 import { Button } from '@/components/ui/button';
@@ -110,6 +110,14 @@ interface SchoolWorkspaceProps extends SharedData {
 const formatUgx = (amount: number) =>
    `UGX ${new Intl.NumberFormat('en-UG').format(amount)}`;
 
+type PaymentSummary = {
+   charged_ugx: number;
+   paid_ugx: number;
+   balance_ugx: number;
+   pending_ugx: number;
+   available_ugx: number;
+};
+
 const SectionHeading = ({
    title,
    description,
@@ -129,6 +137,13 @@ function ClassTuition({ periods, tuitionGroups, tuitionPlans }: Pick<SchoolWorks
    const plans = tuitionPlans.filter(item => item.academic_period_id === period?.id);
    const current = plans.find(item => String(item.academic_group_id) === form.data.academic_group_id);
    const locked = Boolean(current?.charges_count);
+   const earlierRate = (groupId: string) => {
+      const previous = periods.find(item => period && item.starts_on < period.starts_on && item.level === period.level
+         && tuitionPlans.some(plan => plan.academic_period_id === item.id && String(plan.academic_group_id) === groupId));
+      return previous ? { period: previous, plan: tuitionPlans.find(plan => plan.academic_period_id === previous.id
+         && String(plan.academic_group_id) === groupId)! } : undefined;
+   };
+   const suggested = current ? undefined : earlierRate(form.data.academic_group_id);
 
    return <Card className="space-y-4 border border-border/70 p-5">
       <SectionHeading title="Set class tuition" description="Set the tuition once per period for each class, stream or programme roster. The system adds it for current and future learners in that roster if they have no fees recorded for the period." />
@@ -144,8 +159,9 @@ function ClassTuition({ periods, tuitionGroups, tuitionPlans }: Pick<SchoolWorks
             <Label htmlFor="class-tuition-group">Class or programme roster</Label>
             <select id="class-tuition-group" className="h-9 w-full rounded-md border bg-background px-3 text-sm" required disabled={!period} value={form.data.academic_group_id} onChange={event => {
                const existing = plans.find(item => String(item.academic_group_id) === event.target.value);
+               const amount = existing?.amount_ugx ?? earlierRate(event.target.value)?.plan.amount_ugx;
                form.clearErrors();
-               form.setData({ ...form.data, academic_group_id: event.target.value, amount_ugx: existing ? String(existing.amount_ugx) : '', due_on: existing?.due_on?.slice(0, 10) ?? '' });
+               form.setData({ ...form.data, academic_group_id: event.target.value, amount_ugx: amount === undefined ? '' : String(amount), due_on: existing?.due_on?.slice(0, 10) ?? '' });
             }}>
                <option value="">Choose a roster</option>
                {tuitionGroups.filter(group => group.level_snapshot === period?.level).map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
@@ -156,6 +172,7 @@ function ClassTuition({ periods, tuitionGroups, tuitionPlans }: Pick<SchoolWorks
             <Label htmlFor="class-tuition-amount">Tuition per learner (UGX)</Label>
             <Input id="class-tuition-amount" type="number" min="1" max="1000000000" step="1" required readOnly={locked} value={form.data.amount_ugx} onChange={event => form.setData('amount_ugx', event.target.value)} />
             <InputError message={form.errors.amount_ugx} />
+            {suggested && <p className="text-xs text-muted-foreground">Suggested from {suggested.period.name}. Confirm or edit before saving.</p>}
          </div>
          <div className="space-y-2">
             <Label htmlFor="class-tuition-due">Due date (optional)</Label>
@@ -620,6 +637,31 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
       method: 'cash',
       reference: '',
    });
+   const { student_id: paymentStudent, academic_period_id: paymentPeriod } = paymentForm.data;
+   const [paymentLookup, setPaymentLookup] = useState<{ key: string; summary?: PaymentSummary }>();
+   const [paymentRefresh, refreshPayment] = useState(0);
+   const lookupKey = `${paymentStudent}:${paymentPeriod}:${paymentRefresh}`;
+   const lookup = paymentLookup?.key === lookupKey ? paymentLookup : undefined;
+   const paymentSummary = lookup?.summary;
+   const setPaymentData = paymentForm.setData;
+   useEffect(() => {
+      if (!paymentStudent || !paymentPeriod) return;
+      const request = new AbortController();
+      const query = new URLSearchParams({ student_id: paymentStudent, academic_period_id: paymentPeriod });
+      fetch(`/dashboard/school-academics/payments/summary?${query}`, {
+         signal: request.signal, headers: { Accept: 'application/json' },
+      }).then(async response => {
+         if (!response.ok) throw new Error('Fee statement could not be loaded.');
+         return (await response.json()) as PaymentSummary;
+      }).then(summary => {
+         if (request.signal.aborted) return;
+         setPaymentData('amount_ugx', summary.available_ugx > 0 ? String(summary.available_ugx) : '');
+         setPaymentLookup({ key: lookupKey, summary });
+      }).catch(() => {
+         if (!request.signal.aborted) setPaymentLookup({ key: lookupKey });
+      });
+      return () => request.abort();
+   }, [lookupKey, paymentStudent, paymentPeriod, setPaymentData]);
    const reportForm = useForm({
       student_id: '',
       academic_period_id: '',
@@ -804,15 +846,33 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                   className="space-y-4"
                   onSubmit={(event) => {
                      event.preventDefault();
-                     paymentForm.post('/dashboard/school-academics/payments', { preserveScroll: true });
+                     paymentForm.post('/dashboard/school-academics/payments', {
+                        preserveScroll: true,
+                        onSuccess: () => {
+                           paymentForm.setData({ ...paymentForm.data, amount_ugx: '', reference: '' });
+                           refreshPayment(value => value + 1);
+                        },
+                     });
                   }}
                >
-                  <StudentPicker idPrefix="payment" students={students} value={paymentForm.data.student_id} onChange={(value) => paymentForm.setData('student_id', value)} error={paymentForm.errors.student_id} />
-                  <PeriodPicker idPrefix="payment" periods={periods} value={paymentForm.data.academic_period_id} onChange={(value) => paymentForm.setData('academic_period_id', value)} error={paymentForm.errors.academic_period_id} />
+                  <StudentPicker idPrefix="payment" students={students} value={paymentStudent} onChange={value => paymentForm.setData({ ...paymentForm.data, student_id: value, amount_ugx: '', reference: '' })} error={paymentForm.errors.student_id} />
+                  <PeriodPicker idPrefix="payment" periods={periods} value={paymentPeriod} onChange={value => paymentForm.setData({ ...paymentForm.data, academic_period_id: value, amount_ugx: '', reference: '' })} error={paymentForm.errors.academic_period_id} />
+                  {paymentStudent && paymentPeriod && <div aria-live="polite" className="space-y-1 rounded-lg border bg-muted/30 p-3 text-sm">
+                     {!lookup && <p>Loading fee balance…</p>}
+                     {lookup && !paymentSummary && <p>Could not load the fee balance. <button type="button" className="underline" onClick={() => refreshPayment(value => value + 1)}>Retry</button></p>}
+                     {paymentSummary && <>
+                        <p>Term fees <strong>{formatUgx(paymentSummary.charged_ugx)}</strong> · Verified paid <strong>{formatUgx(paymentSummary.paid_ugx)}</strong></p>
+                        <p>Balance due <strong>{formatUgx(paymentSummary.balance_ugx)}</strong></p>
+                        {paymentSummary.pending_ugx > 0 && <p>{formatUgx(paymentSummary.pending_ugx)} awaiting verification. Confirm those receipts in Payment reconciliation.</p>}
+                        {paymentSummary.charged_ugx === 0 ? <p>No fees are billed for this learner and period.</p>
+                           : paymentSummary.available_ugx === 0 && paymentSummary.balance_ugx === 0 ? <p>This learner’s fees are fully paid.</p>
+                           : paymentSummary.available_ugx > 0 && <p>The amount below is prefilled. Enter a lower amount for a partial payment.</p>}
+                     </>}
+                  </div>}
                   <div className="grid gap-4 sm:grid-cols-2">
                      <div className="space-y-2">
                         <Label htmlFor="payment-amount">Amount (UGX)</Label>
-                        <Input id="payment-amount" type="number" min="1" step="1" required value={paymentForm.data.amount_ugx} onChange={(event) => paymentForm.setData('amount_ugx', event.target.value)} />
+                        <Input id="payment-amount" type="number" min="1" max={paymentSummary?.available_ugx} step="1" required disabled={!paymentSummary?.available_ugx} value={paymentForm.data.amount_ugx} onChange={(event) => paymentForm.setData('amount_ugx', event.target.value)} />
                         <InputError message={paymentForm.errors.amount_ugx} />
                      </div>
                      <div className="space-y-2">
@@ -829,7 +889,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                      <Input id="payment-reference" required maxLength={120} value={paymentForm.data.reference} onChange={(event) => paymentForm.setData('reference', event.target.value)} />
                      <InputError message={paymentForm.errors.reference} />
                   </div>
-                  <Button type="submit" disabled={paymentForm.processing || periods.length === 0}>
+                  <Button type="submit" disabled={paymentForm.processing || !paymentSummary?.available_ugx}>
                    {paymentForm.processing ? 'Saving…' : 'Save payment'}
                   </Button>
                </form>

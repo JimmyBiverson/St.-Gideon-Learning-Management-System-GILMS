@@ -20,6 +20,7 @@ use App\Services\ClassTuitionService;
 use App\Services\InstitutionRoleAccess;
 use App\Services\SchoolFeeLedgerService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -39,7 +40,7 @@ class SchoolFinanceController extends Controller
         $canViewPayments = in_array('finance.dashboard.view', $permissions, true);
         $canManageCharges = in_array('finance.charges.manage', $permissions, true);
         $canFindStudents = array_intersect([
-            'finance.statements.view', 'finance.access-policy.manage', 'institution.academics.manage', 'finance.charges.manage',
+            'finance.statements.view', 'finance.access-policy.manage', 'institution.academics.manage', 'finance.charges.manage', 'finance.payments.record',
         ], $permissions) !== [];
         $studentSearch = trim((string) $request->query('student_search', ''));
 
@@ -447,6 +448,22 @@ class SchoolFinanceController extends Controller
         );
 
         return back()->with('success', 'Fee charge issued to the student ledger.');
+    }
+
+    public function paymentSummary(Request $request, InstitutionRoleAccess $access, SchoolFeeLedgerService $ledger): JsonResponse
+    {
+        $data = $request->validate([
+            'student_id' => ['required', 'integer'],
+            'academic_period_id' => ['required', 'integer'],
+        ]);
+        $institution = $this->currentInstitution($request, $access);
+        $student = User::students()->active()
+            ->whereHas('institutionMemberships', fn ($query) => $query
+                ->where('institution_id', $institution->id)->where('status', 'active'))
+            ->findOrFail($data['student_id']);
+        $period = AcademicPeriod::where('institution_id', $institution->id)->findOrFail($data['academic_period_id']);
+
+        return response()->json($ledger->paymentSummary($student, $period))->header('Cache-Control', 'private, no-store');
     }
 
     public function storePayment(

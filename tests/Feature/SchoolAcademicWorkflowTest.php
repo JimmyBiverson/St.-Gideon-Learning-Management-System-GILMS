@@ -149,6 +149,12 @@ it('holds a published report while fees remain and releases it after verified pa
 
     publishSchoolReport($this, $report, $admin);
 
+    $paymentDetails = ['student_id' => $student->id, 'academic_period_id' => $period->id];
+    $summary = route('school-academics.payments.summary', $paymentDetails);
+    $this->actingAs($admin)->getJson($summary)->assertOk()
+        ->assertJsonPath('charged_ugx', 600000)->assertJsonPath('available_ugx', 600000);
+    $this->actingAs($student)->getJson($summary)->assertForbidden();
+
     $this->actingAs($student)
         ->get(route('student.reports.show', $report))
         ->assertOk()
@@ -186,6 +192,13 @@ it('holds a published report while fees remain and releases it after verified pa
     ])->assertSessionHasNoErrors();
     expect(StudentFeePayment::query()->where('reference', 'MOMO-UG-001')->count())->toBe(1);
 
+    $this->actingAs($admin)->getJson($summary)->assertOk()
+        ->assertJsonPath('balance_ugx', 600000)->assertJsonPath('pending_ugx', 250000)
+        ->assertJsonPath('available_ugx', 350000);
+    $this->postJson(route('school-academics.payments.store'), $paymentDetails + [
+        'amount_ugx' => 350001, 'method' => 'bank', 'reference' => 'OVER-AVAILABLE',
+    ])->assertUnprocessable()->assertJsonValidationErrors('amount_ugx');
+
     $this->actingAs($admin)
         ->post(route('school-academics.payments.confirm', $pendingPayment))
         ->assertSessionHasNoErrors();
@@ -196,6 +209,9 @@ it('holds a published report while fees remain and releases it after verified pa
         ->where('student_fee_payment_id', $pendingPayment->id)
         ->sum('amount_ugx'))->toBe(250000);
 
+    $this->getJson($summary)->assertOk()->assertJsonPath('paid_ugx', 250000)
+        ->assertJsonPath('pending_ugx', 0)->assertJsonPath('available_ugx', 350000);
+
     $this->post(route('school-academics.payments.store'), [
         'student_id' => $student->id,
         'academic_period_id' => $period->id,
@@ -203,6 +219,8 @@ it('holds a published report while fees remain and releases it after verified pa
         'method' => 'mobile_money',
         'reference' => 'MOMO-UG-002',
     ])->assertSessionHasNoErrors();
+
+    $this->getJson($summary)->assertOk()->assertJsonPath('available_ugx', 0);
 
     $this->actingAs($student)
         ->get(route('student.reports.show', $report))
