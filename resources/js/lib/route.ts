@@ -21,7 +21,7 @@ export function getRouteSegments(url: string): string[] {
       // Check if the url is a relative path starting with '/'
       if (url.startsWith('/')) {
          // For relative paths, just use the path directly
-         pathname = url.split('?')[0]; // Remove query parameters
+         pathname = url.split(/[?#]/)[0];
       } else {
          // For complete URLs, parse with URL constructor
          try {
@@ -29,7 +29,7 @@ export function getRouteSegments(url: string): string[] {
             pathname = urlObj.pathname;
          } catch (error) {
             // If URL parsing fails, try treating it as a relative path
-            pathname = url.split('?')[0];
+            pathname = url.split(/[?#]/)[0];
          }
       }
 

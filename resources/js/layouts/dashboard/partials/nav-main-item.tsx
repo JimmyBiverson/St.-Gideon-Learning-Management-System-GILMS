@@ -12,7 +12,7 @@ import {
    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SidebarMenuButton, useSidebar } from '@/components/ui/sidebar';
-import { routeLastSegment, routeSecondSegment } from '@/lib/route';
+import { getRouteSegments, routeLastSegment, routeSecondSegment } from '@/lib/route';
 import { cn } from '@/lib/utils';
 
 interface NavMainItemProps {
@@ -27,6 +27,8 @@ const NavMainItem = (props: NavMainItemProps) => {
    const { pageRoute } = props;
    const { Icon, name, path, children, slug } = pageRoute;
    const compact = state === 'collapsed';
+   const currentPage = getRouteSegments(page.url).join('/');
+   const isCurrentPage = Boolean(path) && currentPage === getRouteSegments(path).join('/');
 
    // The sidebar lives in a persistent layout, so its mobile drawer survives
    // the visit these links trigger. Dismiss it on the way out, otherwise it
@@ -141,9 +143,10 @@ const NavMainItem = (props: NavMainItemProps) => {
             <Link
                href={path}
                onClick={closeMobileSidebar}
+               aria-current={isCurrentPage ? 'page' : undefined}
                className={cn(
                   compactBase,
-                  activeRoute(slug)
+                  isCurrentPage
                      ? 'bg-primary/10 font-semibold text-primary shadow-sm hover:bg-primary/15'
                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                )}
@@ -226,15 +229,15 @@ const NavMainItem = (props: NavMainItemProps) => {
    ) : (
       <SidebarMenuButton
          asChild
-         isActive={activeRoute(slug)}
+         isActive={isCurrentPage}
          className={cn(
             'h-10 gap-3 rounded-lg px-3',
-            activeRoute(slug)
+            isCurrentPage
                ? 'data-[active=true]:bg-primary/10 data-[active=true]:text-primary data-[active=true]:hover:bg-primary/15'
                : '',
          )}
       >
-         <Link href={path} onClick={closeMobileSidebar}>
+         <Link href={path} onClick={closeMobileSidebar} aria-current={isCurrentPage ? 'page' : undefined}>
             <Icon className="h-4 w-4" />
             <span>{name}</span>
          </Link>

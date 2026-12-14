@@ -58,9 +58,13 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
         'name' => $periodLabel, 'starts_on' => '2027-01-10', 'ends_on' => '2027-03-10', 'use_primary_weights' => true,
     ])->assertSessionHasNoErrors();
     $period = AcademicPeriod::where('institution_id', $school->id)->where('name', $periodLabel)->sole();
+    $draft = $course->replicate();
+    $draft->fill(['slug' => 'draft-english-'.$key, 'title' => 'Draft English', 'status' => 'draft'])->save();
+    $this->get(route('school-academics.rosters.index'))->assertInertia(fn ($page) => $page
+        ->has('subjects', 1)->where('subjects.0.title', 'English')->where('subjects.0.teacher_id', $teacher->id));
     $this->post(route('school-academics.rosters.teaching-assignments.store'), [
         'teacher_user_id' => $teacher->id, 'academic_period_id' => $period->id, 'academic_group_id' => $group->id,
-        'learning_area' => 'English', 'lms_course_id' => $course->id,
+        'learning_area' => 'English Language', 'lms_course_id' => $course->id,
     ])->assertSessionHasNoErrors();
     $assignment = InstitutionTeachingAssignment::where('academic_period_id', $period->id)->sole();
     $this->post(route('logout'))->assertRedirect();
@@ -91,7 +95,8 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     $this->from($subjects)->post($enroll, $registration)->assertSessionHas('success');
     $this->get($subjects)->assertInertia(fn ($page) => $page->where('primaryCatalog.subjects.0.registered', true));
     $this->actingAs($teacher)->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
-        ->where('assignments.0.id', $assignment->id)->where('assignments.0.learners.0.id', $student->id));
+        ->where('assignments.0.id', $assignment->id)->where('assignments.0.learners.0.id', $student->id)
+        ->where('examAssignments.0.label', fn ($label) => str_contains($label, 'English Language (English)')));
     $this->post(route('school-academics.physical-exams.store'), [
         'exam_assignment_id' => $assignment->id, 'assessment_code' => 'MOT',
         'exam_date' => '2027-02-01', 'exam_instructions' => 'Bring a pencil.',

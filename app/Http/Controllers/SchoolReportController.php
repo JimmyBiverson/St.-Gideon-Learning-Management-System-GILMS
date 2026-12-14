@@ -311,7 +311,8 @@ class SchoolReportController extends Controller
             'assignments' => $assignments,
             'examAssignments' => $examAssignments->map(fn ($assignment) => [
                 'id' => $assignment->id,
-                'label' => "{$assignment->academicPeriod->name} · {$assignment->group_name_snapshot} · {$assignment->learning_area}",
+                'label' => "{$assignment->academicPeriod->name} · {$assignment->group_name_snapshot} · {$assignment->learning_area}"
+                    .($assignment->lmsCourse && $assignment->lmsCourse->title !== $assignment->learning_area ? " ({$assignment->lmsCourse->title})" : ''),
                 'teacher_id' => $assignment->teacher_user_id,
                 'assessments' => $assignment->academicPeriod->grading_rules['weighted']['assessments'] ?? [],
                 'physical_exams' => $physicalExams->get($assignment->id, collect())->map->only(['id', 'title', 'maximum_score', 'assessment_code'])->values(),

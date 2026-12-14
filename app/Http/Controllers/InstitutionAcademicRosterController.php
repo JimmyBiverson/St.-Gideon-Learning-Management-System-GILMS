@@ -132,7 +132,11 @@ class InstitutionAcademicRosterController extends Controller
                 ->get(['id', 'name', 'email']) : [],
             'staff' => $staff,
             'subjects' => in_array('institution.academics.manage', $permissions, true)
-                ? $this->subjects($institution)->orderBy('title')->get(['id', 'title'])
+                ? $this->subjects($institution)->withoutGlobalScope('order')->orderBy('title')
+                    ->with(['instructor:id,user_id', 'instructor.user:id,name'])->get(['id', 'title', 'instructor_id'])->map(fn ($subject) => [
+                        'id' => $subject->id, 'title' => $subject->title,
+                        'teacher_id' => $subject->instructor?->user_id, 'teacher_name' => $subject->instructor?->user?->name,
+                    ])
                 : [],
             'enrollments' => $canManageLearners ? InstitutionAcademicEnrollment::query()
                 ->where('institution_id', $institution->id)
@@ -412,7 +416,7 @@ class InstitutionAcademicRosterController extends Controller
             ->where('active_area_key', $activeAreaKey)
             ->exists()) {
             throw ValidationException::withMessages([
-                'learning_area' => 'This group already has an active teacher assignment for that learning area.',
+                'learning_area' => 'This class already has that subject in the selected term. Open the existing row under Teaching assignments to link the approved subject.',
             ]);
         }
 

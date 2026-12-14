@@ -35,7 +35,7 @@ interface AcademicRostersProps extends SharedData {
    groups: GroupOption[];
    students: StudentOption[];
    staff: StudentOption[];
-   subjects: Array<{ id: number; title: string }>;
+   subjects: Array<{ id: number; title: string; teacher_id: number | null; teacher_name: string | null }>;
    enrollments: Array<{
       id: number;
       status: string;
@@ -63,6 +63,19 @@ interface AcademicRostersProps extends SharedData {
 
 const rosterUrl = '/dashboard/school-academics/rosters';
 
+function SubjectOptions({ subjects, teacherId }: { subjects: AcademicRostersProps['subjects']; teacherId: string }) {
+   const teacherSubjects = subjects.filter(subject => String(subject.teacher_id) === teacherId);
+   const otherSubjects = subjects.filter(subject => String(subject.teacher_id) !== teacherId);
+   const options = (items: AcademicRostersProps['subjects']) => items.map(subject =>
+      <option key={subject.id} value={subject.id}>{subject.title}{subject.teacher_name ? ` — ${subject.teacher_name}` : ''}</option>,
+   );
+
+   return <>
+      {teacherSubjects.length > 0 && <optgroup label="Approved subjects by this teacher">{options(teacherSubjects)}</optgroup>}
+      {otherSubjects.length > 0 && <optgroup label={teacherSubjects.length ? 'Other approved school subjects' : 'Approved school subjects'}>{options(otherSubjects)}</optgroup>}
+   </>;
+}
+
 function SubjectLink({ assignment, subjects }: { assignment: AcademicRostersProps['assignments'][number]; subjects: AcademicRostersProps['subjects'] }) {
    const form = useForm({ lms_course_id: String(assignment.lms_course?.id ?? '') });
    return <details className="mt-1 text-left">
@@ -71,10 +84,10 @@ function SubjectLink({ assignment, subjects }: { assignment: AcademicRostersProp
          event.preventDefault();
          form.patch(`${rosterUrl}/teaching-assignments/${assignment.id}/subject`, { preserveScroll: true });
       }}>
-         <select aria-label="LMS subject" className="max-w-56 rounded border bg-background p-1 text-sm" value={form.data.lms_course_id}
+         <select aria-label="Approved online subject" className="max-w-56 rounded border bg-background p-1 text-sm" value={form.data.lms_course_id}
             onChange={event => form.setData('lms_course_id', event.target.value)}>
             <option value="">Use the academic roster</option>
-            {subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.title}</option>)}
+            <SubjectOptions subjects={subjects} teacherId={String(assignment.teacher.id)} />
          </select>
          <Button size="sm" disabled={form.processing}>Save subject link</Button>
          <InputError message={form.errors.lms_course_id} />
@@ -455,7 +468,21 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                      </div>
                      <PeriodSelect id="assignment-period" periods={periods} value={assignmentForm.data.academic_period_id} onChange={(value) => assignmentForm.setData('academic_period_id', value)} error={assignmentForm.errors.academic_period_id} />
                      <GroupSelect id="assignment-group" groups={groups} value={assignmentForm.data.academic_group_id} onChange={(value) => assignmentForm.setData('academic_group_id', value)} error={assignmentForm.errors.academic_group_id} />
-                     {curriculum.length > 0 && <label className="grid gap-1 text-sm">Use a curriculum subject
+                     <label className="grid min-w-0 gap-1 text-sm xl:col-span-2">Approved online subject
+                        <select className="h-9 w-full min-w-0 rounded border bg-background px-2" value={assignmentForm.data.lms_course_id} onChange={event => {
+                           const subject = props.subjects.find(item => String(item.id) === event.target.value);
+                           const previousSubject = props.subjects.find(item => String(item.id) === assignmentForm.data.lms_course_id);
+                           const previousName = assignmentForm.data.learning_area;
+                           assignmentForm.setData({ ...assignmentForm.data, lms_course_id: event.target.value,
+                              learning_area: !previousName || previousName === previousSubject?.title ? subject?.title ?? '' : previousName });
+                        }}>
+                           <option value="">Select approved subject or use class roster only</option>
+                           <SubjectOptions subjects={props.subjects} teacherId={assignmentForm.data.teacher_user_id} />
+                        </select>
+                        <span className="text-xs text-muted-foreground">Select the subject learners will enroll in. If the teacher already has a row for this class and term, use its subject link below.</span>
+                        <InputError message={assignmentForm.errors.lms_course_id} />
+                     </label>
+                     {curriculum.length > 0 && <label className="grid gap-1 text-sm">Use a curriculum subject (optional)
                         <select className="h-9 rounded border bg-background px-2" value={curriculum.some(area => area.code === assignmentForm.data.course_code) ? assignmentForm.data.course_code : ''}
                            onChange={event => {
                               const area = curriculum.find(row => row.code === event.target.value);
@@ -482,16 +509,6 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={assignmentForm.data.include_in_total} onChange={event => assignmentForm.setData('include_in_total', event.target.checked)} /> Include this subject in total and average</label>
                      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={assignmentForm.data.include_in_aggregate} onChange={event => assignmentForm.setData('include_in_aggregate', event.target.checked)} /> Eligible for aggregate</label>
                      </details>
-                     <label className="grid gap-1 text-sm xl:col-span-2">LMS subject for self-enrollment
-                        <select className="h-9 rounded border bg-background px-2" value={assignmentForm.data.lms_course_id} onChange={event => {
-                           const subject = props.subjects.find(item => String(item.id) === event.target.value);
-                           assignmentForm.setData({ ...assignmentForm.data, lms_course_id: event.target.value, learning_area: assignmentForm.data.learning_area || subject?.title || '' });
-                        }}>
-                           <option value="">Use the class roster only</option>
-                           {props.subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.title}</option>)}
-                        </select>
-                        <InputError message={assignmentForm.errors.lms_course_id} />
-                     </label>
                      <div className="xl:col-span-5">
                         <Button type="submit" disabled={assignmentForm.processing || staff.length === 0 || periods.length === 0 || activeGroups.length === 0}>
                            {assignmentForm.processing ? 'Assigning…' : 'Assign teacher'}
