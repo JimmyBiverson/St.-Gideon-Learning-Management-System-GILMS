@@ -66,6 +66,7 @@ class ExamController extends Controller
             ->whereHas('teachingAssignment', fn ($query) => $query->where('is_active', true)
                 ->when(! $managesAcademics, fn ($own) => $own->where('teacher_user_id', $actor->id)))
             ->with(['teachingAssignment.academicPeriod:id,name', 'teachingAssignment.lmsCourse:id,title'])
+            ->withExists('markSubmissions')
             ->latest('id')->paginate(15, ['*'], 'physical_page')->appends(['exam_type' => 'physical'])
             ->through(fn (InstitutionPhysicalExam $paper) => [
                 'id' => $paper->id, 'title' => $paper->title, 'assignment' => $paper->teaching_assignment_id,
@@ -73,9 +74,10 @@ class ExamController extends Controller
                 'class_name' => $paper->teachingAssignment->group_name_snapshot,
                 'period' => $paper->teachingAssignment->academicPeriod->name,
                 'date' => $paper->scheduled_on?->toDateString(),
+                'has_marks' => $paper->mark_submissions_exists,
             ]) : null;
 
-        return Inertia::render('Exam/dashboard/exams/index', compact('exams', 'physicalExams', 'examType', 'canOpenPhysicalExams'));
+        return Inertia::render('Exam/dashboard/exams/index', compact('exams', 'physicalExams', 'examType', 'canOpenPhysicalExams', 'managesAcademics'));
     }
 
     /**

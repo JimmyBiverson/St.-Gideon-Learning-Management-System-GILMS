@@ -1,0 +1,1 @@
+import{t as e}from"./newsletter-form-TKeN9n6L.js";export{e as default};

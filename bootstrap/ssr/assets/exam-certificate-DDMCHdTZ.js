@@ -1,0 +1,1 @@
+import{t as e}from"./exam-certificate-BiDRh-mQ.js";export{e as default};

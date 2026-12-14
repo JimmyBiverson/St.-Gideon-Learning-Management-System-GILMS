@@ -1,0 +1,1 @@
+import{t as e}from"./instructor-BiFED40W.js";export{e as default};

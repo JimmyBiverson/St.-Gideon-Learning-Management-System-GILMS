@@ -1,0 +1,1 @@
+import{t as e}from"./table-footer-KTBHCafE.js";export{e as default};

@@ -1,0 +1,1 @@
+import{t as e}from"./details-Ix3xZLxo.js";export{e as default};

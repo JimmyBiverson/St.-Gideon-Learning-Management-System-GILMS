@@ -250,7 +250,7 @@ start.head = (args: { id: string | number } | [id: string | number ] | string | 
     start.form = startForm
 /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::signature
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:109
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:113
  * @route '/live-classes/signature/{id}'
  */
 export const signature = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -265,7 +265,7 @@ signature.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::signature
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:109
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:113
  * @route '/live-classes/signature/{id}'
  */
 signature.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -293,7 +293,7 @@ signature.url = (args: { id: string | number } | [id: string | number ] | string
 
 /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::signature
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:109
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:113
  * @route '/live-classes/signature/{id}'
  */
 signature.get = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -302,7 +302,7 @@ signature.get = (args: { id: string | number } | [id: string | number ] | string
 })
 /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::signature
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:109
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:113
  * @route '/live-classes/signature/{id}'
  */
 signature.head = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -312,7 +312,7 @@ signature.head = (args: { id: string | number } | [id: string | number ] | strin
 
     /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::signature
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:109
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:113
  * @route '/live-classes/signature/{id}'
  */
     const signatureForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -322,7 +322,7 @@ signature.head = (args: { id: string | number } | [id: string | number ] | strin
 
             /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::signature
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:109
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:113
  * @route '/live-classes/signature/{id}'
  */
         signatureForm.get = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -331,7 +331,7 @@ signature.head = (args: { id: string | number } | [id: string | number ] | strin
         })
             /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::signature
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:109
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:113
  * @route '/live-classes/signature/{id}'
  */
         signatureForm.head = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

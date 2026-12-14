@@ -135,6 +135,20 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     $this->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
         ->where('examAssignments.0.physical_exams.0.scheduled_on', '2027-02-01')
         ->where('examAssignments.0.physical_exams.0.instructions', 'Bring a pencil.'));
+    $this->post(route('school-academics.physical-exams.store'), [
+        'exam_assignment_id' => $assignment->id, 'assessment_code' => 'EOT',
+        'exam_date' => '2027-02-02',
+    ])->assertSessionHasNoErrors();
+    $unusedPaper = \App\Models\InstitutionPhysicalExam::where('teaching_assignment_id', $assignment->id)->where('assessment_code', 'EOT')->sole();
+    $physicalList = route('exams.index', ['exam_type' => 'physical']);
+    $this->actingAs($admin)->get($physicalList)->assertInertia(fn ($page) => $page
+        ->where('managesAcademics', true)->where('physicalExams.data.0.id', $unusedPaper->id)
+        ->where('physicalExams.data.0.has_marks', false));
+    $this->actingAs($otherSchoolAdmin)->deleteJson(route('school-academics.physical-exams.delete', $unusedPaper))->assertNotFound();
+    $this->actingAs($admin)->from($physicalList)->delete(route('school-academics.physical-exams.delete', $unusedPaper))
+        ->assertRedirect($physicalList)->assertSessionHas('success');
+    $this->assertModelMissing($unusedPaper);
+    $this->actingAs($teacher);
     $policy = $period->grading_rules['weighted'];
     $eotOnly = [...$policy, 'assessments' => [['code' => 'EOT', 'maximum' => 100, 'weight' => 100]]];
     $policyUrl = route('school-academics.periods.weighted-policy', $period);
@@ -179,6 +193,10 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     expect($scheduledPaper->fresh()->instructions)->toBe('Bring a pencil.');
     expect(\App\Models\InstitutionPhysicalExam::where('teaching_assignment_id', $assignment->id)->count())->toBe(2);
     $examUrl = route('school-academics.physical-exams.delete', $scheduledPaper);
+    $this->actingAs($admin)->get($physicalList)->assertInertia(fn ($page) => $page
+        ->where('physicalExams.data.0.has_marks', true)->where('physicalExams.data.1.has_marks', true));
+    $this->deleteJson($examUrl)->assertUnprocessable()->assertJsonValidationErrors('exam');
+    $this->assertModelExists($scheduledPaper);
     $this->actingAs($student)->deleteJson($examUrl)->assertForbidden();
     $this->actingAs($teacher)->deleteJson($examUrl)->assertUnprocessable()->assertJsonValidationErrors('exam');
     $this->put(route('school-academics.physical-exams.update', $scheduledPaper), [

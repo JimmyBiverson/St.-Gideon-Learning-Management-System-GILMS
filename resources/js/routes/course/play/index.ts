@@ -1,7 +1,8 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../wayfinder'
+import lessons from './lessons'
 /**
 * @see \Modules\Course\Http\Controllers\PlayerController::init
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:27
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:28
  * @route '/player/init/watch-history'
  */
 export const init = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +17,7 @@ init.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\PlayerController::init
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:27
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:28
  * @route '/player/init/watch-history'
  */
 init.url = (options?: RouteQueryOptions) => {
@@ -25,7 +26,7 @@ init.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \Modules\Course\Http\Controllers\PlayerController::init
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:27
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:28
  * @route '/player/init/watch-history'
  */
 init.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +36,7 @@ init.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \Modules\Course\Http\Controllers\PlayerController::init
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:27
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:28
  * @route '/player/init/watch-history'
  */
     const initForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +46,7 @@ init.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \Modules\Course\Http\Controllers\PlayerController::init
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:27
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:28
  * @route '/player/init/watch-history'
  */
         initForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -56,7 +57,7 @@ init.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     init.form = initForm
 /**
 * @see \Modules\Course\Http\Controllers\PlayerController::start
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:39
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:40
  * @route '/play-course/{type}/{watch_history}/{lesson_id}'
  */
 export const start = (args: { type: string | number, watch_history: number | { id: number }, lesson_id: string | number } | [type: string | number, watch_history: number | { id: number }, lesson_id: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -71,7 +72,7 @@ start.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\PlayerController::start
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:39
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:40
  * @route '/play-course/{type}/{watch_history}/{lesson_id}'
  */
 start.url = (args: { type: string | number, watch_history: number | { id: number }, lesson_id: string | number } | [type: string | number, watch_history: number | { id: number }, lesson_id: string | number ], options?: RouteQueryOptions) => {
@@ -102,7 +103,7 @@ start.url = (args: { type: string | number, watch_history: number | { id: number
 
 /**
 * @see \Modules\Course\Http\Controllers\PlayerController::start
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:39
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:40
  * @route '/play-course/{type}/{watch_history}/{lesson_id}'
  */
 start.get = (args: { type: string | number, watch_history: number | { id: number }, lesson_id: string | number } | [type: string | number, watch_history: number | { id: number }, lesson_id: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -111,7 +112,7 @@ start.get = (args: { type: string | number, watch_history: number | { id: number
 })
 /**
 * @see \Modules\Course\Http\Controllers\PlayerController::start
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:39
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:40
  * @route '/play-course/{type}/{watch_history}/{lesson_id}'
  */
 start.head = (args: { type: string | number, watch_history: number | { id: number }, lesson_id: string | number } | [type: string | number, watch_history: number | { id: number }, lesson_id: string | number ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -121,7 +122,7 @@ start.head = (args: { type: string | number, watch_history: number | { id: numbe
 
     /**
 * @see \Modules\Course\Http\Controllers\PlayerController::start
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:39
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:40
  * @route '/play-course/{type}/{watch_history}/{lesson_id}'
  */
     const startForm = (args: { type: string | number, watch_history: number | { id: number }, lesson_id: string | number } | [type: string | number, watch_history: number | { id: number }, lesson_id: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -131,7 +132,7 @@ start.head = (args: { type: string | number, watch_history: number | { id: numbe
 
             /**
 * @see \Modules\Course\Http\Controllers\PlayerController::start
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:39
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:40
  * @route '/play-course/{type}/{watch_history}/{lesson_id}'
  */
         startForm.get = (args: { type: string | number, watch_history: number | { id: number }, lesson_id: string | number } | [type: string | number, watch_history: number | { id: number }, lesson_id: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -140,7 +141,7 @@ start.head = (args: { type: string | number, watch_history: number | { id: numbe
         })
             /**
 * @see \Modules\Course\Http\Controllers\PlayerController::start
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:39
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:40
  * @route '/play-course/{type}/{watch_history}/{lesson_id}'
  */
         startForm.head = (args: { type: string | number, watch_history: number | { id: number }, lesson_id: string | number } | [type: string | number, watch_history: number | { id: number }, lesson_id: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -156,22 +157,22 @@ start.head = (args: { type: string | number, watch_history: number | { id: numbe
     start.form = startForm
 /**
 * @see \Modules\Course\Http\Controllers\PlayerController::finish
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:101
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:141
  * @route '/play-course/finish/{watch_history}'
  */
-export const finish = (args: { watch_history: number | { id: number } } | [watch_history: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+export const finish = (args: { watch_history: number | { id: number } } | [watch_history: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: finish.url(args, options),
-    method: 'get',
+    method: 'post',
 })
 
 finish.definition = {
-    methods: ["get","head"],
+    methods: ["post"],
     url: '/play-course/finish/{watch_history}',
-} satisfies RouteDefinition<["get","head"]>
+} satisfies RouteDefinition<["post"]>
 
 /**
 * @see \Modules\Course\Http\Controllers\PlayerController::finish
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:101
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:141
  * @route '/play-course/finish/{watch_history}'
  */
 finish.url = (args: { watch_history: number | { id: number } } | [watch_history: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -204,55 +205,32 @@ finish.url = (args: { watch_history: number | { id: number } } | [watch_history:
 
 /**
 * @see \Modules\Course\Http\Controllers\PlayerController::finish
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:101
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:141
  * @route '/play-course/finish/{watch_history}'
  */
-finish.get = (args: { watch_history: number | { id: number } } | [watch_history: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+finish.post = (args: { watch_history: number | { id: number } } | [watch_history: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: finish.url(args, options),
-    method: 'get',
-})
-/**
-* @see \Modules\Course\Http\Controllers\PlayerController::finish
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:101
- * @route '/play-course/finish/{watch_history}'
- */
-finish.head = (args: { watch_history: number | { id: number } } | [watch_history: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
-    url: finish.url(args, options),
-    method: 'head',
+    method: 'post',
 })
 
     /**
 * @see \Modules\Course\Http\Controllers\PlayerController::finish
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:101
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:141
  * @route '/play-course/finish/{watch_history}'
  */
-    const finishForm = (args: { watch_history: number | { id: number } } | [watch_history: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    const finishForm = (args: { watch_history: number | { id: number } } | [watch_history: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
         action: finish.url(args, options),
-        method: 'get',
+        method: 'post',
     })
 
             /**
 * @see \Modules\Course\Http\Controllers\PlayerController::finish
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:101
+ * @see Modules/Course/app/Http/Controllers/PlayerController.php:141
  * @route '/play-course/finish/{watch_history}'
  */
-        finishForm.get = (args: { watch_history: number | { id: number } } | [watch_history: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        finishForm.post = (args: { watch_history: number | { id: number } } | [watch_history: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
             action: finish.url(args, options),
-            method: 'get',
-        })
-            /**
-* @see \Modules\Course\Http\Controllers\PlayerController::finish
- * @see Modules/Course/app/Http/Controllers/PlayerController.php:101
- * @route '/play-course/finish/{watch_history}'
- */
-        finishForm.head = (args: { watch_history: number | { id: number } } | [watch_history: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: finish.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
+            method: 'post',
         })
     
     finish.form = finishForm
@@ -260,6 +238,7 @@ const play = {
     init: Object.assign(init, init),
 start: Object.assign(start, start),
 finish: Object.assign(finish, finish),
+lessons: Object.assign(lessons, lessons),
 }
 
 export default play

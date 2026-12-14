@@ -1,0 +1,1 @@
+import{t as e}from"./course-update-header-SCjmVbt5.js";export{e as default};

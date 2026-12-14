@@ -1,0 +1,1 @@
+import{t as e}from"./question-type-badge-g3q3v6TQ.js";export{e as default};

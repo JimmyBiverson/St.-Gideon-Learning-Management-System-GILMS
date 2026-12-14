@@ -1,0 +1,1 @@
+import{t as e}from"./footer-gFDzZfdy.js";export{e as default};

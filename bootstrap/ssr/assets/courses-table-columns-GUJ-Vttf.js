@@ -1,0 +1,1 @@
+import{t as e}from"./courses-table-columns-DbY_gyrb.js";export{e as default};

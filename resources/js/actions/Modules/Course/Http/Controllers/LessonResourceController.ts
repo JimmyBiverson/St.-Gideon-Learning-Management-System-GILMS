@@ -56,7 +56,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     store.form = storeForm
 /**
 * @see \Modules\Course\Http\Controllers\LessonResourceController::update
- * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:27
+ * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:29
  * @route '/dashboard/lesson-resources/{lesson_resource}'
  */
 export const update = (args: { lesson_resource: string | number } | [lesson_resource: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -71,7 +71,7 @@ update.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\LessonResourceController::update
- * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:27
+ * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:29
  * @route '/dashboard/lesson-resources/{lesson_resource}'
  */
 update.url = (args: { lesson_resource: string | number } | [lesson_resource: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -99,7 +99,7 @@ update.url = (args: { lesson_resource: string | number } | [lesson_resource: str
 
 /**
 * @see \Modules\Course\Http\Controllers\LessonResourceController::update
- * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:27
+ * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:29
  * @route '/dashboard/lesson-resources/{lesson_resource}'
  */
 update.put = (args: { lesson_resource: string | number } | [lesson_resource: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -108,7 +108,7 @@ update.put = (args: { lesson_resource: string | number } | [lesson_resource: str
 })
 /**
 * @see \Modules\Course\Http\Controllers\LessonResourceController::update
- * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:27
+ * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:29
  * @route '/dashboard/lesson-resources/{lesson_resource}'
  */
 update.patch = (args: { lesson_resource: string | number } | [lesson_resource: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -118,7 +118,7 @@ update.patch = (args: { lesson_resource: string | number } | [lesson_resource: s
 
     /**
 * @see \Modules\Course\Http\Controllers\LessonResourceController::update
- * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:27
+ * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:29
  * @route '/dashboard/lesson-resources/{lesson_resource}'
  */
     const updateForm = (args: { lesson_resource: string | number } | [lesson_resource: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -133,7 +133,7 @@ update.patch = (args: { lesson_resource: string | number } | [lesson_resource: s
 
             /**
 * @see \Modules\Course\Http\Controllers\LessonResourceController::update
- * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:27
+ * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:29
  * @route '/dashboard/lesson-resources/{lesson_resource}'
  */
         updateForm.put = (args: { lesson_resource: string | number } | [lesson_resource: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -147,7 +147,7 @@ update.patch = (args: { lesson_resource: string | number } | [lesson_resource: s
         })
             /**
 * @see \Modules\Course\Http\Controllers\LessonResourceController::update
- * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:27
+ * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:29
  * @route '/dashboard/lesson-resources/{lesson_resource}'
  */
         updateForm.patch = (args: { lesson_resource: string | number } | [lesson_resource: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -163,7 +163,7 @@ update.patch = (args: { lesson_resource: string | number } | [lesson_resource: s
     update.form = updateForm
 /**
 * @see \Modules\Course\Http\Controllers\LessonResourceController::destroy
- * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:39
+ * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:41
  * @route '/dashboard/lesson-resources/{lesson_resource}'
  */
 export const destroy = (args: { lesson_resource: string | number } | [lesson_resource: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -178,7 +178,7 @@ destroy.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\LessonResourceController::destroy
- * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:39
+ * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:41
  * @route '/dashboard/lesson-resources/{lesson_resource}'
  */
 destroy.url = (args: { lesson_resource: string | number } | [lesson_resource: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -206,7 +206,7 @@ destroy.url = (args: { lesson_resource: string | number } | [lesson_resource: st
 
 /**
 * @see \Modules\Course\Http\Controllers\LessonResourceController::destroy
- * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:39
+ * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:41
  * @route '/dashboard/lesson-resources/{lesson_resource}'
  */
 destroy.delete = (args: { lesson_resource: string | number } | [lesson_resource: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -216,7 +216,7 @@ destroy.delete = (args: { lesson_resource: string | number } | [lesson_resource:
 
     /**
 * @see \Modules\Course\Http\Controllers\LessonResourceController::destroy
- * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:39
+ * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:41
  * @route '/dashboard/lesson-resources/{lesson_resource}'
  */
     const destroyForm = (args: { lesson_resource: string | number } | [lesson_resource: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -231,7 +231,7 @@ destroy.delete = (args: { lesson_resource: string | number } | [lesson_resource:
 
             /**
 * @see \Modules\Course\Http\Controllers\LessonResourceController::destroy
- * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:39
+ * @see Modules/Course/app/Http/Controllers/LessonResourceController.php:41
  * @route '/dashboard/lesson-resources/{lesson_resource}'
  */
         destroyForm.delete = (args: { lesson_resource: string | number } | [lesson_resource: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

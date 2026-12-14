@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::store
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:20
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:23
  * @route '/assignment/submission'
  */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ store.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::store
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:20
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:23
  * @route '/assignment/submission'
  */
 store.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::store
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:20
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:23
  * @route '/assignment/submission'
  */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +35,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::store
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:20
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:23
  * @route '/assignment/submission'
  */
     const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +45,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::store
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:20
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:23
  * @route '/assignment/submission'
  */
         storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -55,8 +55,105 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     
     store.form = storeForm
 /**
+* @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::download
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:30
+ * @route '/assignment/submission/{id}/download'
+ */
+export const download = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: download.url(args, options),
+    method: 'get',
+})
+
+download.definition = {
+    methods: ["get","head"],
+    url: '/assignment/submission/{id}/download',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::download
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:30
+ * @route '/assignment/submission/{id}/download'
+ */
+download.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { id: args }
+    }
+
+    
+    if (Array.isArray(args)) {
+        args = {
+                    id: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        id: args.id,
+                }
+
+    return download.definition.url
+            .replace('{id}', parsedArgs.id.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::download
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:30
+ * @route '/assignment/submission/{id}/download'
+ */
+download.get = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: download.url(args, options),
+    method: 'get',
+})
+/**
+* @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::download
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:30
+ * @route '/assignment/submission/{id}/download'
+ */
+download.head = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: download.url(args, options),
+    method: 'head',
+})
+
+    /**
+* @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::download
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:30
+ * @route '/assignment/submission/{id}/download'
+ */
+    const downloadForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: download.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::download
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:30
+ * @route '/assignment/submission/{id}/download'
+ */
+        downloadForm.get = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: download.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::download
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:30
+ * @route '/assignment/submission/{id}/download'
+ */
+        downloadForm.head = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: download.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    download.form = downloadForm
+/**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::show
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:50
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:94
  * @route '/assignment/submission/{id}'
  */
 export const show = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -71,7 +168,7 @@ show.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::show
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:50
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:94
  * @route '/assignment/submission/{id}'
  */
 show.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -99,7 +196,7 @@ show.url = (args: { id: string | number } | [id: string | number ] | string | nu
 
 /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::show
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:50
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:94
  * @route '/assignment/submission/{id}'
  */
 show.get = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -108,7 +205,7 @@ show.get = (args: { id: string | number } | [id: string | number ] | string | nu
 })
 /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::show
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:50
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:94
  * @route '/assignment/submission/{id}'
  */
 show.head = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -118,7 +215,7 @@ show.head = (args: { id: string | number } | [id: string | number ] | string | n
 
     /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::show
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:50
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:94
  * @route '/assignment/submission/{id}'
  */
     const showForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -128,7 +225,7 @@ show.head = (args: { id: string | number } | [id: string | number ] | string | n
 
             /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::show
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:50
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:94
  * @route '/assignment/submission/{id}'
  */
         showForm.get = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -137,7 +234,7 @@ show.head = (args: { id: string | number } | [id: string | number ] | string | n
         })
             /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::show
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:50
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:94
  * @route '/assignment/submission/{id}'
  */
         showForm.head = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -153,7 +250,7 @@ show.head = (args: { id: string | number } | [id: string | number ] | string | n
     show.form = showForm
 /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::update
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:30
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:74
  * @route '/assignment/submission/{id}'
  */
 export const update = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -168,7 +265,7 @@ update.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::update
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:30
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:74
  * @route '/assignment/submission/{id}'
  */
 update.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -196,7 +293,7 @@ update.url = (args: { id: string | number } | [id: string | number ] | string | 
 
 /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::update
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:30
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:74
  * @route '/assignment/submission/{id}'
  */
 update.put = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -206,7 +303,7 @@ update.put = (args: { id: string | number } | [id: string | number ] | string | 
 
     /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::update
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:30
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:74
  * @route '/assignment/submission/{id}'
  */
     const updateForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -221,7 +318,7 @@ update.put = (args: { id: string | number } | [id: string | number ] | string | 
 
             /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::update
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:30
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:74
  * @route '/assignment/submission/{id}'
  */
         updateForm.put = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -237,7 +334,7 @@ update.put = (args: { id: string | number } | [id: string | number ] | string | 
     update.form = updateForm
 /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::getStudentSubmissions
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:40
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:84
  * @route '/assignment/submission/{assignmentId}/student'
  */
 export const getStudentSubmissions = (args: { assignmentId: string | number } | [assignmentId: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -252,7 +349,7 @@ getStudentSubmissions.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::getStudentSubmissions
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:40
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:84
  * @route '/assignment/submission/{assignmentId}/student'
  */
 getStudentSubmissions.url = (args: { assignmentId: string | number } | [assignmentId: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -280,7 +377,7 @@ getStudentSubmissions.url = (args: { assignmentId: string | number } | [assignme
 
 /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::getStudentSubmissions
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:40
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:84
  * @route '/assignment/submission/{assignmentId}/student'
  */
 getStudentSubmissions.get = (args: { assignmentId: string | number } | [assignmentId: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -289,7 +386,7 @@ getStudentSubmissions.get = (args: { assignmentId: string | number } | [assignme
 })
 /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::getStudentSubmissions
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:40
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:84
  * @route '/assignment/submission/{assignmentId}/student'
  */
 getStudentSubmissions.head = (args: { assignmentId: string | number } | [assignmentId: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -299,7 +396,7 @@ getStudentSubmissions.head = (args: { assignmentId: string | number } | [assignm
 
     /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::getStudentSubmissions
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:40
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:84
  * @route '/assignment/submission/{assignmentId}/student'
  */
     const getStudentSubmissionsForm = (args: { assignmentId: string | number } | [assignmentId: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -309,7 +406,7 @@ getStudentSubmissions.head = (args: { assignmentId: string | number } | [assignm
 
             /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::getStudentSubmissions
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:40
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:84
  * @route '/assignment/submission/{assignmentId}/student'
  */
         getStudentSubmissionsForm.get = (args: { assignmentId: string | number } | [assignmentId: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -318,7 +415,7 @@ getStudentSubmissions.head = (args: { assignmentId: string | number } | [assignm
         })
             /**
 * @see \Modules\Course\Http\Controllers\AssignmentSubmissionController::getStudentSubmissions
- * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:40
+ * @see Modules/Course/app/Http/Controllers/AssignmentSubmissionController.php:84
  * @route '/assignment/submission/{assignmentId}/student'
  */
         getStudentSubmissionsForm.head = (args: { assignmentId: string | number } | [assignmentId: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -332,6 +429,6 @@ getStudentSubmissions.head = (args: { assignmentId: string | number } | [assignm
         })
     
     getStudentSubmissions.form = getStudentSubmissionsForm
-const AssignmentSubmissionController = { store, show, update, getStudentSubmissions }
+const AssignmentSubmissionController = { store, download, show, update, getStudentSubmissions }
 
 export default AssignmentSubmissionController

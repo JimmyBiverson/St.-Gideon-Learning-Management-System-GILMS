@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults, validateParameters } from './../../wayfinder'
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::courses
- * @see Modules/Course/app/Http/Controllers/CourseController.php:66
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:75
  * @route '/courses/{category}/{category_child?}'
  */
 export const courses = (args: { category: string | number, category_child?: string | number } | [category: string | number, category_child: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ courses.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::courses
- * @see Modules/Course/app/Http/Controllers/CourseController.php:66
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:75
  * @route '/courses/{category}/{category_child?}'
  */
 courses.url = (args: { category: string | number, category_child?: string | number } | [category: string | number, category_child: string | number ], options?: RouteQueryOptions) => {
@@ -46,7 +46,7 @@ courses.url = (args: { category: string | number, category_child?: string | numb
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::courses
- * @see Modules/Course/app/Http/Controllers/CourseController.php:66
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:75
  * @route '/courses/{category}/{category_child?}'
  */
 courses.get = (args: { category: string | number, category_child?: string | number } | [category: string | number, category_child: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -55,7 +55,7 @@ courses.get = (args: { category: string | number, category_child?: string | numb
 })
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::courses
- * @see Modules/Course/app/Http/Controllers/CourseController.php:66
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:75
  * @route '/courses/{category}/{category_child?}'
  */
 courses.head = (args: { category: string | number, category_child?: string | number } | [category: string | number, category_child: string | number ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -65,7 +65,7 @@ courses.head = (args: { category: string | number, category_child?: string | num
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseController::courses
- * @see Modules/Course/app/Http/Controllers/CourseController.php:66
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:75
  * @route '/courses/{category}/{category_child?}'
  */
     const coursesForm = (args: { category: string | number, category_child?: string | number } | [category: string | number, category_child: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -75,7 +75,7 @@ courses.head = (args: { category: string | number, category_child?: string | num
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::courses
- * @see Modules/Course/app/Http/Controllers/CourseController.php:66
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:75
  * @route '/courses/{category}/{category_child?}'
  */
         coursesForm.get = (args: { category: string | number, category_child?: string | number } | [category: string | number, category_child: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -84,7 +84,7 @@ courses.head = (args: { category: string | number, category_child?: string | num
         })
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::courses
- * @see Modules/Course/app/Http/Controllers/CourseController.php:66
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:75
  * @route '/courses/{category}/{category_child?}'
  */
         coursesForm.head = (args: { category: string | number, category_child?: string | number } | [category: string | number, category_child: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -100,7 +100,7 @@ courses.head = (args: { category: string | number, category_child?: string | num
     courses.form = coursesForm
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::exams
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:59
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:86
  * @route '/exams/{category?}'
  */
 export const exams = (args?: { category?: string | number } | [category: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -115,7 +115,7 @@ exams.definition = {
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::exams
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:59
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:86
  * @route '/exams/{category?}'
  */
 exams.url = (args?: { category?: string | number } | [category: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -147,7 +147,7 @@ exams.url = (args?: { category?: string | number } | [category: string | number 
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::exams
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:59
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:86
  * @route '/exams/{category?}'
  */
 exams.get = (args?: { category?: string | number } | [category: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -156,7 +156,7 @@ exams.get = (args?: { category?: string | number } | [category: string | number 
 })
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::exams
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:59
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:86
  * @route '/exams/{category?}'
  */
 exams.head = (args?: { category?: string | number } | [category: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -166,7 +166,7 @@ exams.head = (args?: { category?: string | number } | [category: string | number
 
     /**
 * @see \Modules\Exam\Http\Controllers\ExamController::exams
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:59
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:86
  * @route '/exams/{category?}'
  */
     const examsForm = (args?: { category?: string | number } | [category: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -176,7 +176,7 @@ exams.head = (args?: { category?: string | number } | [category: string | number
 
             /**
 * @see \Modules\Exam\Http\Controllers\ExamController::exams
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:59
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:86
  * @route '/exams/{category?}'
  */
         examsForm.get = (args?: { category?: string | number } | [category: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -185,7 +185,7 @@ exams.head = (args?: { category?: string | number } | [category: string | number
         })
             /**
 * @see \Modules\Exam\Http\Controllers\ExamController::exams
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:59
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:86
  * @route '/exams/{category?}'
  */
         examsForm.head = (args?: { category?: string | number } | [category: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \Modules\Exam\Http\Controllers\ExamEnrollmentController::destroy
- * @see Modules/Exam/app/Http/Controllers/ExamEnrollmentController.php:67
+ * @see Modules/Exam/app/Http/Controllers/ExamEnrollmentController.php:70
  * @route '/dashboard/exams/exam/enrollments/{id}'
  */
 export const destroy = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -16,7 +16,7 @@ destroy.definition = {
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamEnrollmentController::destroy
- * @see Modules/Exam/app/Http/Controllers/ExamEnrollmentController.php:67
+ * @see Modules/Exam/app/Http/Controllers/ExamEnrollmentController.php:70
  * @route '/dashboard/exams/exam/enrollments/{id}'
  */
 destroy.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -44,7 +44,7 @@ destroy.url = (args: { id: string | number } | [id: string | number ] | string |
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamEnrollmentController::destroy
- * @see Modules/Exam/app/Http/Controllers/ExamEnrollmentController.php:67
+ * @see Modules/Exam/app/Http/Controllers/ExamEnrollmentController.php:70
  * @route '/dashboard/exams/exam/enrollments/{id}'
  */
 destroy.delete = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -54,7 +54,7 @@ destroy.delete = (args: { id: string | number } | [id: string | number ] | strin
 
     /**
 * @see \Modules\Exam\Http\Controllers\ExamEnrollmentController::destroy
- * @see Modules/Exam/app/Http/Controllers/ExamEnrollmentController.php:67
+ * @see Modules/Exam/app/Http/Controllers/ExamEnrollmentController.php:70
  * @route '/dashboard/exams/exam/enrollments/{id}'
  */
     const destroyForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -69,7 +69,7 @@ destroy.delete = (args: { id: string | number } | [id: string | number ] | strin
 
             /**
 * @see \Modules\Exam\Http\Controllers\ExamEnrollmentController::destroy
- * @see Modules/Exam/app/Http/Controllers/ExamEnrollmentController.php:67
+ * @see Modules/Exam/app/Http/Controllers/ExamEnrollmentController.php:70
  * @route '/dashboard/exams/exam/enrollments/{id}'
  */
         destroyForm.delete = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

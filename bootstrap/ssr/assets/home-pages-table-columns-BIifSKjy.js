@@ -1,0 +1,1 @@
+import{t as e}from"./home-pages-table-columns-Cz8vkCCk.js";export{e as default};

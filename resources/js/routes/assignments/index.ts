@@ -56,7 +56,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     store.form = storeForm
 /**
 * @see \Modules\Course\Http\Controllers\CourseAssignmentController::update
- * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:68
+ * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:70
  * @route '/dashboard/section/assignments/{assignment}'
  */
 export const update = (args: { assignment: string | number } | [assignment: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -71,7 +71,7 @@ update.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseAssignmentController::update
- * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:68
+ * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:70
  * @route '/dashboard/section/assignments/{assignment}'
  */
 update.url = (args: { assignment: string | number } | [assignment: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -99,7 +99,7 @@ update.url = (args: { assignment: string | number } | [assignment: string | numb
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseAssignmentController::update
- * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:68
+ * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:70
  * @route '/dashboard/section/assignments/{assignment}'
  */
 update.put = (args: { assignment: string | number } | [assignment: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -108,7 +108,7 @@ update.put = (args: { assignment: string | number } | [assignment: string | numb
 })
 /**
 * @see \Modules\Course\Http\Controllers\CourseAssignmentController::update
- * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:68
+ * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:70
  * @route '/dashboard/section/assignments/{assignment}'
  */
 update.patch = (args: { assignment: string | number } | [assignment: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -118,7 +118,7 @@ update.patch = (args: { assignment: string | number } | [assignment: string | nu
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseAssignmentController::update
- * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:68
+ * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:70
  * @route '/dashboard/section/assignments/{assignment}'
  */
     const updateForm = (args: { assignment: string | number } | [assignment: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -133,7 +133,7 @@ update.patch = (args: { assignment: string | number } | [assignment: string | nu
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseAssignmentController::update
- * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:68
+ * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:70
  * @route '/dashboard/section/assignments/{assignment}'
  */
         updateForm.put = (args: { assignment: string | number } | [assignment: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -147,7 +147,7 @@ update.patch = (args: { assignment: string | number } | [assignment: string | nu
         })
             /**
 * @see \Modules\Course\Http\Controllers\CourseAssignmentController::update
- * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:68
+ * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:70
  * @route '/dashboard/section/assignments/{assignment}'
  */
         updateForm.patch = (args: { assignment: string | number } | [assignment: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -163,7 +163,7 @@ update.patch = (args: { assignment: string | number } | [assignment: string | nu
     update.form = updateForm
 /**
 * @see \Modules\Course\Http\Controllers\CourseAssignmentController::destroy
- * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:78
+ * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:80
  * @route '/dashboard/section/assignments/{assignment}'
  */
 export const destroy = (args: { assignment: string | number } | [assignment: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -178,7 +178,7 @@ destroy.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseAssignmentController::destroy
- * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:78
+ * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:80
  * @route '/dashboard/section/assignments/{assignment}'
  */
 destroy.url = (args: { assignment: string | number } | [assignment: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -206,7 +206,7 @@ destroy.url = (args: { assignment: string | number } | [assignment: string | num
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseAssignmentController::destroy
- * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:78
+ * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:80
  * @route '/dashboard/section/assignments/{assignment}'
  */
 destroy.delete = (args: { assignment: string | number } | [assignment: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -216,7 +216,7 @@ destroy.delete = (args: { assignment: string | number } | [assignment: string | 
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseAssignmentController::destroy
- * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:78
+ * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:80
  * @route '/dashboard/section/assignments/{assignment}'
  */
     const destroyForm = (args: { assignment: string | number } | [assignment: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -231,7 +231,7 @@ destroy.delete = (args: { assignment: string | number } | [assignment: string | 
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseAssignmentController::destroy
- * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:78
+ * @see Modules/Course/app/Http/Controllers/CourseAssignmentController.php:80
  * @route '/dashboard/section/assignments/{assignment}'
  */
         destroyForm.delete = (args: { assignment: string | number } | [assignment: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

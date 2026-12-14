@@ -1,0 +1,1 @@
+import{t as e}from"./course-header-CF4o4W4V.js";export{e as default};

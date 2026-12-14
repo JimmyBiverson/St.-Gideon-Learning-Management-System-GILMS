@@ -1,0 +1,1 @@
+import{t as e}from"./course-reviews-CH2FCWvC.js";export{e as default};

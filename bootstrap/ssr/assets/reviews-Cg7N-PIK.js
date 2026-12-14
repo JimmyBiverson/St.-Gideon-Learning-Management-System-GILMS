@@ -1,0 +1,1 @@
+import{t as e}from"./reviews-DfpttmKt.js";export{e as default};

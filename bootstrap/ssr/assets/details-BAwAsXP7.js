@@ -1,0 +1,1 @@
+import{t as e}from"./details-WUBF_t0s.js";export{e as default};

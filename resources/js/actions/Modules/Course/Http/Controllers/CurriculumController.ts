@@ -334,7 +334,7 @@ lesson_store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     lesson_store.form = lesson_storeForm
 /**
 * @see \Modules\Course\Http\Controllers\CurriculumController::lesson_update
- * @see Modules/Course/app/Http/Controllers/CurriculumController.php:95
+ * @see Modules/Course/app/Http/Controllers/CurriculumController.php:97
  * @route '/dashboard/lesson/{id}'
  */
 export const lesson_update = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -349,7 +349,7 @@ lesson_update.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CurriculumController::lesson_update
- * @see Modules/Course/app/Http/Controllers/CurriculumController.php:95
+ * @see Modules/Course/app/Http/Controllers/CurriculumController.php:97
  * @route '/dashboard/lesson/{id}'
  */
 lesson_update.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -377,7 +377,7 @@ lesson_update.url = (args: { id: string | number } | [id: string | number ] | st
 
 /**
 * @see \Modules\Course\Http\Controllers\CurriculumController::lesson_update
- * @see Modules/Course/app/Http/Controllers/CurriculumController.php:95
+ * @see Modules/Course/app/Http/Controllers/CurriculumController.php:97
  * @route '/dashboard/lesson/{id}'
  */
 lesson_update.put = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -387,7 +387,7 @@ lesson_update.put = (args: { id: string | number } | [id: string | number ] | st
 
     /**
 * @see \Modules\Course\Http\Controllers\CurriculumController::lesson_update
- * @see Modules/Course/app/Http/Controllers/CurriculumController.php:95
+ * @see Modules/Course/app/Http/Controllers/CurriculumController.php:97
  * @route '/dashboard/lesson/{id}'
  */
     const lesson_updateForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -402,7 +402,7 @@ lesson_update.put = (args: { id: string | number } | [id: string | number ] | st
 
             /**
 * @see \Modules\Course\Http\Controllers\CurriculumController::lesson_update
- * @see Modules/Course/app/Http/Controllers/CurriculumController.php:95
+ * @see Modules/Course/app/Http/Controllers/CurriculumController.php:97
  * @route '/dashboard/lesson/{id}'
  */
         lesson_updateForm.put = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -418,7 +418,7 @@ lesson_update.put = (args: { id: string | number } | [id: string | number ] | st
     lesson_update.form = lesson_updateForm
 /**
 * @see \Modules\Course\Http\Controllers\CurriculumController::lesson_delete
- * @see Modules/Course/app/Http/Controllers/CurriculumController.php:107
+ * @see Modules/Course/app/Http/Controllers/CurriculumController.php:109
  * @route '/dashboard/lesson/{id}'
  */
 export const lesson_delete = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -433,7 +433,7 @@ lesson_delete.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CurriculumController::lesson_delete
- * @see Modules/Course/app/Http/Controllers/CurriculumController.php:107
+ * @see Modules/Course/app/Http/Controllers/CurriculumController.php:109
  * @route '/dashboard/lesson/{id}'
  */
 lesson_delete.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -461,7 +461,7 @@ lesson_delete.url = (args: { id: string | number } | [id: string | number ] | st
 
 /**
 * @see \Modules\Course\Http\Controllers\CurriculumController::lesson_delete
- * @see Modules/Course/app/Http/Controllers/CurriculumController.php:107
+ * @see Modules/Course/app/Http/Controllers/CurriculumController.php:109
  * @route '/dashboard/lesson/{id}'
  */
 lesson_delete.delete = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -471,7 +471,7 @@ lesson_delete.delete = (args: { id: string | number } | [id: string | number ] |
 
     /**
 * @see \Modules\Course\Http\Controllers\CurriculumController::lesson_delete
- * @see Modules/Course/app/Http/Controllers/CurriculumController.php:107
+ * @see Modules/Course/app/Http/Controllers/CurriculumController.php:109
  * @route '/dashboard/lesson/{id}'
  */
     const lesson_deleteForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -486,7 +486,7 @@ lesson_delete.delete = (args: { id: string | number } | [id: string | number ] |
 
             /**
 * @see \Modules\Course\Http\Controllers\CurriculumController::lesson_delete
- * @see Modules/Course/app/Http/Controllers/CurriculumController.php:107
+ * @see Modules/Course/app/Http/Controllers/CurriculumController.php:109
  * @route '/dashboard/lesson/{id}'
  */
         lesson_deleteForm.delete = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -502,7 +502,7 @@ lesson_delete.delete = (args: { id: string | number } | [id: string | number ] |
     lesson_delete.form = lesson_deleteForm
 /**
 * @see \Modules\Course\Http\Controllers\CurriculumController::lesson_sort
- * @see Modules/Course/app/Http/Controllers/CurriculumController.php:120
+ * @see Modules/Course/app/Http/Controllers/CurriculumController.php:122
  * @route '/dashboard/lesson/sort'
  */
 export const lesson_sort = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -517,7 +517,7 @@ lesson_sort.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CurriculumController::lesson_sort
- * @see Modules/Course/app/Http/Controllers/CurriculumController.php:120
+ * @see Modules/Course/app/Http/Controllers/CurriculumController.php:122
  * @route '/dashboard/lesson/sort'
  */
 lesson_sort.url = (options?: RouteQueryOptions) => {
@@ -526,7 +526,7 @@ lesson_sort.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \Modules\Course\Http\Controllers\CurriculumController::lesson_sort
- * @see Modules/Course/app/Http/Controllers/CurriculumController.php:120
+ * @see Modules/Course/app/Http/Controllers/CurriculumController.php:122
  * @route '/dashboard/lesson/sort'
  */
 lesson_sort.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -536,7 +536,7 @@ lesson_sort.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \Modules\Course\Http\Controllers\CurriculumController::lesson_sort
- * @see Modules/Course/app/Http/Controllers/CurriculumController.php:120
+ * @see Modules/Course/app/Http/Controllers/CurriculumController.php:122
  * @route '/dashboard/lesson/sort'
  */
     const lesson_sortForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -546,7 +546,7 @@ lesson_sort.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \Modules\Course\Http\Controllers\CurriculumController::lesson_sort
- * @see Modules/Course/app/Http/Controllers/CurriculumController.php:120
+ * @see Modules/Course/app/Http/Controllers/CurriculumController.php:122
  * @route '/dashboard/lesson/sort'
  */
         lesson_sortForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

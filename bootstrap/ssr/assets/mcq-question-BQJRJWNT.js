@@ -1,0 +1,1 @@
+import{t as e}from"./mcq-question-D7npWTEb.js";export{e as default};

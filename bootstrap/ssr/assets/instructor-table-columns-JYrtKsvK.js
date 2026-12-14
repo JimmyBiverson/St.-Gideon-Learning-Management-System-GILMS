@@ -1,0 +1,1 @@
+import{t as e}from"./instructor-table-columns-myTk2jC0.js";export{e as default};

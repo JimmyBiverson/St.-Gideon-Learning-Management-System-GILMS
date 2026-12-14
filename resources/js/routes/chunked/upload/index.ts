@@ -56,7 +56,7 @@ initialize.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     initialize.form = initializeForm
 /**
 * @see \App\Http\Controllers\ChunkedUploadController::chunk
- * @see app/Http/Controllers/ChunkedUploadController.php:99
+ * @see app/Http/Controllers/ChunkedUploadController.php:82
  * @route '/dashboard/uploads/chunked/{id}/chunk'
  */
 export const chunk = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -71,7 +71,7 @@ chunk.definition = {
 
 /**
 * @see \App\Http\Controllers\ChunkedUploadController::chunk
- * @see app/Http/Controllers/ChunkedUploadController.php:99
+ * @see app/Http/Controllers/ChunkedUploadController.php:82
  * @route '/dashboard/uploads/chunked/{id}/chunk'
  */
 chunk.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -99,7 +99,7 @@ chunk.url = (args: { id: string | number } | [id: string | number ] | string | n
 
 /**
 * @see \App\Http\Controllers\ChunkedUploadController::chunk
- * @see app/Http/Controllers/ChunkedUploadController.php:99
+ * @see app/Http/Controllers/ChunkedUploadController.php:82
  * @route '/dashboard/uploads/chunked/{id}/chunk'
  */
 chunk.post = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -109,7 +109,7 @@ chunk.post = (args: { id: string | number } | [id: string | number ] | string | 
 
     /**
 * @see \App\Http\Controllers\ChunkedUploadController::chunk
- * @see app/Http/Controllers/ChunkedUploadController.php:99
+ * @see app/Http/Controllers/ChunkedUploadController.php:82
  * @route '/dashboard/uploads/chunked/{id}/chunk'
  */
     const chunkForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -119,7 +119,7 @@ chunk.post = (args: { id: string | number } | [id: string | number ] | string | 
 
             /**
 * @see \App\Http\Controllers\ChunkedUploadController::chunk
- * @see app/Http/Controllers/ChunkedUploadController.php:99
+ * @see app/Http/Controllers/ChunkedUploadController.php:82
  * @route '/dashboard/uploads/chunked/{id}/chunk'
  */
         chunkForm.post = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -130,7 +130,7 @@ chunk.post = (args: { id: string | number } | [id: string | number ] | string | 
     chunk.form = chunkForm
 /**
 * @see \App\Http\Controllers\ChunkedUploadController::complete
- * @see app/Http/Controllers/ChunkedUploadController.php:162
+ * @see app/Http/Controllers/ChunkedUploadController.php:171
  * @route '/dashboard/uploads/chunked/{id}/complete'
  */
 export const complete = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -145,7 +145,7 @@ complete.definition = {
 
 /**
 * @see \App\Http\Controllers\ChunkedUploadController::complete
- * @see app/Http/Controllers/ChunkedUploadController.php:162
+ * @see app/Http/Controllers/ChunkedUploadController.php:171
  * @route '/dashboard/uploads/chunked/{id}/complete'
  */
 complete.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -173,7 +173,7 @@ complete.url = (args: { id: string | number } | [id: string | number ] | string 
 
 /**
 * @see \App\Http\Controllers\ChunkedUploadController::complete
- * @see app/Http/Controllers/ChunkedUploadController.php:162
+ * @see app/Http/Controllers/ChunkedUploadController.php:171
  * @route '/dashboard/uploads/chunked/{id}/complete'
  */
 complete.post = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -183,7 +183,7 @@ complete.post = (args: { id: string | number } | [id: string | number ] | string
 
     /**
 * @see \App\Http\Controllers\ChunkedUploadController::complete
- * @see app/Http/Controllers/ChunkedUploadController.php:162
+ * @see app/Http/Controllers/ChunkedUploadController.php:171
  * @route '/dashboard/uploads/chunked/{id}/complete'
  */
     const completeForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -193,7 +193,7 @@ complete.post = (args: { id: string | number } | [id: string | number ] | string
 
             /**
 * @see \App\Http\Controllers\ChunkedUploadController::complete
- * @see app/Http/Controllers/ChunkedUploadController.php:162
+ * @see app/Http/Controllers/ChunkedUploadController.php:171
  * @route '/dashboard/uploads/chunked/{id}/complete'
  */
         completeForm.post = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -204,7 +204,7 @@ complete.post = (args: { id: string | number } | [id: string | number ] | string
     complete.form = completeForm
 /**
 * @see \App\Http\Controllers\ChunkedUploadController::status
- * @see app/Http/Controllers/ChunkedUploadController.php:266
+ * @see app/Http/Controllers/ChunkedUploadController.php:252
  * @route '/dashboard/uploads/chunked/{id}/status'
  */
 export const status = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -219,7 +219,7 @@ status.definition = {
 
 /**
 * @see \App\Http\Controllers\ChunkedUploadController::status
- * @see app/Http/Controllers/ChunkedUploadController.php:266
+ * @see app/Http/Controllers/ChunkedUploadController.php:252
  * @route '/dashboard/uploads/chunked/{id}/status'
  */
 status.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -247,7 +247,7 @@ status.url = (args: { id: string | number } | [id: string | number ] | string | 
 
 /**
 * @see \App\Http\Controllers\ChunkedUploadController::status
- * @see app/Http/Controllers/ChunkedUploadController.php:266
+ * @see app/Http/Controllers/ChunkedUploadController.php:252
  * @route '/dashboard/uploads/chunked/{id}/status'
  */
 status.get = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -256,7 +256,7 @@ status.get = (args: { id: string | number } | [id: string | number ] | string | 
 })
 /**
 * @see \App\Http\Controllers\ChunkedUploadController::status
- * @see app/Http/Controllers/ChunkedUploadController.php:266
+ * @see app/Http/Controllers/ChunkedUploadController.php:252
  * @route '/dashboard/uploads/chunked/{id}/status'
  */
 status.head = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -266,7 +266,7 @@ status.head = (args: { id: string | number } | [id: string | number ] | string |
 
     /**
 * @see \App\Http\Controllers\ChunkedUploadController::status
- * @see app/Http/Controllers/ChunkedUploadController.php:266
+ * @see app/Http/Controllers/ChunkedUploadController.php:252
  * @route '/dashboard/uploads/chunked/{id}/status'
  */
     const statusForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -276,7 +276,7 @@ status.head = (args: { id: string | number } | [id: string | number ] | string |
 
             /**
 * @see \App\Http\Controllers\ChunkedUploadController::status
- * @see app/Http/Controllers/ChunkedUploadController.php:266
+ * @see app/Http/Controllers/ChunkedUploadController.php:252
  * @route '/dashboard/uploads/chunked/{id}/status'
  */
         statusForm.get = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -285,7 +285,7 @@ status.head = (args: { id: string | number } | [id: string | number ] | string |
         })
             /**
 * @see \App\Http\Controllers\ChunkedUploadController::status
- * @see app/Http/Controllers/ChunkedUploadController.php:266
+ * @see app/Http/Controllers/ChunkedUploadController.php:252
  * @route '/dashboard/uploads/chunked/{id}/status'
  */
         statusForm.head = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -301,7 +301,7 @@ status.head = (args: { id: string | number } | [id: string | number ] | string |
     status.form = statusForm
 /**
 * @see \App\Http\Controllers\ChunkedUploadController::abort
- * @see app/Http/Controllers/ChunkedUploadController.php:299
+ * @see app/Http/Controllers/ChunkedUploadController.php:287
  * @route '/dashboard/uploads/chunked/{id}/abort'
  */
 export const abort = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -316,7 +316,7 @@ abort.definition = {
 
 /**
 * @see \App\Http\Controllers\ChunkedUploadController::abort
- * @see app/Http/Controllers/ChunkedUploadController.php:299
+ * @see app/Http/Controllers/ChunkedUploadController.php:287
  * @route '/dashboard/uploads/chunked/{id}/abort'
  */
 abort.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -344,7 +344,7 @@ abort.url = (args: { id: string | number } | [id: string | number ] | string | n
 
 /**
 * @see \App\Http\Controllers\ChunkedUploadController::abort
- * @see app/Http/Controllers/ChunkedUploadController.php:299
+ * @see app/Http/Controllers/ChunkedUploadController.php:287
  * @route '/dashboard/uploads/chunked/{id}/abort'
  */
 abort.delete = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -354,7 +354,7 @@ abort.delete = (args: { id: string | number } | [id: string | number ] | string 
 
     /**
 * @see \App\Http\Controllers\ChunkedUploadController::abort
- * @see app/Http/Controllers/ChunkedUploadController.php:299
+ * @see app/Http/Controllers/ChunkedUploadController.php:287
  * @route '/dashboard/uploads/chunked/{id}/abort'
  */
     const abortForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -369,7 +369,7 @@ abort.delete = (args: { id: string | number } | [id: string | number ] | string 
 
             /**
 * @see \App\Http\Controllers\ChunkedUploadController::abort
- * @see app/Http/Controllers/ChunkedUploadController.php:299
+ * @see app/Http/Controllers/ChunkedUploadController.php:287
  * @route '/dashboard/uploads/chunked/{id}/abort'
  */
         abortForm.delete = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

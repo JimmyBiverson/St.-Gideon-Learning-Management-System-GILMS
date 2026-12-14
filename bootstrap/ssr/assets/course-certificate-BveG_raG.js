@@ -1,0 +1,1 @@
+import{t as e}from"./course-certificate-B0EbJfD2.js";export{e as default};

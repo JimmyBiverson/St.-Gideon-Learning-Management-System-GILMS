@@ -1,0 +1,1 @@
+import{t as e}from"./assignment-details-DEenIEXl.js";export{e as default};

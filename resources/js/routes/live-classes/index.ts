@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::store
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:41
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:36
  * @route '/dashboard/live-classes'
  */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ store.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::store
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:41
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:36
  * @route '/dashboard/live-classes'
  */
 store.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::store
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:41
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:36
  * @route '/dashboard/live-classes'
  */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +35,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::store
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:41
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:36
  * @route '/dashboard/live-classes'
  */
     const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +45,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::store
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:41
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:36
  * @route '/dashboard/live-classes'
  */
         storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -56,7 +56,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     store.form = storeForm
 /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::update
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:66
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:71
  * @route '/dashboard/live-classes/{live_class}'
  */
 export const update = (args: { live_class: string | number } | [live_class: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -71,7 +71,7 @@ update.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::update
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:66
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:71
  * @route '/dashboard/live-classes/{live_class}'
  */
 update.url = (args: { live_class: string | number } | [live_class: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -99,7 +99,7 @@ update.url = (args: { live_class: string | number } | [live_class: string | numb
 
 /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::update
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:66
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:71
  * @route '/dashboard/live-classes/{live_class}'
  */
 update.put = (args: { live_class: string | number } | [live_class: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -108,7 +108,7 @@ update.put = (args: { live_class: string | number } | [live_class: string | numb
 })
 /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::update
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:66
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:71
  * @route '/dashboard/live-classes/{live_class}'
  */
 update.patch = (args: { live_class: string | number } | [live_class: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -118,7 +118,7 @@ update.patch = (args: { live_class: string | number } | [live_class: string | nu
 
     /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::update
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:66
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:71
  * @route '/dashboard/live-classes/{live_class}'
  */
     const updateForm = (args: { live_class: string | number } | [live_class: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -133,7 +133,7 @@ update.patch = (args: { live_class: string | number } | [live_class: string | nu
 
             /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::update
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:66
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:71
  * @route '/dashboard/live-classes/{live_class}'
  */
         updateForm.put = (args: { live_class: string | number } | [live_class: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -147,7 +147,7 @@ update.patch = (args: { live_class: string | number } | [live_class: string | nu
         })
             /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::update
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:66
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:71
  * @route '/dashboard/live-classes/{live_class}'
  */
         updateForm.patch = (args: { live_class: string | number } | [live_class: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -163,7 +163,7 @@ update.patch = (args: { live_class: string | number } | [live_class: string | nu
     update.form = updateForm
 /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::destroy
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:88
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:92
  * @route '/dashboard/live-classes/{live_class}'
  */
 export const destroy = (args: { live_class: string | number } | [live_class: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -178,7 +178,7 @@ destroy.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::destroy
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:88
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:92
  * @route '/dashboard/live-classes/{live_class}'
  */
 destroy.url = (args: { live_class: string | number } | [live_class: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -206,7 +206,7 @@ destroy.url = (args: { live_class: string | number } | [live_class: string | num
 
 /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::destroy
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:88
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:92
  * @route '/dashboard/live-classes/{live_class}'
  */
 destroy.delete = (args: { live_class: string | number } | [live_class: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -216,7 +216,7 @@ destroy.delete = (args: { live_class: string | number } | [live_class: string | 
 
     /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::destroy
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:88
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:92
  * @route '/dashboard/live-classes/{live_class}'
  */
     const destroyForm = (args: { live_class: string | number } | [live_class: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -231,7 +231,7 @@ destroy.delete = (args: { live_class: string | number } | [live_class: string | 
 
             /**
 * @see \Modules\Course\Http\Controllers\LiveClassController::destroy
- * @see Modules/Course/app/Http/Controllers/LiveClassController.php:88
+ * @see Modules/Course/app/Http/Controllers/LiveClassController.php:92
  * @route '/dashboard/live-classes/{live_class}'
  */
         destroyForm.delete = (args: { live_class: string | number } | [live_class: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

@@ -1,0 +1,1 @@
+import{t as e}from"./partners-CXv61EK_.js";export{e as default};

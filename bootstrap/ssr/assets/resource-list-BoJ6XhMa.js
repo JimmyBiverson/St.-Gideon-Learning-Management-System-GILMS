@@ -1,0 +1,1 @@
+import{t as e}from"./resource-list-DO8MeZwq.js";export{e as default};

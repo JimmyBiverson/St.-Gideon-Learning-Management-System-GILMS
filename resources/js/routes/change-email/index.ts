@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Auth\EmailVerificationNotificationController::update
- * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:33
+ * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:40
  * @route '/change-email'
  */
 export const update = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Auth\EmailVerificationNotificationController::update
- * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:33
+ * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:40
  * @route '/change-email'
  */
 update.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ update.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Auth\EmailVerificationNotificationController::update
- * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:33
+ * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:40
  * @route '/change-email'
  */
 update.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +35,7 @@ update.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\Auth\EmailVerificationNotificationController::update
- * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:33
+ * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:40
  * @route '/change-email'
  */
     const updateForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +45,7 @@ update.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\Auth\EmailVerificationNotificationController::update
- * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:33
+ * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:40
  * @route '/change-email'
  */
         updateForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -56,7 +56,7 @@ update.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     update.form = updateForm
 /**
 * @see \App\Http\Controllers\Auth\EmailVerificationNotificationController::save
- * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:43
+ * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:50
  * @route '/change-email/save'
  */
 export const save = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -71,7 +71,7 @@ save.definition = {
 
 /**
 * @see \App\Http\Controllers\Auth\EmailVerificationNotificationController::save
- * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:43
+ * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:50
  * @route '/change-email/save'
  */
 save.url = (options?: RouteQueryOptions) => {
@@ -80,7 +80,7 @@ save.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Auth\EmailVerificationNotificationController::save
- * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:43
+ * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:50
  * @route '/change-email/save'
  */
 save.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -89,7 +89,7 @@ save.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Auth\EmailVerificationNotificationController::save
- * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:43
+ * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:50
  * @route '/change-email/save'
  */
 save.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -99,7 +99,7 @@ save.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Auth\EmailVerificationNotificationController::save
- * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:43
+ * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:50
  * @route '/change-email/save'
  */
     const saveForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -109,7 +109,7 @@ save.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Auth\EmailVerificationNotificationController::save
- * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:43
+ * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:50
  * @route '/change-email/save'
  */
         saveForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -118,7 +118,7 @@ save.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Auth\EmailVerificationNotificationController::save
- * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:43
+ * @see app/Http/Controllers/Auth/EmailVerificationNotificationController.php:50
  * @route '/change-email/save'
  */
         saveForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

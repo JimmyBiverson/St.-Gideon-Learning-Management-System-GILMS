@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::destroy
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:67
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:90
  * @route '/dashboard/courses/course/enrollments/{id}'
  */
 export const destroy = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -16,7 +16,7 @@ destroy.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::destroy
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:67
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:90
  * @route '/dashboard/courses/course/enrollments/{id}'
  */
 destroy.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -44,7 +44,7 @@ destroy.url = (args: { id: string | number } | [id: string | number ] | string |
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::destroy
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:67
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:90
  * @route '/dashboard/courses/course/enrollments/{id}'
  */
 destroy.delete = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -54,7 +54,7 @@ destroy.delete = (args: { id: string | number } | [id: string | number ] | strin
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::destroy
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:67
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:90
  * @route '/dashboard/courses/course/enrollments/{id}'
  */
     const destroyForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -69,7 +69,7 @@ destroy.delete = (args: { id: string | number } | [id: string | number ] | strin
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::destroy
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:67
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:90
  * @route '/dashboard/courses/course/enrollments/{id}'
  */
         destroyForm.delete = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -85,7 +85,7 @@ destroy.delete = (args: { id: string | number } | [id: string | number ] | strin
     destroy.form = destroyForm
 /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::index
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:27
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:31
  * @route '/dashboard/courses/course/enrollments'
  */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -100,7 +100,7 @@ index.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::index
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:27
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:31
  * @route '/dashboard/courses/course/enrollments'
  */
 index.url = (options?: RouteQueryOptions) => {
@@ -109,7 +109,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::index
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:27
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:31
  * @route '/dashboard/courses/course/enrollments'
  */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -118,7 +118,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::index
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:27
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:31
  * @route '/dashboard/courses/course/enrollments'
  */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -128,7 +128,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::index
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:27
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:31
  * @route '/dashboard/courses/course/enrollments'
  */
     const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -138,7 +138,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::index
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:27
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:31
  * @route '/dashboard/courses/course/enrollments'
  */
         indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -147,7 +147,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::index
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:27
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:31
  * @route '/dashboard/courses/course/enrollments'
  */
         indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -163,7 +163,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::store
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:57
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:61
  * @route '/courses/course/enrollments'
  */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -178,7 +178,7 @@ store.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::store
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:57
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:61
  * @route '/courses/course/enrollments'
  */
 store.url = (options?: RouteQueryOptions) => {
@@ -187,7 +187,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::store
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:57
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:61
  * @route '/courses/course/enrollments'
  */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -197,7 +197,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::store
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:57
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:61
  * @route '/courses/course/enrollments'
  */
     const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -207,7 +207,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseEnrollmentController::store
- * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:57
+ * @see Modules/Course/app/Http/Controllers/CourseEnrollmentController.php:61
  * @route '/courses/course/enrollments'
  */
         storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

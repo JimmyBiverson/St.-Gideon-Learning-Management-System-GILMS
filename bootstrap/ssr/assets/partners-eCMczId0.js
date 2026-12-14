@@ -1,0 +1,1 @@
+import{t as e}from"./partners-Bb1wDSGB.js";export{e as default};

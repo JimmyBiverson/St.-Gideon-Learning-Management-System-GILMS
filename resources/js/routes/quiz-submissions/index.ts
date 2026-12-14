@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../wayfinder'
 /**
 * @see \Modules\Course\Http\Controllers\QuizSubmissionController::store
- * @see Modules/Course/app/Http/Controllers/QuizSubmissionController.php:18
+ * @see Modules/Course/app/Http/Controllers/QuizSubmissionController.php:23
  * @route '/quiz-submissions'
  */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ store.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\QuizSubmissionController::store
- * @see Modules/Course/app/Http/Controllers/QuizSubmissionController.php:18
+ * @see Modules/Course/app/Http/Controllers/QuizSubmissionController.php:23
  * @route '/quiz-submissions'
  */
 store.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \Modules\Course\Http\Controllers\QuizSubmissionController::store
- * @see Modules/Course/app/Http/Controllers/QuizSubmissionController.php:18
+ * @see Modules/Course/app/Http/Controllers/QuizSubmissionController.php:23
  * @route '/quiz-submissions'
  */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +35,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \Modules\Course\Http\Controllers\QuizSubmissionController::store
- * @see Modules/Course/app/Http/Controllers/QuizSubmissionController.php:18
+ * @see Modules/Course/app/Http/Controllers/QuizSubmissionController.php:23
  * @route '/quiz-submissions'
  */
     const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +45,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \Modules\Course\Http\Controllers\QuizSubmissionController::store
- * @see Modules/Course/app/Http/Controllers/QuizSubmissionController.php:18
+ * @see Modules/Course/app/Http/Controllers/QuizSubmissionController.php:23
  * @route '/quiz-submissions'
  */
         storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

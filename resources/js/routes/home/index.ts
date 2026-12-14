@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\HomeController::demo
- * @see app/Http/Controllers/HomeController.php:75
+ * @see app/Http/Controllers/HomeController.php:76
  * @route '/demo/{slug}'
  */
 export const demo = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ demo.definition = {
 
 /**
 * @see \App\Http\Controllers\HomeController::demo
- * @see app/Http/Controllers/HomeController.php:75
+ * @see app/Http/Controllers/HomeController.php:76
  * @route '/demo/{slug}'
  */
 demo.url = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -44,7 +44,7 @@ demo.url = (args: { slug: string | number } | [slug: string | number ] | string 
 
 /**
 * @see \App\Http\Controllers\HomeController::demo
- * @see app/Http/Controllers/HomeController.php:75
+ * @see app/Http/Controllers/HomeController.php:76
  * @route '/demo/{slug}'
  */
 demo.get = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -53,7 +53,7 @@ demo.get = (args: { slug: string | number } | [slug: string | number ] | string 
 })
 /**
 * @see \App\Http\Controllers\HomeController::demo
- * @see app/Http/Controllers/HomeController.php:75
+ * @see app/Http/Controllers/HomeController.php:76
  * @route '/demo/{slug}'
  */
 demo.head = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -63,7 +63,7 @@ demo.head = (args: { slug: string | number } | [slug: string | number ] | string
 
     /**
 * @see \App\Http\Controllers\HomeController::demo
- * @see app/Http/Controllers/HomeController.php:75
+ * @see app/Http/Controllers/HomeController.php:76
  * @route '/demo/{slug}'
  */
     const demoForm = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -73,7 +73,7 @@ demo.head = (args: { slug: string | number } | [slug: string | number ] | string
 
             /**
 * @see \App\Http\Controllers\HomeController::demo
- * @see app/Http/Controllers/HomeController.php:75
+ * @see app/Http/Controllers/HomeController.php:76
  * @route '/demo/{slug}'
  */
         demoForm.get = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -82,7 +82,7 @@ demo.head = (args: { slug: string | number } | [slug: string | number ] | string
         })
             /**
 * @see \App\Http\Controllers\HomeController::demo
- * @see app/Http/Controllers/HomeController.php:75
+ * @see app/Http/Controllers/HomeController.php:76
  * @route '/demo/{slug}'
  */
         demoForm.head = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\HomeController::page
- * @see app/Http/Controllers/HomeController.php:111
+ * @see app/Http/Controllers/HomeController.php:112
  * @route '/{slug}'
  */
 export const page = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ page.definition = {
 
 /**
 * @see \App\Http\Controllers\HomeController::page
- * @see app/Http/Controllers/HomeController.php:111
+ * @see app/Http/Controllers/HomeController.php:112
  * @route '/{slug}'
  */
 page.url = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -44,7 +44,7 @@ page.url = (args: { slug: string | number } | [slug: string | number ] | string 
 
 /**
 * @see \App\Http\Controllers\HomeController::page
- * @see app/Http/Controllers/HomeController.php:111
+ * @see app/Http/Controllers/HomeController.php:112
  * @route '/{slug}'
  */
 page.get = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -53,7 +53,7 @@ page.get = (args: { slug: string | number } | [slug: string | number ] | string 
 })
 /**
 * @see \App\Http\Controllers\HomeController::page
- * @see app/Http/Controllers/HomeController.php:111
+ * @see app/Http/Controllers/HomeController.php:112
  * @route '/{slug}'
  */
 page.head = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -63,7 +63,7 @@ page.head = (args: { slug: string | number } | [slug: string | number ] | string
 
     /**
 * @see \App\Http\Controllers\HomeController::page
- * @see app/Http/Controllers/HomeController.php:111
+ * @see app/Http/Controllers/HomeController.php:112
  * @route '/{slug}'
  */
     const pageForm = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -73,7 +73,7 @@ page.head = (args: { slug: string | number } | [slug: string | number ] | string
 
             /**
 * @see \App\Http\Controllers\HomeController::page
- * @see app/Http/Controllers/HomeController.php:111
+ * @see app/Http/Controllers/HomeController.php:112
  * @route '/{slug}'
  */
         pageForm.get = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -82,7 +82,7 @@ page.head = (args: { slug: string | number } | [slug: string | number ] | string
         })
             /**
 * @see \App\Http\Controllers\HomeController::page
- * @see app/Http/Controllers/HomeController.php:111
+ * @see app/Http/Controllers/HomeController.php:112
  * @route '/{slug}'
  */
         pageForm.head = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

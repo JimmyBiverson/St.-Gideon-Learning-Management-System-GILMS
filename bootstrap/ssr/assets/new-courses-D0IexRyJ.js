@@ -1,0 +1,1 @@
+import{t as e}from"./new-courses-DNkivTFL.js";export{e as default};

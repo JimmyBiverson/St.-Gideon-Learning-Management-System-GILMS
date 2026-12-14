@@ -1,0 +1,1 @@
+import{t as e}from"./categories-table-columns-BQNsgqN4.js";export{e as default};

@@ -1,0 +1,1 @@
+import{t as e}from"./admin-table-columns-ly8Kp9tt.js";export{e as default};

@@ -1,0 +1,1 @@
+import{t as e}from"./instructor-BqwczSnr.js";export{e as default};

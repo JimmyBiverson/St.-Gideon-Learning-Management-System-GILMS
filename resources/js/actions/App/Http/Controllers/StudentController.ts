@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\StudentController::index
- * @see app/Http/Controllers/StudentController.php:30
+ * @see app/Http/Controllers/StudentController.php:40
  * @route '/student/{tab}'
  */
 export const index = (args: { tab: string | number } | [tab: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\StudentController::index
- * @see app/Http/Controllers/StudentController.php:30
+ * @see app/Http/Controllers/StudentController.php:40
  * @route '/student/{tab}'
  */
 index.url = (args: { tab: string | number } | [tab: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -44,7 +44,7 @@ index.url = (args: { tab: string | number } | [tab: string | number ] | string |
 
 /**
 * @see \App\Http\Controllers\StudentController::index
- * @see app/Http/Controllers/StudentController.php:30
+ * @see app/Http/Controllers/StudentController.php:40
  * @route '/student/{tab}'
  */
 index.get = (args: { tab: string | number } | [tab: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -53,7 +53,7 @@ index.get = (args: { tab: string | number } | [tab: string | number ] | string |
 })
 /**
 * @see \App\Http\Controllers\StudentController::index
- * @see app/Http/Controllers/StudentController.php:30
+ * @see app/Http/Controllers/StudentController.php:40
  * @route '/student/{tab}'
  */
 index.head = (args: { tab: string | number } | [tab: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -63,7 +63,7 @@ index.head = (args: { tab: string | number } | [tab: string | number ] | string 
 
     /**
 * @see \App\Http\Controllers\StudentController::index
- * @see app/Http/Controllers/StudentController.php:30
+ * @see app/Http/Controllers/StudentController.php:40
  * @route '/student/{tab}'
  */
     const indexForm = (args: { tab: string | number } | [tab: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -73,7 +73,7 @@ index.head = (args: { tab: string | number } | [tab: string | number ] | string 
 
             /**
 * @see \App\Http\Controllers\StudentController::index
- * @see app/Http/Controllers/StudentController.php:30
+ * @see app/Http/Controllers/StudentController.php:40
  * @route '/student/{tab}'
  */
         indexForm.get = (args: { tab: string | number } | [tab: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -82,7 +82,7 @@ index.head = (args: { tab: string | number } | [tab: string | number ] | string 
         })
             /**
 * @see \App\Http\Controllers\StudentController::index
- * @see app/Http/Controllers/StudentController.php:30
+ * @see app/Http/Controllers/StudentController.php:40
  * @route '/student/{tab}'
  */
         indexForm.head = (args: { tab: string | number } | [tab: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -98,7 +98,7 @@ index.head = (args: { tab: string | number } | [tab: string | number ] | string 
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\StudentController::show_course
- * @see app/Http/Controllers/StudentController.php:47
+ * @see app/Http/Controllers/StudentController.php:139
  * @route '/student/courses/{id}/{tab}'
  */
 export const show_course = (args: { id: string | number, tab: string | number } | [id: string | number, tab: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -113,7 +113,7 @@ show_course.definition = {
 
 /**
 * @see \App\Http\Controllers\StudentController::show_course
- * @see app/Http/Controllers/StudentController.php:47
+ * @see app/Http/Controllers/StudentController.php:139
  * @route '/student/courses/{id}/{tab}'
  */
 show_course.url = (args: { id: string | number, tab: string | number } | [id: string | number, tab: string | number ], options?: RouteQueryOptions) => {
@@ -139,7 +139,7 @@ show_course.url = (args: { id: string | number, tab: string | number } | [id: st
 
 /**
 * @see \App\Http\Controllers\StudentController::show_course
- * @see app/Http/Controllers/StudentController.php:47
+ * @see app/Http/Controllers/StudentController.php:139
  * @route '/student/courses/{id}/{tab}'
  */
 show_course.get = (args: { id: string | number, tab: string | number } | [id: string | number, tab: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -148,7 +148,7 @@ show_course.get = (args: { id: string | number, tab: string | number } | [id: st
 })
 /**
 * @see \App\Http\Controllers\StudentController::show_course
- * @see app/Http/Controllers/StudentController.php:47
+ * @see app/Http/Controllers/StudentController.php:139
  * @route '/student/courses/{id}/{tab}'
  */
 show_course.head = (args: { id: string | number, tab: string | number } | [id: string | number, tab: string | number ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -158,7 +158,7 @@ show_course.head = (args: { id: string | number, tab: string | number } | [id: s
 
     /**
 * @see \App\Http\Controllers\StudentController::show_course
- * @see app/Http/Controllers/StudentController.php:47
+ * @see app/Http/Controllers/StudentController.php:139
  * @route '/student/courses/{id}/{tab}'
  */
     const show_courseForm = (args: { id: string | number, tab: string | number } | [id: string | number, tab: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -168,7 +168,7 @@ show_course.head = (args: { id: string | number, tab: string | number } | [id: s
 
             /**
 * @see \App\Http\Controllers\StudentController::show_course
- * @see app/Http/Controllers/StudentController.php:47
+ * @see app/Http/Controllers/StudentController.php:139
  * @route '/student/courses/{id}/{tab}'
  */
         show_courseForm.get = (args: { id: string | number, tab: string | number } | [id: string | number, tab: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -177,7 +177,7 @@ show_course.head = (args: { id: string | number, tab: string | number } | [id: s
         })
             /**
 * @see \App\Http\Controllers\StudentController::show_course
- * @see app/Http/Controllers/StudentController.php:47
+ * @see app/Http/Controllers/StudentController.php:139
  * @route '/student/courses/{id}/{tab}'
  */
         show_courseForm.head = (args: { id: string | number, tab: string | number } | [id: string | number, tab: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -193,7 +193,7 @@ show_course.head = (args: { id: string | number, tab: string | number } | [id: s
     show_course.form = show_courseForm
 /**
 * @see \App\Http\Controllers\StudentController::show_exam
- * @see app/Http/Controllers/StudentController.php:66
+ * @see app/Http/Controllers/StudentController.php:161
  * @route '/student/exams/{id}/{tab}'
  */
 export const show_exam = (args: { id: string | number, tab: string | number } | [id: string | number, tab: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -208,7 +208,7 @@ show_exam.definition = {
 
 /**
 * @see \App\Http\Controllers\StudentController::show_exam
- * @see app/Http/Controllers/StudentController.php:66
+ * @see app/Http/Controllers/StudentController.php:161
  * @route '/student/exams/{id}/{tab}'
  */
 show_exam.url = (args: { id: string | number, tab: string | number } | [id: string | number, tab: string | number ], options?: RouteQueryOptions) => {
@@ -234,7 +234,7 @@ show_exam.url = (args: { id: string | number, tab: string | number } | [id: stri
 
 /**
 * @see \App\Http\Controllers\StudentController::show_exam
- * @see app/Http/Controllers/StudentController.php:66
+ * @see app/Http/Controllers/StudentController.php:161
  * @route '/student/exams/{id}/{tab}'
  */
 show_exam.get = (args: { id: string | number, tab: string | number } | [id: string | number, tab: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -243,7 +243,7 @@ show_exam.get = (args: { id: string | number, tab: string | number } | [id: stri
 })
 /**
 * @see \App\Http\Controllers\StudentController::show_exam
- * @see app/Http/Controllers/StudentController.php:66
+ * @see app/Http/Controllers/StudentController.php:161
  * @route '/student/exams/{id}/{tab}'
  */
 show_exam.head = (args: { id: string | number, tab: string | number } | [id: string | number, tab: string | number ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -253,7 +253,7 @@ show_exam.head = (args: { id: string | number, tab: string | number } | [id: str
 
     /**
 * @see \App\Http\Controllers\StudentController::show_exam
- * @see app/Http/Controllers/StudentController.php:66
+ * @see app/Http/Controllers/StudentController.php:161
  * @route '/student/exams/{id}/{tab}'
  */
     const show_examForm = (args: { id: string | number, tab: string | number } | [id: string | number, tab: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -263,7 +263,7 @@ show_exam.head = (args: { id: string | number, tab: string | number } | [id: str
 
             /**
 * @see \App\Http\Controllers\StudentController::show_exam
- * @see app/Http/Controllers/StudentController.php:66
+ * @see app/Http/Controllers/StudentController.php:161
  * @route '/student/exams/{id}/{tab}'
  */
         show_examForm.get = (args: { id: string | number, tab: string | number } | [id: string | number, tab: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -272,7 +272,7 @@ show_exam.head = (args: { id: string | number, tab: string | number } | [id: str
         })
             /**
 * @see \App\Http\Controllers\StudentController::show_exam
- * @see app/Http/Controllers/StudentController.php:66
+ * @see app/Http/Controllers/StudentController.php:161
  * @route '/student/exams/{id}/{tab}'
  */
         show_examForm.head = (args: { id: string | number, tab: string | number } | [id: string | number, tab: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -288,7 +288,7 @@ show_exam.head = (args: { id: string | number, tab: string | number } | [id: str
     show_exam.form = show_examForm
 /**
 * @see \App\Http\Controllers\StudentController::update_profile
- * @see app/Http/Controllers/StudentController.php:98
+ * @see app/Http/Controllers/StudentController.php:205
  * @route '/student/profile'
  */
 export const update_profile = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -303,7 +303,7 @@ update_profile.definition = {
 
 /**
 * @see \App\Http\Controllers\StudentController::update_profile
- * @see app/Http/Controllers/StudentController.php:98
+ * @see app/Http/Controllers/StudentController.php:205
  * @route '/student/profile'
  */
 update_profile.url = (options?: RouteQueryOptions) => {
@@ -312,7 +312,7 @@ update_profile.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\StudentController::update_profile
- * @see app/Http/Controllers/StudentController.php:98
+ * @see app/Http/Controllers/StudentController.php:205
  * @route '/student/profile'
  */
 update_profile.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -322,7 +322,7 @@ update_profile.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => 
 
     /**
 * @see \App\Http\Controllers\StudentController::update_profile
- * @see app/Http/Controllers/StudentController.php:98
+ * @see app/Http/Controllers/StudentController.php:205
  * @route '/student/profile'
  */
     const update_profileForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -332,7 +332,7 @@ update_profile.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => 
 
             /**
 * @see \App\Http\Controllers\StudentController::update_profile
- * @see app/Http/Controllers/StudentController.php:98
+ * @see app/Http/Controllers/StudentController.php:205
  * @route '/student/profile'
  */
         update_profileForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -341,6 +341,71 @@ update_profile.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => 
         })
     
     update_profile.form = update_profileForm
-const StudentController = { index, show_course, show_exam, update_profile }
+/**
+* @see \App\Http\Controllers\StudentController::savePrimaryStage
+ * @see app/Http/Controllers/StudentController.php:84
+ * @route '/student/primary-stage'
+ */
+export const savePrimaryStage = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+    url: savePrimaryStage.url(options),
+    method: 'patch',
+})
+
+savePrimaryStage.definition = {
+    methods: ["patch"],
+    url: '/student/primary-stage',
+} satisfies RouteDefinition<["patch"]>
+
+/**
+* @see \App\Http\Controllers\StudentController::savePrimaryStage
+ * @see app/Http/Controllers/StudentController.php:84
+ * @route '/student/primary-stage'
+ */
+savePrimaryStage.url = (options?: RouteQueryOptions) => {
+    return savePrimaryStage.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\StudentController::savePrimaryStage
+ * @see app/Http/Controllers/StudentController.php:84
+ * @route '/student/primary-stage'
+ */
+savePrimaryStage.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+    url: savePrimaryStage.url(options),
+    method: 'patch',
+})
+
+    /**
+* @see \App\Http\Controllers\StudentController::savePrimaryStage
+ * @see app/Http/Controllers/StudentController.php:84
+ * @route '/student/primary-stage'
+ */
+    const savePrimaryStageForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: savePrimaryStage.url({
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'PATCH',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\StudentController::savePrimaryStage
+ * @see app/Http/Controllers/StudentController.php:84
+ * @route '/student/primary-stage'
+ */
+        savePrimaryStageForm.patch = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: savePrimaryStage.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'PATCH',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    savePrimaryStage.form = savePrimaryStageForm
+const StudentController = { index, show_course, show_exam, update_profile, savePrimaryStage }
 
 export default StudentController

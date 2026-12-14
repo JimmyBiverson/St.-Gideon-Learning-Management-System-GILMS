@@ -1,0 +1,1 @@
+import{t as e}from"./submissions-table-column-pktcqmJu.js";export{e as default};

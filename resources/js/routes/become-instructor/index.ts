@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\InstructorController::store
- * @see app/Http/Controllers/InstructorController.php:50
+ * @see app/Http/Controllers/InstructorController.php:51
  * @route '/become-instructor'
  */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\InstructorController::store
- * @see app/Http/Controllers/InstructorController.php:50
+ * @see app/Http/Controllers/InstructorController.php:51
  * @route '/become-instructor'
  */
 store.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\InstructorController::store
- * @see app/Http/Controllers/InstructorController.php:50
+ * @see app/Http/Controllers/InstructorController.php:51
  * @route '/become-instructor'
  */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +35,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\InstructorController::store
- * @see app/Http/Controllers/InstructorController.php:50
+ * @see app/Http/Controllers/InstructorController.php:51
  * @route '/become-instructor'
  */
     const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +45,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\InstructorController::store
- * @see app/Http/Controllers/InstructorController.php:50
+ * @see app/Http/Controllers/InstructorController.php:51
  * @route '/become-instructor'
  */
         storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -56,7 +56,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     store.form = storeForm
 /**
 * @see \App\Http\Controllers\InstructorController::update
- * @see app/Http/Controllers/InstructorController.php:104
+ * @see app/Http/Controllers/InstructorController.php:105
  * @route '/become-instructor/{id}'
  */
 export const update = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -71,7 +71,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\InstructorController::update
- * @see app/Http/Controllers/InstructorController.php:104
+ * @see app/Http/Controllers/InstructorController.php:105
  * @route '/become-instructor/{id}'
  */
 update.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -99,7 +99,7 @@ update.url = (args: { id: string | number } | [id: string | number ] | string | 
 
 /**
 * @see \App\Http\Controllers\InstructorController::update
- * @see app/Http/Controllers/InstructorController.php:104
+ * @see app/Http/Controllers/InstructorController.php:105
  * @route '/become-instructor/{id}'
  */
 update.post = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -109,7 +109,7 @@ update.post = (args: { id: string | number } | [id: string | number ] | string |
 
     /**
 * @see \App\Http\Controllers\InstructorController::update
- * @see app/Http/Controllers/InstructorController.php:104
+ * @see app/Http/Controllers/InstructorController.php:105
  * @route '/become-instructor/{id}'
  */
     const updateForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -119,7 +119,7 @@ update.post = (args: { id: string | number } | [id: string | number ] | string |
 
             /**
 * @see \App\Http\Controllers\InstructorController::update
- * @see app/Http/Controllers/InstructorController.php:104
+ * @see app/Http/Controllers/InstructorController.php:105
  * @route '/become-instructor/{id}'
  */
         updateForm.post = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

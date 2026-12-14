@@ -1,0 +1,1 @@
+import{t as e}from"./partners-CRksDwoi.js";export{e as default};

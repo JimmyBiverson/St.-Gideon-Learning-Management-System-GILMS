@@ -212,7 +212,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     store.form = storeForm
 /**
 * @see \Modules\Certification\Http\Controllers\CertificationController::show
- * @see Modules/Certification/app/Http/Controllers/CertificationController.php:14
+ * @see Modules/Certification/app/Http/Controllers/CertificationController.php:13
  * @route '/certificates/{certificate}'
  */
 export const show = (args: { certificate: string | number } | [certificate: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -227,7 +227,7 @@ show.definition = {
 
 /**
 * @see \Modules\Certification\Http\Controllers\CertificationController::show
- * @see Modules/Certification/app/Http/Controllers/CertificationController.php:14
+ * @see Modules/Certification/app/Http/Controllers/CertificationController.php:13
  * @route '/certificates/{certificate}'
  */
 show.url = (args: { certificate: string | number } | [certificate: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -255,7 +255,7 @@ show.url = (args: { certificate: string | number } | [certificate: string | numb
 
 /**
 * @see \Modules\Certification\Http\Controllers\CertificationController::show
- * @see Modules/Certification/app/Http/Controllers/CertificationController.php:14
+ * @see Modules/Certification/app/Http/Controllers/CertificationController.php:13
  * @route '/certificates/{certificate}'
  */
 show.get = (args: { certificate: string | number } | [certificate: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -264,7 +264,7 @@ show.get = (args: { certificate: string | number } | [certificate: string | numb
 })
 /**
 * @see \Modules\Certification\Http\Controllers\CertificationController::show
- * @see Modules/Certification/app/Http/Controllers/CertificationController.php:14
+ * @see Modules/Certification/app/Http/Controllers/CertificationController.php:13
  * @route '/certificates/{certificate}'
  */
 show.head = (args: { certificate: string | number } | [certificate: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -274,7 +274,7 @@ show.head = (args: { certificate: string | number } | [certificate: string | num
 
     /**
 * @see \Modules\Certification\Http\Controllers\CertificationController::show
- * @see Modules/Certification/app/Http/Controllers/CertificationController.php:14
+ * @see Modules/Certification/app/Http/Controllers/CertificationController.php:13
  * @route '/certificates/{certificate}'
  */
     const showForm = (args: { certificate: string | number } | [certificate: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -284,7 +284,7 @@ show.head = (args: { certificate: string | number } | [certificate: string | num
 
             /**
 * @see \Modules\Certification\Http\Controllers\CertificationController::show
- * @see Modules/Certification/app/Http/Controllers/CertificationController.php:14
+ * @see Modules/Certification/app/Http/Controllers/CertificationController.php:13
  * @route '/certificates/{certificate}'
  */
         showForm.get = (args: { certificate: string | number } | [certificate: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -293,7 +293,7 @@ show.head = (args: { certificate: string | number } | [certificate: string | num
         })
             /**
 * @see \Modules\Certification\Http\Controllers\CertificationController::show
- * @see Modules/Certification/app/Http/Controllers/CertificationController.php:14
+ * @see Modules/Certification/app/Http/Controllers/CertificationController.php:13
  * @route '/certificates/{certificate}'
  */
         showForm.head = (args: { certificate: string | number } | [certificate: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

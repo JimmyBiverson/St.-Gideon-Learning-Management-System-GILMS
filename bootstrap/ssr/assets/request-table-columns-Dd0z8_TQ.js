@@ -1,0 +1,1 @@
+import{t as e}from"./request-table-columns-C7I2_IAz.js";export{e as default};

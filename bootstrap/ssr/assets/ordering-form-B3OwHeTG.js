@@ -1,0 +1,1 @@
+import{t as e}from"./ordering-form-DHtOZSZR.js";export{e as default};

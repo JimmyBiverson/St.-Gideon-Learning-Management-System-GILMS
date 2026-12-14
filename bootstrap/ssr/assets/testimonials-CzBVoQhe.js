@@ -1,0 +1,1 @@
+import{t as e}from"./testimonials-BIjDp7w6.js";export{e as default};

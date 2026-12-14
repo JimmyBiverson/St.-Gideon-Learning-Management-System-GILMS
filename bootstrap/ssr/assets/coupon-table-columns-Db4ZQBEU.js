@@ -1,0 +1,1 @@
+import{t as e}from"./coupon-table-columns-DXJsM8fB.js";export{e as default};

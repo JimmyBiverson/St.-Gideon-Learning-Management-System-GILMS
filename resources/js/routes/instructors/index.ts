@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\InstructorController::show
- * @see app/Http/Controllers/InstructorController.php:60
+ * @see app/Http/Controllers/InstructorController.php:61
  * @route '/instructors/{instructor}'
  */
 export const show = (args: { instructor: string | number } | [instructor: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ show.definition = {
 
 /**
 * @see \App\Http\Controllers\InstructorController::show
- * @see app/Http/Controllers/InstructorController.php:60
+ * @see app/Http/Controllers/InstructorController.php:61
  * @route '/instructors/{instructor}'
  */
 show.url = (args: { instructor: string | number } | [instructor: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -44,7 +44,7 @@ show.url = (args: { instructor: string | number } | [instructor: string | number
 
 /**
 * @see \App\Http\Controllers\InstructorController::show
- * @see app/Http/Controllers/InstructorController.php:60
+ * @see app/Http/Controllers/InstructorController.php:61
  * @route '/instructors/{instructor}'
  */
 show.get = (args: { instructor: string | number } | [instructor: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -53,7 +53,7 @@ show.get = (args: { instructor: string | number } | [instructor: string | number
 })
 /**
 * @see \App\Http\Controllers\InstructorController::show
- * @see app/Http/Controllers/InstructorController.php:60
+ * @see app/Http/Controllers/InstructorController.php:61
  * @route '/instructors/{instructor}'
  */
 show.head = (args: { instructor: string | number } | [instructor: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -63,7 +63,7 @@ show.head = (args: { instructor: string | number } | [instructor: string | numbe
 
     /**
 * @see \App\Http\Controllers\InstructorController::show
- * @see app/Http/Controllers/InstructorController.php:60
+ * @see app/Http/Controllers/InstructorController.php:61
  * @route '/instructors/{instructor}'
  */
     const showForm = (args: { instructor: string | number } | [instructor: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -73,7 +73,7 @@ show.head = (args: { instructor: string | number } | [instructor: string | numbe
 
             /**
 * @see \App\Http\Controllers\InstructorController::show
- * @see app/Http/Controllers/InstructorController.php:60
+ * @see app/Http/Controllers/InstructorController.php:61
  * @route '/instructors/{instructor}'
  */
         showForm.get = (args: { instructor: string | number } | [instructor: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -82,7 +82,7 @@ show.head = (args: { instructor: string | number } | [instructor: string | numbe
         })
             /**
 * @see \App\Http\Controllers\InstructorController::show
- * @see app/Http/Controllers/InstructorController.php:60
+ * @see app/Http/Controllers/InstructorController.php:61
  * @route '/instructors/{instructor}'
  */
         showForm.head = (args: { instructor: string | number } | [instructor: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -98,7 +98,7 @@ show.head = (args: { instructor: string | number } | [instructor: string | numbe
     show.form = showForm
 /**
 * @see \App\Http\Controllers\InstructorController::applications
- * @see app/Http/Controllers/InstructorController.php:121
+ * @see app/Http/Controllers/InstructorController.php:122
  * @route '/dashboard/instructors/applications'
  */
 export const applications = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -113,7 +113,7 @@ applications.definition = {
 
 /**
 * @see \App\Http\Controllers\InstructorController::applications
- * @see app/Http/Controllers/InstructorController.php:121
+ * @see app/Http/Controllers/InstructorController.php:122
  * @route '/dashboard/instructors/applications'
  */
 applications.url = (options?: RouteQueryOptions) => {
@@ -122,7 +122,7 @@ applications.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\InstructorController::applications
- * @see app/Http/Controllers/InstructorController.php:121
+ * @see app/Http/Controllers/InstructorController.php:122
  * @route '/dashboard/instructors/applications'
  */
 applications.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -131,7 +131,7 @@ applications.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\InstructorController::applications
- * @see app/Http/Controllers/InstructorController.php:121
+ * @see app/Http/Controllers/InstructorController.php:122
  * @route '/dashboard/instructors/applications'
  */
 applications.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -141,7 +141,7 @@ applications.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\InstructorController::applications
- * @see app/Http/Controllers/InstructorController.php:121
+ * @see app/Http/Controllers/InstructorController.php:122
  * @route '/dashboard/instructors/applications'
  */
     const applicationsForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -151,7 +151,7 @@ applications.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\InstructorController::applications
- * @see app/Http/Controllers/InstructorController.php:121
+ * @see app/Http/Controllers/InstructorController.php:122
  * @route '/dashboard/instructors/applications'
  */
         applicationsForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -160,7 +160,7 @@ applications.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\InstructorController::applications
- * @see app/Http/Controllers/InstructorController.php:121
+ * @see app/Http/Controllers/InstructorController.php:122
  * @route '/dashboard/instructors/applications'
  */
         applicationsForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -175,8 +175,207 @@ applications.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     
     applications.form = applicationsForm
 /**
+* @see \App\Http\Controllers\InstructorController::resume
+ * @see app/Http/Controllers/InstructorController.php:152
+ * @route '/dashboard/instructors/{instructor}/resume.{extension}'
+ */
+export const resume = (args: { instructor: number | { id: number }, extension: string | number } | [instructor: number | { id: number }, extension: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: resume.url(args, options),
+    method: 'get',
+})
+
+resume.definition = {
+    methods: ["get","head"],
+    url: '/dashboard/instructors/{instructor}/resume.{extension}',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\InstructorController::resume
+ * @see app/Http/Controllers/InstructorController.php:152
+ * @route '/dashboard/instructors/{instructor}/resume.{extension}'
+ */
+resume.url = (args: { instructor: number | { id: number }, extension: string | number } | [instructor: number | { id: number }, extension: string | number ], options?: RouteQueryOptions) => {
+    if (Array.isArray(args)) {
+        args = {
+                    instructor: args[0],
+                    extension: args[1],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        instructor: typeof args.instructor === 'object'
+                ? args.instructor.id
+                : args.instructor,
+                                extension: args.extension,
+                }
+
+    return resume.definition.url
+            .replace('{instructor}', parsedArgs.instructor.toString())
+            .replace('{extension}', parsedArgs.extension.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\InstructorController::resume
+ * @see app/Http/Controllers/InstructorController.php:152
+ * @route '/dashboard/instructors/{instructor}/resume.{extension}'
+ */
+resume.get = (args: { instructor: number | { id: number }, extension: string | number } | [instructor: number | { id: number }, extension: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: resume.url(args, options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\InstructorController::resume
+ * @see app/Http/Controllers/InstructorController.php:152
+ * @route '/dashboard/instructors/{instructor}/resume.{extension}'
+ */
+resume.head = (args: { instructor: number | { id: number }, extension: string | number } | [instructor: number | { id: number }, extension: string | number ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: resume.url(args, options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\InstructorController::resume
+ * @see app/Http/Controllers/InstructorController.php:152
+ * @route '/dashboard/instructors/{instructor}/resume.{extension}'
+ */
+    const resumeForm = (args: { instructor: number | { id: number }, extension: string | number } | [instructor: number | { id: number }, extension: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: resume.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\InstructorController::resume
+ * @see app/Http/Controllers/InstructorController.php:152
+ * @route '/dashboard/instructors/{instructor}/resume.{extension}'
+ */
+        resumeForm.get = (args: { instructor: number | { id: number }, extension: string | number } | [instructor: number | { id: number }, extension: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: resume.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\InstructorController::resume
+ * @see app/Http/Controllers/InstructorController.php:152
+ * @route '/dashboard/instructors/{instructor}/resume.{extension}'
+ */
+        resumeForm.head = (args: { instructor: number | { id: number }, extension: string | number } | [instructor: number | { id: number }, extension: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: resume.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    resume.form = resumeForm
+/**
+* @see \App\Http\Controllers\InstructorController::resumePreview
+ * @see app/Http/Controllers/InstructorController.php:152
+ * @route '/dashboard/instructors/{instructor}/resume-preview'
+ */
+export const resumePreview = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: resumePreview.url(args, options),
+    method: 'get',
+})
+
+resumePreview.definition = {
+    methods: ["get","head"],
+    url: '/dashboard/instructors/{instructor}/resume-preview',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\InstructorController::resumePreview
+ * @see app/Http/Controllers/InstructorController.php:152
+ * @route '/dashboard/instructors/{instructor}/resume-preview'
+ */
+resumePreview.url = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { instructor: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { instructor: args.id }
+        }
+    
+    if (Array.isArray(args)) {
+        args = {
+                    instructor: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        instructor: typeof args.instructor === 'object'
+                ? args.instructor.id
+                : args.instructor,
+                }
+
+    return resumePreview.definition.url
+            .replace('{instructor}', parsedArgs.instructor.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\InstructorController::resumePreview
+ * @see app/Http/Controllers/InstructorController.php:152
+ * @route '/dashboard/instructors/{instructor}/resume-preview'
+ */
+resumePreview.get = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: resumePreview.url(args, options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\InstructorController::resumePreview
+ * @see app/Http/Controllers/InstructorController.php:152
+ * @route '/dashboard/instructors/{instructor}/resume-preview'
+ */
+resumePreview.head = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: resumePreview.url(args, options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\InstructorController::resumePreview
+ * @see app/Http/Controllers/InstructorController.php:152
+ * @route '/dashboard/instructors/{instructor}/resume-preview'
+ */
+    const resumePreviewForm = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: resumePreview.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\InstructorController::resumePreview
+ * @see app/Http/Controllers/InstructorController.php:152
+ * @route '/dashboard/instructors/{instructor}/resume-preview'
+ */
+        resumePreviewForm.get = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: resumePreview.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\InstructorController::resumePreview
+ * @see app/Http/Controllers/InstructorController.php:152
+ * @route '/dashboard/instructors/{instructor}/resume-preview'
+ */
+        resumePreviewForm.head = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: resumePreview.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    resumePreview.form = resumePreviewForm
+/**
 * @see \App\Http\Controllers\InstructorController::status
- * @see app/Http/Controllers/InstructorController.php:133
+ * @see app/Http/Controllers/InstructorController.php:181
  * @route '/dashboard/instructors/status/{id}'
  */
 export const status = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -191,7 +390,7 @@ status.definition = {
 
 /**
 * @see \App\Http\Controllers\InstructorController::status
- * @see app/Http/Controllers/InstructorController.php:133
+ * @see app/Http/Controllers/InstructorController.php:181
  * @route '/dashboard/instructors/status/{id}'
  */
 status.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -219,7 +418,7 @@ status.url = (args: { id: string | number } | [id: string | number ] | string | 
 
 /**
 * @see \App\Http\Controllers\InstructorController::status
- * @see app/Http/Controllers/InstructorController.php:133
+ * @see app/Http/Controllers/InstructorController.php:181
  * @route '/dashboard/instructors/status/{id}'
  */
 status.put = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -229,7 +428,7 @@ status.put = (args: { id: string | number } | [id: string | number ] | string | 
 
     /**
 * @see \App\Http\Controllers\InstructorController::status
- * @see app/Http/Controllers/InstructorController.php:133
+ * @see app/Http/Controllers/InstructorController.php:181
  * @route '/dashboard/instructors/status/{id}'
  */
     const statusForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -244,7 +443,7 @@ status.put = (args: { id: string | number } | [id: string | number ] | string | 
 
             /**
 * @see \App\Http\Controllers\InstructorController::status
- * @see app/Http/Controllers/InstructorController.php:133
+ * @see app/Http/Controllers/InstructorController.php:181
  * @route '/dashboard/instructors/status/{id}'
  */
         statusForm.put = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -260,7 +459,7 @@ status.put = (args: { id: string | number } | [id: string | number ] | string | 
     status.form = statusForm
 /**
 * @see \App\Http\Controllers\InstructorController::index
- * @see app/Http/Controllers/InstructorController.php:24
+ * @see app/Http/Controllers/InstructorController.php:25
  * @route '/dashboard/instructors'
  */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -275,7 +474,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\InstructorController::index
- * @see app/Http/Controllers/InstructorController.php:24
+ * @see app/Http/Controllers/InstructorController.php:25
  * @route '/dashboard/instructors'
  */
 index.url = (options?: RouteQueryOptions) => {
@@ -284,7 +483,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\InstructorController::index
- * @see app/Http/Controllers/InstructorController.php:24
+ * @see app/Http/Controllers/InstructorController.php:25
  * @route '/dashboard/instructors'
  */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -293,7 +492,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\InstructorController::index
- * @see app/Http/Controllers/InstructorController.php:24
+ * @see app/Http/Controllers/InstructorController.php:25
  * @route '/dashboard/instructors'
  */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -303,7 +502,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\InstructorController::index
- * @see app/Http/Controllers/InstructorController.php:24
+ * @see app/Http/Controllers/InstructorController.php:25
  * @route '/dashboard/instructors'
  */
     const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -313,7 +512,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\InstructorController::index
- * @see app/Http/Controllers/InstructorController.php:24
+ * @see app/Http/Controllers/InstructorController.php:25
  * @route '/dashboard/instructors'
  */
         indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -322,7 +521,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\InstructorController::index
- * @see app/Http/Controllers/InstructorController.php:24
+ * @see app/Http/Controllers/InstructorController.php:25
  * @route '/dashboard/instructors'
  */
         indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -338,7 +537,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\InstructorController::create
- * @see app/Http/Controllers/InstructorController.php:40
+ * @see app/Http/Controllers/InstructorController.php:41
  * @route '/dashboard/instructors/create'
  */
 export const create = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -353,7 +552,7 @@ create.definition = {
 
 /**
 * @see \App\Http\Controllers\InstructorController::create
- * @see app/Http/Controllers/InstructorController.php:40
+ * @see app/Http/Controllers/InstructorController.php:41
  * @route '/dashboard/instructors/create'
  */
 create.url = (options?: RouteQueryOptions) => {
@@ -362,7 +561,7 @@ create.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\InstructorController::create
- * @see app/Http/Controllers/InstructorController.php:40
+ * @see app/Http/Controllers/InstructorController.php:41
  * @route '/dashboard/instructors/create'
  */
 create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -371,7 +570,7 @@ create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\InstructorController::create
- * @see app/Http/Controllers/InstructorController.php:40
+ * @see app/Http/Controllers/InstructorController.php:41
  * @route '/dashboard/instructors/create'
  */
 create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -381,7 +580,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\InstructorController::create
- * @see app/Http/Controllers/InstructorController.php:40
+ * @see app/Http/Controllers/InstructorController.php:41
  * @route '/dashboard/instructors/create'
  */
     const createForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -391,7 +590,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\InstructorController::create
- * @see app/Http/Controllers/InstructorController.php:40
+ * @see app/Http/Controllers/InstructorController.php:41
  * @route '/dashboard/instructors/create'
  */
         createForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -400,7 +599,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\InstructorController::create
- * @see app/Http/Controllers/InstructorController.php:40
+ * @see app/Http/Controllers/InstructorController.php:41
  * @route '/dashboard/instructors/create'
  */
         createForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -416,7 +615,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     create.form = createForm
 /**
 * @see \App\Http\Controllers\InstructorController::store
- * @see app/Http/Controllers/InstructorController.php:50
+ * @see app/Http/Controllers/InstructorController.php:51
  * @route '/dashboard/instructors'
  */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -431,7 +630,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\InstructorController::store
- * @see app/Http/Controllers/InstructorController.php:50
+ * @see app/Http/Controllers/InstructorController.php:51
  * @route '/dashboard/instructors'
  */
 store.url = (options?: RouteQueryOptions) => {
@@ -440,7 +639,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\InstructorController::store
- * @see app/Http/Controllers/InstructorController.php:50
+ * @see app/Http/Controllers/InstructorController.php:51
  * @route '/dashboard/instructors'
  */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -450,7 +649,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\InstructorController::store
- * @see app/Http/Controllers/InstructorController.php:50
+ * @see app/Http/Controllers/InstructorController.php:51
  * @route '/dashboard/instructors'
  */
     const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -460,7 +659,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\InstructorController::store
- * @see app/Http/Controllers/InstructorController.php:50
+ * @see app/Http/Controllers/InstructorController.php:51
  * @route '/dashboard/instructors'
  */
         storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -471,7 +670,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     store.form = storeForm
 /**
 * @see \App\Http\Controllers\InstructorController::edit
- * @see app/Http/Controllers/InstructorController.php:94
+ * @see app/Http/Controllers/InstructorController.php:95
  * @route '/dashboard/instructors/{instructor}/edit'
  */
 export const edit = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -486,7 +685,7 @@ edit.definition = {
 
 /**
 * @see \App\Http\Controllers\InstructorController::edit
- * @see app/Http/Controllers/InstructorController.php:94
+ * @see app/Http/Controllers/InstructorController.php:95
  * @route '/dashboard/instructors/{instructor}/edit'
  */
 edit.url = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -519,7 +718,7 @@ edit.url = (args: { instructor: number | { id: number } } | [instructor: number 
 
 /**
 * @see \App\Http\Controllers\InstructorController::edit
- * @see app/Http/Controllers/InstructorController.php:94
+ * @see app/Http/Controllers/InstructorController.php:95
  * @route '/dashboard/instructors/{instructor}/edit'
  */
 edit.get = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -528,7 +727,7 @@ edit.get = (args: { instructor: number | { id: number } } | [instructor: number 
 })
 /**
 * @see \App\Http\Controllers\InstructorController::edit
- * @see app/Http/Controllers/InstructorController.php:94
+ * @see app/Http/Controllers/InstructorController.php:95
  * @route '/dashboard/instructors/{instructor}/edit'
  */
 edit.head = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -538,7 +737,7 @@ edit.head = (args: { instructor: number | { id: number } } | [instructor: number
 
     /**
 * @see \App\Http\Controllers\InstructorController::edit
- * @see app/Http/Controllers/InstructorController.php:94
+ * @see app/Http/Controllers/InstructorController.php:95
  * @route '/dashboard/instructors/{instructor}/edit'
  */
     const editForm = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -548,7 +747,7 @@ edit.head = (args: { instructor: number | { id: number } } | [instructor: number
 
             /**
 * @see \App\Http\Controllers\InstructorController::edit
- * @see app/Http/Controllers/InstructorController.php:94
+ * @see app/Http/Controllers/InstructorController.php:95
  * @route '/dashboard/instructors/{instructor}/edit'
  */
         editForm.get = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -557,7 +756,7 @@ edit.head = (args: { instructor: number | { id: number } } | [instructor: number
         })
             /**
 * @see \App\Http\Controllers\InstructorController::edit
- * @see app/Http/Controllers/InstructorController.php:94
+ * @see app/Http/Controllers/InstructorController.php:95
  * @route '/dashboard/instructors/{instructor}/edit'
  */
         editForm.head = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -573,7 +772,7 @@ edit.head = (args: { instructor: number | { id: number } } | [instructor: number
     edit.form = editForm
 /**
 * @see \App\Http\Controllers\InstructorController::destroy
- * @see app/Http/Controllers/InstructorController.php:114
+ * @see app/Http/Controllers/InstructorController.php:115
  * @route '/dashboard/instructors/{instructor}'
  */
 export const destroy = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -588,7 +787,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\InstructorController::destroy
- * @see app/Http/Controllers/InstructorController.php:114
+ * @see app/Http/Controllers/InstructorController.php:115
  * @route '/dashboard/instructors/{instructor}'
  */
 destroy.url = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -621,7 +820,7 @@ destroy.url = (args: { instructor: number | { id: number } } | [instructor: numb
 
 /**
 * @see \App\Http\Controllers\InstructorController::destroy
- * @see app/Http/Controllers/InstructorController.php:114
+ * @see app/Http/Controllers/InstructorController.php:115
  * @route '/dashboard/instructors/{instructor}'
  */
 destroy.delete = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -631,7 +830,7 @@ destroy.delete = (args: { instructor: number | { id: number } } | [instructor: n
 
     /**
 * @see \App\Http\Controllers\InstructorController::destroy
- * @see app/Http/Controllers/InstructorController.php:114
+ * @see app/Http/Controllers/InstructorController.php:115
  * @route '/dashboard/instructors/{instructor}'
  */
     const destroyForm = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -646,7 +845,7 @@ destroy.delete = (args: { instructor: number | { id: number } } | [instructor: n
 
             /**
 * @see \App\Http\Controllers\InstructorController::destroy
- * @see app/Http/Controllers/InstructorController.php:114
+ * @see app/Http/Controllers/InstructorController.php:115
  * @route '/dashboard/instructors/{instructor}'
  */
         destroyForm.delete = (args: { instructor: number | { id: number } } | [instructor: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -663,6 +862,8 @@ destroy.delete = (args: { instructor: number | { id: number } } | [instructor: n
 const instructors = {
     show: Object.assign(show, show),
 applications: Object.assign(applications, applications),
+resume: Object.assign(resume, resume),
+resumePreview: Object.assign(resumePreview, resumePreview),
 status: Object.assign(status, status),
 index: Object.assign(index, index),
 create: Object.assign(create, create),

@@ -79,7 +79,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\HomeController::demo
- * @see app/Http/Controllers/HomeController.php:75
+ * @see app/Http/Controllers/HomeController.php:76
  * @route '/demo/{slug}'
  */
 export const demo = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -94,7 +94,7 @@ demo.definition = {
 
 /**
 * @see \App\Http\Controllers\HomeController::demo
- * @see app/Http/Controllers/HomeController.php:75
+ * @see app/Http/Controllers/HomeController.php:76
  * @route '/demo/{slug}'
  */
 demo.url = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -122,7 +122,7 @@ demo.url = (args: { slug: string | number } | [slug: string | number ] | string 
 
 /**
 * @see \App\Http\Controllers\HomeController::demo
- * @see app/Http/Controllers/HomeController.php:75
+ * @see app/Http/Controllers/HomeController.php:76
  * @route '/demo/{slug}'
  */
 demo.get = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -131,7 +131,7 @@ demo.get = (args: { slug: string | number } | [slug: string | number ] | string 
 })
 /**
 * @see \App\Http\Controllers\HomeController::demo
- * @see app/Http/Controllers/HomeController.php:75
+ * @see app/Http/Controllers/HomeController.php:76
  * @route '/demo/{slug}'
  */
 demo.head = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -141,7 +141,7 @@ demo.head = (args: { slug: string | number } | [slug: string | number ] | string
 
     /**
 * @see \App\Http\Controllers\HomeController::demo
- * @see app/Http/Controllers/HomeController.php:75
+ * @see app/Http/Controllers/HomeController.php:76
  * @route '/demo/{slug}'
  */
     const demoForm = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -151,7 +151,7 @@ demo.head = (args: { slug: string | number } | [slug: string | number ] | string
 
             /**
 * @see \App\Http\Controllers\HomeController::demo
- * @see app/Http/Controllers/HomeController.php:75
+ * @see app/Http/Controllers/HomeController.php:76
  * @route '/demo/{slug}'
  */
         demoForm.get = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -160,7 +160,7 @@ demo.head = (args: { slug: string | number } | [slug: string | number ] | string
         })
             /**
 * @see \App\Http\Controllers\HomeController::demo
- * @see app/Http/Controllers/HomeController.php:75
+ * @see app/Http/Controllers/HomeController.php:76
  * @route '/demo/{slug}'
  */
         demoForm.head = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -176,7 +176,7 @@ demo.head = (args: { slug: string | number } | [slug: string | number ] | string
     demo.form = demoForm
 /**
 * @see \App\Http\Controllers\HomeController::sort_section
- * @see app/Http/Controllers/HomeController.php:104
+ * @see app/Http/Controllers/HomeController.php:105
  * @route '/dashboard/page/section/sort'
  */
 export const sort_section = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -191,7 +191,7 @@ sort_section.definition = {
 
 /**
 * @see \App\Http\Controllers\HomeController::sort_section
- * @see app/Http/Controllers/HomeController.php:104
+ * @see app/Http/Controllers/HomeController.php:105
  * @route '/dashboard/page/section/sort'
  */
 sort_section.url = (options?: RouteQueryOptions) => {
@@ -200,7 +200,7 @@ sort_section.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\HomeController::sort_section
- * @see app/Http/Controllers/HomeController.php:104
+ * @see app/Http/Controllers/HomeController.php:105
  * @route '/dashboard/page/section/sort'
  */
 sort_section.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -210,7 +210,7 @@ sort_section.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\HomeController::sort_section
- * @see app/Http/Controllers/HomeController.php:104
+ * @see app/Http/Controllers/HomeController.php:105
  * @route '/dashboard/page/section/sort'
  */
     const sort_sectionForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -220,7 +220,7 @@ sort_section.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\HomeController::sort_section
- * @see app/Http/Controllers/HomeController.php:104
+ * @see app/Http/Controllers/HomeController.php:105
  * @route '/dashboard/page/section/sort'
  */
         sort_sectionForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -231,7 +231,7 @@ sort_section.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     sort_section.form = sort_sectionForm
 /**
 * @see \App\Http\Controllers\HomeController::update_section
- * @see app/Http/Controllers/HomeController.php:94
+ * @see app/Http/Controllers/HomeController.php:95
  * @route '/dashboard/page/section/update/{id}'
  */
 export const update_section = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -246,7 +246,7 @@ update_section.definition = {
 
 /**
 * @see \App\Http\Controllers\HomeController::update_section
- * @see app/Http/Controllers/HomeController.php:94
+ * @see app/Http/Controllers/HomeController.php:95
  * @route '/dashboard/page/section/update/{id}'
  */
 update_section.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -274,7 +274,7 @@ update_section.url = (args: { id: string | number } | [id: string | number ] | s
 
 /**
 * @see \App\Http\Controllers\HomeController::update_section
- * @see app/Http/Controllers/HomeController.php:94
+ * @see app/Http/Controllers/HomeController.php:95
  * @route '/dashboard/page/section/update/{id}'
  */
 update_section.post = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -284,7 +284,7 @@ update_section.post = (args: { id: string | number } | [id: string | number ] | 
 
     /**
 * @see \App\Http\Controllers\HomeController::update_section
- * @see app/Http/Controllers/HomeController.php:94
+ * @see app/Http/Controllers/HomeController.php:95
  * @route '/dashboard/page/section/update/{id}'
  */
     const update_sectionForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -294,7 +294,7 @@ update_section.post = (args: { id: string | number } | [id: string | number ] | 
 
             /**
 * @see \App\Http\Controllers\HomeController::update_section
- * @see app/Http/Controllers/HomeController.php:94
+ * @see app/Http/Controllers/HomeController.php:95
  * @route '/dashboard/page/section/update/{id}'
  */
         update_sectionForm.post = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -305,7 +305,7 @@ update_section.post = (args: { id: string | number } | [id: string | number ] | 
     update_section.form = update_sectionForm
 /**
 * @see \App\Http\Controllers\HomeController::inner_page
- * @see app/Http/Controllers/HomeController.php:111
+ * @see app/Http/Controllers/HomeController.php:112
  * @route '/{slug}'
  */
 export const inner_page = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -320,7 +320,7 @@ inner_page.definition = {
 
 /**
 * @see \App\Http\Controllers\HomeController::inner_page
- * @see app/Http/Controllers/HomeController.php:111
+ * @see app/Http/Controllers/HomeController.php:112
  * @route '/{slug}'
  */
 inner_page.url = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -348,7 +348,7 @@ inner_page.url = (args: { slug: string | number } | [slug: string | number ] | s
 
 /**
 * @see \App\Http\Controllers\HomeController::inner_page
- * @see app/Http/Controllers/HomeController.php:111
+ * @see app/Http/Controllers/HomeController.php:112
  * @route '/{slug}'
  */
 inner_page.get = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -357,7 +357,7 @@ inner_page.get = (args: { slug: string | number } | [slug: string | number ] | s
 })
 /**
 * @see \App\Http\Controllers\HomeController::inner_page
- * @see app/Http/Controllers/HomeController.php:111
+ * @see app/Http/Controllers/HomeController.php:112
  * @route '/{slug}'
  */
 inner_page.head = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -367,7 +367,7 @@ inner_page.head = (args: { slug: string | number } | [slug: string | number ] | 
 
     /**
 * @see \App\Http\Controllers\HomeController::inner_page
- * @see app/Http/Controllers/HomeController.php:111
+ * @see app/Http/Controllers/HomeController.php:112
  * @route '/{slug}'
  */
     const inner_pageForm = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -377,7 +377,7 @@ inner_page.head = (args: { slug: string | number } | [slug: string | number ] | 
 
             /**
 * @see \App\Http\Controllers\HomeController::inner_page
- * @see app/Http/Controllers/HomeController.php:111
+ * @see app/Http/Controllers/HomeController.php:112
  * @route '/{slug}'
  */
         inner_pageForm.get = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -386,7 +386,7 @@ inner_page.head = (args: { slug: string | number } | [slug: string | number ] | 
         })
             /**
 * @see \App\Http\Controllers\HomeController::inner_page
- * @see app/Http/Controllers/HomeController.php:111
+ * @see app/Http/Controllers/HomeController.php:112
  * @route '/{slug}'
  */
         inner_pageForm.head = (args: { slug: string | number } | [slug: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

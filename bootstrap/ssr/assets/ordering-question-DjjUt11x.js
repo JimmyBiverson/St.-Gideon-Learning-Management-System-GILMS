@@ -1,0 +1,1 @@
+import{t as e}from"./ordering-question-DeJlA_1v.js";export{e as default};

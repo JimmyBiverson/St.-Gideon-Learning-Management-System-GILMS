@@ -1,0 +1,1 @@
+import{t as e}from"./admin-table-columns-Dofzj6i_.js";export{e as default};

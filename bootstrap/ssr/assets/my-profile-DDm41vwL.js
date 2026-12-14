@@ -1,0 +1,1 @@
+import{t as e}from"./my-profile-uNf7OGCX.js";export{e as default};

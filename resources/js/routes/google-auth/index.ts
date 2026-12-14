@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Auth\GoogleAuthController::show
- * @see app/Http/Controllers/Auth/GoogleAuthController.php:21
+ * @see app/Http/Controllers/Auth/GoogleAuthController.php:22
  * @route '/auth/google'
  */
 export const show = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ show.definition = {
 
 /**
 * @see \App\Http\Controllers\Auth\GoogleAuthController::show
- * @see app/Http/Controllers/Auth/GoogleAuthController.php:21
+ * @see app/Http/Controllers/Auth/GoogleAuthController.php:22
  * @route '/auth/google'
  */
 show.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ show.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Auth\GoogleAuthController::show
- * @see app/Http/Controllers/Auth/GoogleAuthController.php:21
+ * @see app/Http/Controllers/Auth/GoogleAuthController.php:22
  * @route '/auth/google'
  */
 show.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +34,7 @@ show.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Auth\GoogleAuthController::show
- * @see app/Http/Controllers/Auth/GoogleAuthController.php:21
+ * @see app/Http/Controllers/Auth/GoogleAuthController.php:22
  * @route '/auth/google'
  */
 show.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +44,7 @@ show.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Auth\GoogleAuthController::show
- * @see app/Http/Controllers/Auth/GoogleAuthController.php:21
+ * @see app/Http/Controllers/Auth/GoogleAuthController.php:22
  * @route '/auth/google'
  */
     const showForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +54,7 @@ show.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Auth\GoogleAuthController::show
- * @see app/Http/Controllers/Auth/GoogleAuthController.php:21
+ * @see app/Http/Controllers/Auth/GoogleAuthController.php:22
  * @route '/auth/google'
  */
         showForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +63,7 @@ show.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Auth\GoogleAuthController::show
- * @see app/Http/Controllers/Auth/GoogleAuthController.php:21
+ * @see app/Http/Controllers/Auth/GoogleAuthController.php:22
  * @route '/auth/google'
  */
         showForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -79,7 +79,7 @@ show.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     show.form = showForm
 /**
 * @see \App\Http\Controllers\Auth\GoogleAuthController::callback
- * @see app/Http/Controllers/Auth/GoogleAuthController.php:31
+ * @see app/Http/Controllers/Auth/GoogleAuthController.php:32
  * @route '/auth/google/callback'
  */
 export const callback = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -94,7 +94,7 @@ callback.definition = {
 
 /**
 * @see \App\Http\Controllers\Auth\GoogleAuthController::callback
- * @see app/Http/Controllers/Auth/GoogleAuthController.php:31
+ * @see app/Http/Controllers/Auth/GoogleAuthController.php:32
  * @route '/auth/google/callback'
  */
 callback.url = (options?: RouteQueryOptions) => {
@@ -103,7 +103,7 @@ callback.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Auth\GoogleAuthController::callback
- * @see app/Http/Controllers/Auth/GoogleAuthController.php:31
+ * @see app/Http/Controllers/Auth/GoogleAuthController.php:32
  * @route '/auth/google/callback'
  */
 callback.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -112,7 +112,7 @@ callback.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Auth\GoogleAuthController::callback
- * @see app/Http/Controllers/Auth/GoogleAuthController.php:31
+ * @see app/Http/Controllers/Auth/GoogleAuthController.php:32
  * @route '/auth/google/callback'
  */
 callback.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -122,7 +122,7 @@ callback.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Auth\GoogleAuthController::callback
- * @see app/Http/Controllers/Auth/GoogleAuthController.php:31
+ * @see app/Http/Controllers/Auth/GoogleAuthController.php:32
  * @route '/auth/google/callback'
  */
     const callbackForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -132,7 +132,7 @@ callback.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Auth\GoogleAuthController::callback
- * @see app/Http/Controllers/Auth/GoogleAuthController.php:31
+ * @see app/Http/Controllers/Auth/GoogleAuthController.php:32
  * @route '/auth/google/callback'
  */
         callbackForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -141,7 +141,7 @@ callback.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Auth\GoogleAuthController::callback
- * @see app/Http/Controllers/Auth/GoogleAuthController.php:31
+ * @see app/Http/Controllers/Auth/GoogleAuthController.php:32
  * @route '/auth/google/callback'
  */
         callbackForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

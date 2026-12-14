@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\HomeController::sort
- * @see app/Http/Controllers/HomeController.php:104
+ * @see app/Http/Controllers/HomeController.php:105
  * @route '/dashboard/page/section/sort'
  */
 export const sort = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ sort.definition = {
 
 /**
 * @see \App\Http\Controllers\HomeController::sort
- * @see app/Http/Controllers/HomeController.php:104
+ * @see app/Http/Controllers/HomeController.php:105
  * @route '/dashboard/page/section/sort'
  */
 sort.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ sort.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\HomeController::sort
- * @see app/Http/Controllers/HomeController.php:104
+ * @see app/Http/Controllers/HomeController.php:105
  * @route '/dashboard/page/section/sort'
  */
 sort.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +35,7 @@ sort.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\HomeController::sort
- * @see app/Http/Controllers/HomeController.php:104
+ * @see app/Http/Controllers/HomeController.php:105
  * @route '/dashboard/page/section/sort'
  */
     const sortForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +45,7 @@ sort.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\HomeController::sort
- * @see app/Http/Controllers/HomeController.php:104
+ * @see app/Http/Controllers/HomeController.php:105
  * @route '/dashboard/page/section/sort'
  */
         sortForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -56,7 +56,7 @@ sort.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     sort.form = sortForm
 /**
 * @see \App\Http\Controllers\HomeController::update
- * @see app/Http/Controllers/HomeController.php:94
+ * @see app/Http/Controllers/HomeController.php:95
  * @route '/dashboard/page/section/update/{id}'
  */
 export const update = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -71,7 +71,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\HomeController::update
- * @see app/Http/Controllers/HomeController.php:94
+ * @see app/Http/Controllers/HomeController.php:95
  * @route '/dashboard/page/section/update/{id}'
  */
 update.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -99,7 +99,7 @@ update.url = (args: { id: string | number } | [id: string | number ] | string | 
 
 /**
 * @see \App\Http\Controllers\HomeController::update
- * @see app/Http/Controllers/HomeController.php:94
+ * @see app/Http/Controllers/HomeController.php:95
  * @route '/dashboard/page/section/update/{id}'
  */
 update.post = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -109,7 +109,7 @@ update.post = (args: { id: string | number } | [id: string | number ] | string |
 
     /**
 * @see \App\Http\Controllers\HomeController::update
- * @see app/Http/Controllers/HomeController.php:94
+ * @see app/Http/Controllers/HomeController.php:95
  * @route '/dashboard/page/section/update/{id}'
  */
     const updateForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -119,7 +119,7 @@ update.post = (args: { id: string | number } | [id: string | number ] | string |
 
             /**
 * @see \App\Http\Controllers\HomeController::update
- * @see app/Http/Controllers/HomeController.php:94
+ * @see app/Http/Controllers/HomeController.php:95
  * @route '/dashboard/page/section/update/{id}'
  */
         updateForm.post = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

@@ -1,4 +1,6 @@
 import Breadcrumbs from '@/components/breadcrumbs';
+import { AcademicFeedback } from '@/components/academic-task-nav';
+import DeleteModal from '@/components/inertia/delete-modal';
 import TableFilter from '@/components/table/table-filter';
 import TableFooter from '@/components/table/table-footer';
 import TableHeader from '@/components/table/table-header';
@@ -25,8 +27,9 @@ interface Props extends SharedData {
    exams: Pagination<Exam>;
    examType: 'online' | 'physical';
    canOpenPhysicalExams: boolean;
+   managesAcademics: boolean;
    physicalExams: {
-      data: Array<{ id: number; title: string; assignment: number; subject: string; class_name: string; period: string; date: string | null }>;
+      data: Array<{ id: number; title: string; assignment: number; subject: string; class_name: string; period: string; date: string | null; has_marks: boolean }>;
       prev_page_url: string | null;
       next_page_url: string | null;
    } | null;
@@ -76,13 +79,23 @@ const Index = (props: Props) => {
          </nav>}
          {physicalExams ? <Card className="space-y-3 p-5">
             <h2 className="font-semibold">Physical exams</h2>
+            <AcademicFeedback />
             {physicalExams.data.length ? <ul className="divide-y">
                {physicalExams.data.map(paper => <li key={paper.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                   <div>
                      <p className="font-medium">{paper.title} <span className="ml-1 rounded bg-muted px-2 py-0.5 text-xs">Physical</span></p>
                      <p className="text-sm text-muted-foreground">{paper.subject} · {paper.class_name} · {paper.period}{paper.date ? ` · ${paper.date}` : ''}</p>
                   </div>
-                  <Button asChild size="sm" variant="outline"><Link href={`${physicalWorkspace}&sheet_assignment=${paper.assignment}&sheet_exam=${paper.id}`}>Open physical exam</Link></Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                     <Button asChild size="sm" variant="outline"><Link href={`${physicalWorkspace}&sheet_assignment=${paper.assignment}&sheet_exam=${paper.id}`}>Open physical exam</Link></Button>
+                     {props.managesAcademics && (paper.has_marks ? <span className="text-xs text-muted-foreground">Saved marks</span> : (
+                        <DeleteModal
+                           routePath={`/dashboard/school-academics/physical-exams/${paper.id}`}
+                           message={`Delete “${paper.title}” for ${paper.subject} · ${paper.class_name} · ${paper.period}?`}
+                           actionComponent={<Button type="button" size="sm" variant="outline" className="text-destructive">Delete exam</Button>}
+                        />
+                     ))}
+                  </div>
                </li>)}
             </ul> : <p className="text-sm text-muted-foreground">No physical exams have been scheduled for these assignments.</p>}
             <div className="flex gap-3">

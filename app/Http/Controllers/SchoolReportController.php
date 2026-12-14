@@ -813,7 +813,7 @@ class SchoolReportController extends Controller
 
     private function examHasMarks(InstitutionPhysicalExam $exam): bool
     {
-        return InstitutionAcademicMarkSubmission::query()->where('physical_exam_id', $exam->id)->exists();
+        return $exam->markSubmissions()->exists();
     }
 
     public function submitMark(

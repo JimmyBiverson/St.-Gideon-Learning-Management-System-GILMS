@@ -1,0 +1,1 @@
+import{t as e}from"./become-instructor-jLQ2jfvz.js";export{e as default};

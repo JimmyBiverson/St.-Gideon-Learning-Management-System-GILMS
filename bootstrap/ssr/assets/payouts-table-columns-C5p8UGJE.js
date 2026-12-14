@@ -1,0 +1,1 @@
+import{t as e}from"./payouts-table-columns-XOuZBexF.js";export{e as default};

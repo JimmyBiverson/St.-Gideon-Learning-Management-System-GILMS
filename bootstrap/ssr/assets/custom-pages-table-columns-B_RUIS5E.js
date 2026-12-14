@@ -1,0 +1,1 @@
+import{t as e}from"./custom-pages-table-columns-BEXdbiWL.js";export{e as default};

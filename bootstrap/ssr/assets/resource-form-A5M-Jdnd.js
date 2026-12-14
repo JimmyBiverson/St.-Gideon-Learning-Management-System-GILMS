@@ -1,0 +1,1 @@
+import{t as e}from"./resource-form-CUhUO13-.js";export{e as default};

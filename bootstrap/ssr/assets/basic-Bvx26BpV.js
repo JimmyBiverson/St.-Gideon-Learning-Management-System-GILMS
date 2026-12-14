@@ -1,0 +1,1 @@
+import{t as e}from"./basic-B5SFVxXC.js";export{e as default};

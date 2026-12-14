@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults, validateParameters } from './../../../../../wayfinder'
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::category_courses
- * @see Modules/Course/app/Http/Controllers/CourseController.php:66
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:75
  * @route '/courses/{category}/{category_child?}'
  */
 export const category_courses = (args: { category: string | number, category_child?: string | number } | [category: string | number, category_child: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ category_courses.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::category_courses
- * @see Modules/Course/app/Http/Controllers/CourseController.php:66
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:75
  * @route '/courses/{category}/{category_child?}'
  */
 category_courses.url = (args: { category: string | number, category_child?: string | number } | [category: string | number, category_child: string | number ], options?: RouteQueryOptions) => {
@@ -46,7 +46,7 @@ category_courses.url = (args: { category: string | number, category_child?: stri
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::category_courses
- * @see Modules/Course/app/Http/Controllers/CourseController.php:66
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:75
  * @route '/courses/{category}/{category_child?}'
  */
 category_courses.get = (args: { category: string | number, category_child?: string | number } | [category: string | number, category_child: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -55,7 +55,7 @@ category_courses.get = (args: { category: string | number, category_child?: stri
 })
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::category_courses
- * @see Modules/Course/app/Http/Controllers/CourseController.php:66
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:75
  * @route '/courses/{category}/{category_child?}'
  */
 category_courses.head = (args: { category: string | number, category_child?: string | number } | [category: string | number, category_child: string | number ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -65,7 +65,7 @@ category_courses.head = (args: { category: string | number, category_child?: str
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseController::category_courses
- * @see Modules/Course/app/Http/Controllers/CourseController.php:66
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:75
  * @route '/courses/{category}/{category_child?}'
  */
     const category_coursesForm = (args: { category: string | number, category_child?: string | number } | [category: string | number, category_child: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -75,7 +75,7 @@ category_courses.head = (args: { category: string | number, category_child?: str
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::category_courses
- * @see Modules/Course/app/Http/Controllers/CourseController.php:66
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:75
  * @route '/courses/{category}/{category_child?}'
  */
         category_coursesForm.get = (args: { category: string | number, category_child?: string | number } | [category: string | number, category_child: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -84,7 +84,7 @@ category_courses.head = (args: { category: string | number, category_child?: str
         })
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::category_courses
- * @see Modules/Course/app/Http/Controllers/CourseController.php:66
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:75
  * @route '/courses/{category}/{category_child?}'
  */
         category_coursesForm.head = (args: { category: string | number, category_child?: string | number } | [category: string | number, category_child: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -100,7 +100,7 @@ category_courses.head = (args: { category: string | number, category_child?: str
     category_courses.form = category_coursesForm
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::show
- * @see Modules/Course/app/Http/Controllers/CourseController.php:148
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:292
  * @route '/courses/details/{slug}/{id}'
  */
 const show29b7a6776150080accfc14b1930dc5fa = (args: { slug: string | number, id: string | number } | [slug: string | number, id: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -115,7 +115,7 @@ show29b7a6776150080accfc14b1930dc5fa.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::show
- * @see Modules/Course/app/Http/Controllers/CourseController.php:148
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:292
  * @route '/courses/details/{slug}/{id}'
  */
 show29b7a6776150080accfc14b1930dc5fa.url = (args: { slug: string | number, id: string | number } | [slug: string | number, id: string | number ], options?: RouteQueryOptions) => {
@@ -141,7 +141,7 @@ show29b7a6776150080accfc14b1930dc5fa.url = (args: { slug: string | number, id: s
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::show
- * @see Modules/Course/app/Http/Controllers/CourseController.php:148
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:292
  * @route '/courses/details/{slug}/{id}'
  */
 show29b7a6776150080accfc14b1930dc5fa.get = (args: { slug: string | number, id: string | number } | [slug: string | number, id: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -150,7 +150,7 @@ show29b7a6776150080accfc14b1930dc5fa.get = (args: { slug: string | number, id: s
 })
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::show
- * @see Modules/Course/app/Http/Controllers/CourseController.php:148
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:292
  * @route '/courses/details/{slug}/{id}'
  */
 show29b7a6776150080accfc14b1930dc5fa.head = (args: { slug: string | number, id: string | number } | [slug: string | number, id: string | number ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -160,7 +160,7 @@ show29b7a6776150080accfc14b1930dc5fa.head = (args: { slug: string | number, id: 
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseController::show
- * @see Modules/Course/app/Http/Controllers/CourseController.php:148
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:292
  * @route '/courses/details/{slug}/{id}'
  */
     const show29b7a6776150080accfc14b1930dc5faForm = (args: { slug: string | number, id: string | number } | [slug: string | number, id: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -170,7 +170,7 @@ show29b7a6776150080accfc14b1930dc5fa.head = (args: { slug: string | number, id: 
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::show
- * @see Modules/Course/app/Http/Controllers/CourseController.php:148
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:292
  * @route '/courses/details/{slug}/{id}'
  */
         show29b7a6776150080accfc14b1930dc5faForm.get = (args: { slug: string | number, id: string | number } | [slug: string | number, id: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -179,7 +179,7 @@ show29b7a6776150080accfc14b1930dc5fa.head = (args: { slug: string | number, id: 
         })
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::show
- * @see Modules/Course/app/Http/Controllers/CourseController.php:148
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:292
  * @route '/courses/details/{slug}/{id}'
  */
         show29b7a6776150080accfc14b1930dc5faForm.head = (args: { slug: string | number, id: string | number } | [slug: string | number, id: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -195,7 +195,7 @@ show29b7a6776150080accfc14b1930dc5fa.head = (args: { slug: string | number, id: 
     show29b7a6776150080accfc14b1930dc5fa.form = show29b7a6776150080accfc14b1930dc5faForm
     /**
 * @see \Modules\Course\Http\Controllers\CourseController::show
- * @see Modules/Course/app/Http/Controllers/CourseController.php:148
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:292
  * @route '/dashboard/courses/{course}'
  */
 const showf2bad258ac59202dd211a45f266dc62d = (args: { course: string | number } | [course: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -210,7 +210,7 @@ showf2bad258ac59202dd211a45f266dc62d.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::show
- * @see Modules/Course/app/Http/Controllers/CourseController.php:148
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:292
  * @route '/dashboard/courses/{course}'
  */
 showf2bad258ac59202dd211a45f266dc62d.url = (args: { course: string | number } | [course: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -238,7 +238,7 @@ showf2bad258ac59202dd211a45f266dc62d.url = (args: { course: string | number } | 
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::show
- * @see Modules/Course/app/Http/Controllers/CourseController.php:148
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:292
  * @route '/dashboard/courses/{course}'
  */
 showf2bad258ac59202dd211a45f266dc62d.get = (args: { course: string | number } | [course: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -247,7 +247,7 @@ showf2bad258ac59202dd211a45f266dc62d.get = (args: { course: string | number } | 
 })
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::show
- * @see Modules/Course/app/Http/Controllers/CourseController.php:148
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:292
  * @route '/dashboard/courses/{course}'
  */
 showf2bad258ac59202dd211a45f266dc62d.head = (args: { course: string | number } | [course: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -257,7 +257,7 @@ showf2bad258ac59202dd211a45f266dc62d.head = (args: { course: string | number } |
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseController::show
- * @see Modules/Course/app/Http/Controllers/CourseController.php:148
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:292
  * @route '/dashboard/courses/{course}'
  */
     const showf2bad258ac59202dd211a45f266dc62dForm = (args: { course: string | number } | [course: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -267,7 +267,7 @@ showf2bad258ac59202dd211a45f266dc62d.head = (args: { course: string | number } |
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::show
- * @see Modules/Course/app/Http/Controllers/CourseController.php:148
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:292
  * @route '/dashboard/courses/{course}'
  */
         showf2bad258ac59202dd211a45f266dc62dForm.get = (args: { course: string | number } | [course: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -276,7 +276,7 @@ showf2bad258ac59202dd211a45f266dc62d.head = (args: { course: string | number } |
         })
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::show
- * @see Modules/Course/app/Http/Controllers/CourseController.php:148
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:292
  * @route '/dashboard/courses/{course}'
  */
         showf2bad258ac59202dd211a45f266dc62dForm.head = (args: { course: string | number } | [course: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -298,7 +298,7 @@ export const show = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::destroy
- * @see Modules/Course/app/Http/Controllers/CourseController.php:280
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:429
  * @route '/dashboard/courses/{id}'
  */
 export const destroy = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -313,7 +313,7 @@ destroy.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::destroy
- * @see Modules/Course/app/Http/Controllers/CourseController.php:280
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:429
  * @route '/dashboard/courses/{id}'
  */
 destroy.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -341,7 +341,7 @@ destroy.url = (args: { id: string | number } | [id: string | number ] | string |
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::destroy
- * @see Modules/Course/app/Http/Controllers/CourseController.php:280
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:429
  * @route '/dashboard/courses/{id}'
  */
 destroy.delete = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -351,7 +351,7 @@ destroy.delete = (args: { id: string | number } | [id: string | number ] | strin
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseController::destroy
- * @see Modules/Course/app/Http/Controllers/CourseController.php:280
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:429
  * @route '/dashboard/courses/{id}'
  */
     const destroyForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -366,7 +366,7 @@ destroy.delete = (args: { id: string | number } | [id: string | number ] | strin
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::destroy
- * @see Modules/Course/app/Http/Controllers/CourseController.php:280
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:429
  * @route '/dashboard/courses/{id}'
  */
         destroyForm.delete = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -382,7 +382,7 @@ destroy.delete = (args: { id: string | number } | [id: string | number ] | strin
     destroy.form = destroyForm
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::index
- * @see Modules/Course/app/Http/Controllers/CourseController.php:44
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:51
  * @route '/dashboard/courses'
  */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -397,7 +397,7 @@ index.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::index
- * @see Modules/Course/app/Http/Controllers/CourseController.php:44
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:51
  * @route '/dashboard/courses'
  */
 index.url = (options?: RouteQueryOptions) => {
@@ -406,7 +406,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::index
- * @see Modules/Course/app/Http/Controllers/CourseController.php:44
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:51
  * @route '/dashboard/courses'
  */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -415,7 +415,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::index
- * @see Modules/Course/app/Http/Controllers/CourseController.php:44
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:51
  * @route '/dashboard/courses'
  */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -425,7 +425,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseController::index
- * @see Modules/Course/app/Http/Controllers/CourseController.php:44
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:51
  * @route '/dashboard/courses'
  */
     const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -435,7 +435,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::index
- * @see Modules/Course/app/Http/Controllers/CourseController.php:44
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:51
  * @route '/dashboard/courses'
  */
         indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -444,7 +444,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::index
- * @see Modules/Course/app/Http/Controllers/CourseController.php:44
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:51
  * @route '/dashboard/courses'
  */
         indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -460,7 +460,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::create
- * @see Modules/Course/app/Http/Controllers/CourseController.php:109
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:118
  * @route '/dashboard/courses/create'
  */
 export const create = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -475,7 +475,7 @@ create.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::create
- * @see Modules/Course/app/Http/Controllers/CourseController.php:109
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:118
  * @route '/dashboard/courses/create'
  */
 create.url = (options?: RouteQueryOptions) => {
@@ -484,7 +484,7 @@ create.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::create
- * @see Modules/Course/app/Http/Controllers/CourseController.php:109
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:118
  * @route '/dashboard/courses/create'
  */
 create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -493,7 +493,7 @@ create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::create
- * @see Modules/Course/app/Http/Controllers/CourseController.php:109
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:118
  * @route '/dashboard/courses/create'
  */
 create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -503,7 +503,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseController::create
- * @see Modules/Course/app/Http/Controllers/CourseController.php:109
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:118
  * @route '/dashboard/courses/create'
  */
     const createForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -513,7 +513,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::create
- * @see Modules/Course/app/Http/Controllers/CourseController.php:109
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:118
  * @route '/dashboard/courses/create'
  */
         createForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -522,7 +522,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::create
- * @see Modules/Course/app/Http/Controllers/CourseController.php:109
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:118
  * @route '/dashboard/courses/create'
  */
         createForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -538,7 +538,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     create.form = createForm
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::store
- * @see Modules/Course/app/Http/Controllers/CourseController.php:141
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:152
  * @route '/dashboard/courses'
  */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -553,7 +553,7 @@ store.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::store
- * @see Modules/Course/app/Http/Controllers/CourseController.php:141
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:152
  * @route '/dashboard/courses'
  */
 store.url = (options?: RouteQueryOptions) => {
@@ -562,7 +562,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::store
- * @see Modules/Course/app/Http/Controllers/CourseController.php:141
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:152
  * @route '/dashboard/courses'
  */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -572,7 +572,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseController::store
- * @see Modules/Course/app/Http/Controllers/CourseController.php:141
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:152
  * @route '/dashboard/courses'
  */
     const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -582,7 +582,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::store
- * @see Modules/Course/app/Http/Controllers/CourseController.php:141
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:152
  * @route '/dashboard/courses'
  */
         storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -593,7 +593,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     store.form = storeForm
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::edit
- * @see Modules/Course/app/Http/Controllers/CourseController.php:205
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:354
  * @route '/dashboard/courses/{course}/edit'
  */
 export const edit = (args: { course: string | number } | [course: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -608,7 +608,7 @@ edit.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::edit
- * @see Modules/Course/app/Http/Controllers/CourseController.php:205
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:354
  * @route '/dashboard/courses/{course}/edit'
  */
 edit.url = (args: { course: string | number } | [course: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -636,7 +636,7 @@ edit.url = (args: { course: string | number } | [course: string | number ] | str
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::edit
- * @see Modules/Course/app/Http/Controllers/CourseController.php:205
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:354
  * @route '/dashboard/courses/{course}/edit'
  */
 edit.get = (args: { course: string | number } | [course: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -645,7 +645,7 @@ edit.get = (args: { course: string | number } | [course: string | number ] | str
 })
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::edit
- * @see Modules/Course/app/Http/Controllers/CourseController.php:205
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:354
  * @route '/dashboard/courses/{course}/edit'
  */
 edit.head = (args: { course: string | number } | [course: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -655,7 +655,7 @@ edit.head = (args: { course: string | number } | [course: string | number ] | st
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseController::edit
- * @see Modules/Course/app/Http/Controllers/CourseController.php:205
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:354
  * @route '/dashboard/courses/{course}/edit'
  */
     const editForm = (args: { course: string | number } | [course: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -665,7 +665,7 @@ edit.head = (args: { course: string | number } | [course: string | number ] | st
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::edit
- * @see Modules/Course/app/Http/Controllers/CourseController.php:205
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:354
  * @route '/dashboard/courses/{course}/edit'
  */
         editForm.get = (args: { course: string | number } | [course: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -674,7 +674,7 @@ edit.head = (args: { course: string | number } | [course: string | number ] | st
         })
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::edit
- * @see Modules/Course/app/Http/Controllers/CourseController.php:205
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:354
  * @route '/dashboard/courses/{course}/edit'
  */
         editForm.head = (args: { course: string | number } | [course: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -690,7 +690,7 @@ edit.head = (args: { course: string | number } | [course: string | number ] | st
     edit.form = editForm
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::update
- * @see Modules/Course/app/Http/Controllers/CourseController.php:266
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:415
  * @route '/dashboard/courses/{id}'
  */
 export const update = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -705,7 +705,7 @@ update.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::update
- * @see Modules/Course/app/Http/Controllers/CourseController.php:266
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:415
  * @route '/dashboard/courses/{id}'
  */
 update.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -733,7 +733,7 @@ update.url = (args: { id: string | number } | [id: string | number ] | string | 
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::update
- * @see Modules/Course/app/Http/Controllers/CourseController.php:266
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:415
  * @route '/dashboard/courses/{id}'
  */
 update.post = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -743,7 +743,7 @@ update.post = (args: { id: string | number } | [id: string | number ] | string |
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseController::update
- * @see Modules/Course/app/Http/Controllers/CourseController.php:266
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:415
  * @route '/dashboard/courses/{id}'
  */
     const updateForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -753,7 +753,7 @@ update.post = (args: { id: string | number } | [id: string | number ] | string |
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::update
- * @see Modules/Course/app/Http/Controllers/CourseController.php:266
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:415
  * @route '/dashboard/courses/{id}'
  */
         updateForm.post = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -764,7 +764,7 @@ update.post = (args: { id: string | number } | [id: string | number ] | string |
     update.form = updateForm
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::status
- * @see Modules/Course/app/Http/Controllers/CourseController.php:273
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:422
  * @route '/dashboard/course/status/{id}'
  */
 export const status = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -779,7 +779,7 @@ status.definition = {
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::status
- * @see Modules/Course/app/Http/Controllers/CourseController.php:273
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:422
  * @route '/dashboard/course/status/{id}'
  */
 status.url = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -807,7 +807,7 @@ status.url = (args: { id: string | number } | [id: string | number ] | string | 
 
 /**
 * @see \Modules\Course\Http\Controllers\CourseController::status
- * @see Modules/Course/app/Http/Controllers/CourseController.php:273
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:422
  * @route '/dashboard/course/status/{id}'
  */
 status.put = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -817,7 +817,7 @@ status.put = (args: { id: string | number } | [id: string | number ] | string | 
 
     /**
 * @see \Modules\Course\Http\Controllers\CourseController::status
- * @see Modules/Course/app/Http/Controllers/CourseController.php:273
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:422
  * @route '/dashboard/course/status/{id}'
  */
     const statusForm = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -832,7 +832,7 @@ status.put = (args: { id: string | number } | [id: string | number ] | string | 
 
             /**
 * @see \Modules\Course\Http\Controllers\CourseController::status
- * @see Modules/Course/app/Http/Controllers/CourseController.php:273
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:422
  * @route '/dashboard/course/status/{id}'
  */
         statusForm.put = (args: { id: string | number } | [id: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -846,6 +846,307 @@ status.put = (args: { id: string | number } | [id: string | number ] | string | 
         })
     
     status.form = statusForm
-const CourseController = { category_courses, show, destroy, index, create, store, edit, update, status }
+/**
+* @see \Modules\Course\Http\Controllers\CourseController::document
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:159
+ * @route '/lessons/{lesson}/document/{filename}'
+ */
+export const document = (args: { lesson: number | { id: number }, filename: string | number } | [lesson: number | { id: number }, filename: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: document.url(args, options),
+    method: 'get',
+})
+
+document.definition = {
+    methods: ["get","head"],
+    url: '/lessons/{lesson}/document/{filename}',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \Modules\Course\Http\Controllers\CourseController::document
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:159
+ * @route '/lessons/{lesson}/document/{filename}'
+ */
+document.url = (args: { lesson: number | { id: number }, filename: string | number } | [lesson: number | { id: number }, filename: string | number ], options?: RouteQueryOptions) => {
+    if (Array.isArray(args)) {
+        args = {
+                    lesson: args[0],
+                    filename: args[1],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        lesson: typeof args.lesson === 'object'
+                ? args.lesson.id
+                : args.lesson,
+                                filename: args.filename,
+                }
+
+    return document.definition.url
+            .replace('{lesson}', parsedArgs.lesson.toString())
+            .replace('{filename}', parsedArgs.filename.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \Modules\Course\Http\Controllers\CourseController::document
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:159
+ * @route '/lessons/{lesson}/document/{filename}'
+ */
+document.get = (args: { lesson: number | { id: number }, filename: string | number } | [lesson: number | { id: number }, filename: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: document.url(args, options),
+    method: 'get',
+})
+/**
+* @see \Modules\Course\Http\Controllers\CourseController::document
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:159
+ * @route '/lessons/{lesson}/document/{filename}'
+ */
+document.head = (args: { lesson: number | { id: number }, filename: string | number } | [lesson: number | { id: number }, filename: string | number ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: document.url(args, options),
+    method: 'head',
+})
+
+    /**
+* @see \Modules\Course\Http\Controllers\CourseController::document
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:159
+ * @route '/lessons/{lesson}/document/{filename}'
+ */
+    const documentForm = (args: { lesson: number | { id: number }, filename: string | number } | [lesson: number | { id: number }, filename: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: document.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \Modules\Course\Http\Controllers\CourseController::document
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:159
+ * @route '/lessons/{lesson}/document/{filename}'
+ */
+        documentForm.get = (args: { lesson: number | { id: number }, filename: string | number } | [lesson: number | { id: number }, filename: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: document.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \Modules\Course\Http\Controllers\CourseController::document
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:159
+ * @route '/lessons/{lesson}/document/{filename}'
+ */
+        documentForm.head = (args: { lesson: number | { id: number }, filename: string | number } | [lesson: number | { id: number }, filename: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: document.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    document.form = documentForm
+/**
+* @see \Modules\Course\Http\Controllers\CourseController::downloadTopicText
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:198
+ * @route '/lessons/{lesson}/notes/download'
+ */
+export const downloadTopicText = (args: { lesson: number | { id: number } } | [lesson: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: downloadTopicText.url(args, options),
+    method: 'get',
+})
+
+downloadTopicText.definition = {
+    methods: ["get","head"],
+    url: '/lessons/{lesson}/notes/download',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \Modules\Course\Http\Controllers\CourseController::downloadTopicText
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:198
+ * @route '/lessons/{lesson}/notes/download'
+ */
+downloadTopicText.url = (args: { lesson: number | { id: number } } | [lesson: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { lesson: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { lesson: args.id }
+        }
+    
+    if (Array.isArray(args)) {
+        args = {
+                    lesson: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        lesson: typeof args.lesson === 'object'
+                ? args.lesson.id
+                : args.lesson,
+                }
+
+    return downloadTopicText.definition.url
+            .replace('{lesson}', parsedArgs.lesson.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \Modules\Course\Http\Controllers\CourseController::downloadTopicText
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:198
+ * @route '/lessons/{lesson}/notes/download'
+ */
+downloadTopicText.get = (args: { lesson: number | { id: number } } | [lesson: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: downloadTopicText.url(args, options),
+    method: 'get',
+})
+/**
+* @see \Modules\Course\Http\Controllers\CourseController::downloadTopicText
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:198
+ * @route '/lessons/{lesson}/notes/download'
+ */
+downloadTopicText.head = (args: { lesson: number | { id: number } } | [lesson: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: downloadTopicText.url(args, options),
+    method: 'head',
+})
+
+    /**
+* @see \Modules\Course\Http\Controllers\CourseController::downloadTopicText
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:198
+ * @route '/lessons/{lesson}/notes/download'
+ */
+    const downloadTopicTextForm = (args: { lesson: number | { id: number } } | [lesson: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: downloadTopicText.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \Modules\Course\Http\Controllers\CourseController::downloadTopicText
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:198
+ * @route '/lessons/{lesson}/notes/download'
+ */
+        downloadTopicTextForm.get = (args: { lesson: number | { id: number } } | [lesson: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: downloadTopicText.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \Modules\Course\Http\Controllers\CourseController::downloadTopicText
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:198
+ * @route '/lessons/{lesson}/notes/download'
+ */
+        downloadTopicTextForm.head = (args: { lesson: number | { id: number } } | [lesson: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: downloadTopicText.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    downloadTopicText.form = downloadTopicTextForm
+/**
+* @see \Modules\Course\Http\Controllers\CourseController::downloadTopicResource
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:212
+ * @route '/lesson-notes/{resource}/download'
+ */
+export const downloadTopicResource = (args: { resource: number | { id: number } } | [resource: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: downloadTopicResource.url(args, options),
+    method: 'get',
+})
+
+downloadTopicResource.definition = {
+    methods: ["get","head"],
+    url: '/lesson-notes/{resource}/download',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \Modules\Course\Http\Controllers\CourseController::downloadTopicResource
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:212
+ * @route '/lesson-notes/{resource}/download'
+ */
+downloadTopicResource.url = (args: { resource: number | { id: number } } | [resource: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { resource: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { resource: args.id }
+        }
+    
+    if (Array.isArray(args)) {
+        args = {
+                    resource: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        resource: typeof args.resource === 'object'
+                ? args.resource.id
+                : args.resource,
+                }
+
+    return downloadTopicResource.definition.url
+            .replace('{resource}', parsedArgs.resource.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \Modules\Course\Http\Controllers\CourseController::downloadTopicResource
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:212
+ * @route '/lesson-notes/{resource}/download'
+ */
+downloadTopicResource.get = (args: { resource: number | { id: number } } | [resource: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: downloadTopicResource.url(args, options),
+    method: 'get',
+})
+/**
+* @see \Modules\Course\Http\Controllers\CourseController::downloadTopicResource
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:212
+ * @route '/lesson-notes/{resource}/download'
+ */
+downloadTopicResource.head = (args: { resource: number | { id: number } } | [resource: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: downloadTopicResource.url(args, options),
+    method: 'head',
+})
+
+    /**
+* @see \Modules\Course\Http\Controllers\CourseController::downloadTopicResource
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:212
+ * @route '/lesson-notes/{resource}/download'
+ */
+    const downloadTopicResourceForm = (args: { resource: number | { id: number } } | [resource: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: downloadTopicResource.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \Modules\Course\Http\Controllers\CourseController::downloadTopicResource
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:212
+ * @route '/lesson-notes/{resource}/download'
+ */
+        downloadTopicResourceForm.get = (args: { resource: number | { id: number } } | [resource: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: downloadTopicResource.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \Modules\Course\Http\Controllers\CourseController::downloadTopicResource
+ * @see Modules/Course/app/Http/Controllers/CourseController.php:212
+ * @route '/lesson-notes/{resource}/download'
+ */
+        downloadTopicResourceForm.head = (args: { resource: number | { id: number } } | [resource: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: downloadTopicResource.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    downloadTopicResource.form = downloadTopicResourceForm
+const CourseController = { category_courses, show, destroy, index, create, store, edit, update, status, document, downloadTopicText, downloadTopicResource }
 
 export default CourseController

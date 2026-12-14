@@ -1,0 +1,1 @@
+import{t as e}from"./resource-modal-CM1BCeID.js";export{e as default};

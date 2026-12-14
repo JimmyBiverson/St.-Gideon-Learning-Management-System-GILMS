@@ -1,0 +1,1 @@
+import{t as e}from"./resource-J3KYfT9f.js";export{e as default};

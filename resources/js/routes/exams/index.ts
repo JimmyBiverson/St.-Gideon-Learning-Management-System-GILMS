@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::details
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:124
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:157
  * @route '/exams/details/{slug}/{id}'
  */
 export const details = (args: { slug: string | number, id: string | number } | [slug: string | number, id: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ details.definition = {
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::details
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:124
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:157
  * @route '/exams/details/{slug}/{id}'
  */
 details.url = (args: { slug: string | number, id: string | number } | [slug: string | number, id: string | number ], options?: RouteQueryOptions) => {
@@ -42,7 +42,7 @@ details.url = (args: { slug: string | number, id: string | number } | [slug: str
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::details
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:124
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:157
  * @route '/exams/details/{slug}/{id}'
  */
 details.get = (args: { slug: string | number, id: string | number } | [slug: string | number, id: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -51,7 +51,7 @@ details.get = (args: { slug: string | number, id: string | number } | [slug: str
 })
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::details
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:124
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:157
  * @route '/exams/details/{slug}/{id}'
  */
 details.head = (args: { slug: string | number, id: string | number } | [slug: string | number, id: string | number ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -61,7 +61,7 @@ details.head = (args: { slug: string | number, id: string | number } | [slug: st
 
     /**
 * @see \Modules\Exam\Http\Controllers\ExamController::details
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:124
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:157
  * @route '/exams/details/{slug}/{id}'
  */
     const detailsForm = (args: { slug: string | number, id: string | number } | [slug: string | number, id: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -71,7 +71,7 @@ details.head = (args: { slug: string | number, id: string | number } | [slug: st
 
             /**
 * @see \Modules\Exam\Http\Controllers\ExamController::details
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:124
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:157
  * @route '/exams/details/{slug}/{id}'
  */
         detailsForm.get = (args: { slug: string | number, id: string | number } | [slug: string | number, id: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -80,7 +80,7 @@ details.head = (args: { slug: string | number, id: string | number } | [slug: st
         })
             /**
 * @see \Modules\Exam\Http\Controllers\ExamController::details
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:124
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:157
  * @route '/exams/details/{slug}/{id}'
  */
         detailsForm.head = (args: { slug: string | number, id: string | number } | [slug: string | number, id: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -96,7 +96,7 @@ details.head = (args: { slug: string | number, id: string | number } | [slug: st
     details.form = detailsForm
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::destroy
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:232
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:271
  * @route '/dashboard/exams/{exam}'
  */
 export const destroy = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -111,7 +111,7 @@ destroy.definition = {
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::destroy
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:232
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:271
  * @route '/dashboard/exams/{exam}'
  */
 destroy.url = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -144,7 +144,7 @@ destroy.url = (args: { exam: number | { id: number } } | [exam: number | { id: n
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::destroy
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:232
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:271
  * @route '/dashboard/exams/{exam}'
  */
 destroy.delete = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -154,7 +154,7 @@ destroy.delete = (args: { exam: number | { id: number } } | [exam: number | { id
 
     /**
 * @see \Modules\Exam\Http\Controllers\ExamController::destroy
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:232
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:271
  * @route '/dashboard/exams/{exam}'
  */
     const destroyForm = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -169,7 +169,7 @@ destroy.delete = (args: { exam: number | { id: number } } | [exam: number | { id
 
             /**
 * @see \Modules\Exam\Http\Controllers\ExamController::destroy
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:232
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:271
  * @route '/dashboard/exams/{exam}'
  */
         destroyForm.delete = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -185,7 +185,7 @@ destroy.delete = (args: { exam: number | { id: number } } | [exam: number | { id
     destroy.form = destroyForm
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::index
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:39
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:44
  * @route '/dashboard/exams'
  */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -200,7 +200,7 @@ index.definition = {
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::index
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:39
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:44
  * @route '/dashboard/exams'
  */
 index.url = (options?: RouteQueryOptions) => {
@@ -209,7 +209,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::index
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:39
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:44
  * @route '/dashboard/exams'
  */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -218,7 +218,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::index
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:39
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:44
  * @route '/dashboard/exams'
  */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -228,7 +228,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \Modules\Exam\Http\Controllers\ExamController::index
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:39
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:44
  * @route '/dashboard/exams'
  */
     const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -238,7 +238,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \Modules\Exam\Http\Controllers\ExamController::index
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:39
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:44
  * @route '/dashboard/exams'
  */
         indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -247,7 +247,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \Modules\Exam\Http\Controllers\ExamController::index
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:39
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:44
  * @route '/dashboard/exams'
  */
         indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -263,7 +263,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::create
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:95
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:122
  * @route '/dashboard/exams/create'
  */
 export const create = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -278,7 +278,7 @@ create.definition = {
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::create
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:95
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:122
  * @route '/dashboard/exams/create'
  */
 create.url = (options?: RouteQueryOptions) => {
@@ -287,7 +287,7 @@ create.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::create
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:95
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:122
  * @route '/dashboard/exams/create'
  */
 create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -296,7 +296,7 @@ create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::create
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:95
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:122
  * @route '/dashboard/exams/create'
  */
 create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -306,7 +306,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \Modules\Exam\Http\Controllers\ExamController::create
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:95
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:122
  * @route '/dashboard/exams/create'
  */
     const createForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -316,7 +316,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \Modules\Exam\Http\Controllers\ExamController::create
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:95
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:122
  * @route '/dashboard/exams/create'
  */
         createForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -325,7 +325,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \Modules\Exam\Http\Controllers\ExamController::create
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:95
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:122
  * @route '/dashboard/exams/create'
  */
         createForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -341,7 +341,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     create.form = createForm
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::store
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:112
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:143
  * @route '/dashboard/exams'
  */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -356,7 +356,7 @@ store.definition = {
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::store
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:112
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:143
  * @route '/dashboard/exams'
  */
 store.url = (options?: RouteQueryOptions) => {
@@ -365,7 +365,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::store
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:112
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:143
  * @route '/dashboard/exams'
  */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -375,7 +375,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \Modules\Exam\Http\Controllers\ExamController::store
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:112
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:143
  * @route '/dashboard/exams'
  */
     const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -385,7 +385,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \Modules\Exam\Http\Controllers\ExamController::store
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:112
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:143
  * @route '/dashboard/exams'
  */
         storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -396,7 +396,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     store.form = storeForm
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::edit
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:163
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:196
  * @route '/dashboard/exams/{exam}/edit'
  */
 export const edit = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -411,7 +411,7 @@ edit.definition = {
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::edit
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:163
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:196
  * @route '/dashboard/exams/{exam}/edit'
  */
 edit.url = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -444,7 +444,7 @@ edit.url = (args: { exam: number | { id: number } } | [exam: number | { id: numb
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::edit
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:163
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:196
  * @route '/dashboard/exams/{exam}/edit'
  */
 edit.get = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -453,7 +453,7 @@ edit.get = (args: { exam: number | { id: number } } | [exam: number | { id: numb
 })
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::edit
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:163
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:196
  * @route '/dashboard/exams/{exam}/edit'
  */
 edit.head = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -463,7 +463,7 @@ edit.head = (args: { exam: number | { id: number } } | [exam: number | { id: num
 
     /**
 * @see \Modules\Exam\Http\Controllers\ExamController::edit
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:163
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:196
  * @route '/dashboard/exams/{exam}/edit'
  */
     const editForm = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -473,7 +473,7 @@ edit.head = (args: { exam: number | { id: number } } | [exam: number | { id: num
 
             /**
 * @see \Modules\Exam\Http\Controllers\ExamController::edit
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:163
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:196
  * @route '/dashboard/exams/{exam}/edit'
  */
         editForm.get = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -482,7 +482,7 @@ edit.head = (args: { exam: number | { id: number } } | [exam: number | { id: num
         })
             /**
 * @see \Modules\Exam\Http\Controllers\ExamController::edit
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:163
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:196
  * @route '/dashboard/exams/{exam}/edit'
  */
         editForm.head = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -498,7 +498,7 @@ edit.head = (args: { exam: number | { id: number } } | [exam: number | { id: num
     edit.form = editForm
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::update
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:222
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:257
  * @route '/dashboard/exams/{exam}'
  */
 export const update = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -513,7 +513,7 @@ update.definition = {
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::update
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:222
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:257
  * @route '/dashboard/exams/{exam}'
  */
 update.url = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -546,7 +546,7 @@ update.url = (args: { exam: number | { id: number } } | [exam: number | { id: nu
 
 /**
 * @see \Modules\Exam\Http\Controllers\ExamController::update
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:222
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:257
  * @route '/dashboard/exams/{exam}'
  */
 update.post = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -556,7 +556,7 @@ update.post = (args: { exam: number | { id: number } } | [exam: number | { id: n
 
     /**
 * @see \Modules\Exam\Http\Controllers\ExamController::update
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:222
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:257
  * @route '/dashboard/exams/{exam}'
  */
     const updateForm = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -566,7 +566,7 @@ update.post = (args: { exam: number | { id: number } } | [exam: number | { id: n
 
             /**
 * @see \Modules\Exam\Http\Controllers\ExamController::update
- * @see Modules/Exam/app/Http/Controllers/ExamController.php:222
+ * @see Modules/Exam/app/Http/Controllers/ExamController.php:257
  * @route '/dashboard/exams/{exam}'
  */
         updateForm.post = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

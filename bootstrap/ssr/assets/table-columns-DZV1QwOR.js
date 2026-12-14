@@ -1,0 +1,1 @@
+import{t as e}from"./table-columns-BoiThXXB.js";export{e as default};

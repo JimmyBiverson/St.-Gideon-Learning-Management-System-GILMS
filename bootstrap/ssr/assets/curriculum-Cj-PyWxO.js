@@ -1,0 +1,1 @@
+import{t as e}from"./curriculum-Yc2eBWOc.js";export{e as default};

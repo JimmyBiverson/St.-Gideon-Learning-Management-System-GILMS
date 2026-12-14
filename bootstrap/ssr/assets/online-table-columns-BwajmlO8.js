@@ -1,0 +1,1 @@
+import{t as e}from"./online-table-columns-7szmhblR.js";export{e as default};

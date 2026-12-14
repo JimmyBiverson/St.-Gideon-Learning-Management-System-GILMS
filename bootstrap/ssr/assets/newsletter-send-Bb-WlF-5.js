@@ -1,0 +1,1 @@
+import{t as e}from"./newsletter-send-0e5nFR5D.js";export{e as default};

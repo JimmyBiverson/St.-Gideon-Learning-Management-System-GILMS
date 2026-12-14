@@ -1,0 +1,1 @@
+import{t as e}from"./wishlist-Cj5sGGkv.js";export{e as default};

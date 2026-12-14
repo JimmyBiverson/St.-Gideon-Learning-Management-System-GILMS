@@ -1,0 +1,1 @@
+import{t as e}from"./new-courses-BgU4mnvJ.js";export{e as default};
