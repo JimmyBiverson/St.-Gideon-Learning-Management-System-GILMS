@@ -15,11 +15,17 @@ use Modules\Course\Models\CourseLiveClass;
 
 class NotificationAudienceService
 {
-    public function academicReviewRequested(int $institutionId, User $actor, bool $reportCard = false): void
+    public function academicReviewRequested(
+        int $institutionId,
+        User $actor,
+        bool $reportCard = false,
+        ?int $assignmentId = null,
+        ?bool $email = null,
+    ): int
     {
         $institution = Institution::query()->where('status', 'active')->find($institutionId);
         if (! $institution) {
-            return;
+            return 0;
         }
 
         $access = app(InstitutionRoleAccess::class);
@@ -38,9 +44,13 @@ class NotificationAudienceService
             $reportCard ? 'Report card awaiting review' : 'Exam marks awaiting review',
             $reportCard ? 'Open Academic reports and choose Report cards to review the submission.'
                 : 'Open Academic reports and choose Review marks to review the submission.',
-            route('school-academics.reports.index', $reportCard ? ['report_status' => 'submitted'] : [], false),
-            (bool) config('notifications.email_admins'),
+            route('school-academics.reports.index', $reportCard
+                ? ['task' => 'reports', 'report_status' => 'submitted']
+                : array_filter(['task' => 'review', 'review_assignment_id' => $assignmentId]), false),
+            $email ?? (bool) config('notifications.email_admins'),
         );
+
+        return $reviewers->count();
     }
 
     public function courseStatusChanged(Course $course, ?User $actor): void

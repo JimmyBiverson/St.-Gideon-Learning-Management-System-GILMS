@@ -46,6 +46,7 @@ class SchoolReportController extends Controller
             'report_search' => ['nullable', 'string', 'max:100'],
             'period_id' => ['nullable', 'integer', 'min:1'],
             'report_status' => ['nullable', 'in:draft,submitted,reviewed,approved,published,revoked'],
+            'review_assignment_id' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $activeAssignments = InstitutionTeachingAssignment::query()
@@ -91,6 +92,7 @@ class SchoolReportController extends Controller
 
         $reviewQueue = $canReviewMarks
             ? (clone $submissionQuery)->where('status', 'submitted')
+                ->when($filters['review_assignment_id'] ?? null, fn ($query, $assignmentId) => $query->where('teaching_assignment_id', $assignmentId))
                 ->where('submitted_by', '!=', $actor->id)->oldest('submitted_at')->orderBy('id')->limit(500)->get()
             : collect();
         $submissionCard = fn (InstitutionAcademicMarkSubmission $submission): array => [
@@ -294,6 +296,8 @@ class SchoolReportController extends Controller
                     'group_name' => $enrollment->group_name_snapshot,
                     'required_marks' => $groupAssignments->count(),
                     'approved_marks' => $approvedCount,
+                    'missing_subjects' => $groupAssignments->reject(fn ($assignment) => $approvedAssignmentIds->contains($assignment->id))
+                        ->pluck('learning_area')->values(),
                     'has_report' => $reportKeys->has("{$enrollment->academic_period_id}:{$enrollment->student_id}"),
                     'weighted' => $weightedPeriods->has($enrollment->academic_period_id),
                 ];
@@ -532,7 +536,7 @@ class SchoolReportController extends Controller
             return $drafts->first()->institution_id;
         });
         if ($institutionId !== null) {
-            app(NotificationAudienceService::class)->academicReviewRequested($institutionId, $request->user());
+            app(NotificationAudienceService::class)->academicReviewRequested($institutionId, $request->user(), assignmentId: (int) $data['teaching_assignment_id']);
         }
 
         return back()->with('success', $data['submit_sheet'] ? 'Marksheet submitted for review.' : 'Marksheet saved as a draft.');
@@ -820,7 +824,7 @@ class SchoolReportController extends Controller
         $teacher = $request->user();
         abort_unless($teacher instanceof User, 401);
         $submitted = $marks->submit($submission->id, $teacher);
-        app(NotificationAudienceService::class)->academicReviewRequested($submitted->institution_id, $teacher);
+        app(NotificationAudienceService::class)->academicReviewRequested($submitted->institution_id, $teacher, assignmentId: $submitted->teaching_assignment_id);
 
         return back()->with('success', 'Mark submitted for academic moderation.');
     }

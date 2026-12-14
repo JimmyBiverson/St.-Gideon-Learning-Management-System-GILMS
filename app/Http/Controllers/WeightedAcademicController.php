@@ -97,9 +97,35 @@ class WeightedAcademicController extends Controller
         });
 
         if ($data['submit_sheet']) {
-            app(NotificationAudienceService::class)->academicReviewRequested($institution->id, $actor);
+            $reviewers = app(NotificationAudienceService::class)->academicReviewRequested($institution->id, $actor, assignmentId: $assignment->id);
+
+            return back()->with('success', $reviewers > 0 ? 'Marks submitted and reviewers notified.'
+                : 'Marks submitted. No other active staff member has permission to review them.');
         }
 
-        return back()->with('success', $data['submit_sheet'] ? 'Assessment marks submitted for review.' : 'Assessment drafts saved.');
+        return back()->with('success', 'Assessment drafts saved.');
+    }
+
+    public function remindReviewers(
+        Request $request,
+        InstitutionTeachingAssignment $assignment,
+        InstitutionRoleAccess $access,
+        NotificationAudienceService $notifications,
+    ): RedirectResponse {
+        $actor = $request->user();
+        $institution = $access->currentMembership($actor, $request)?->institution;
+        abort_unless($institution && $assignment->institution_id === $institution->id && $assignment->teacher_user_id === $actor->id, 404);
+
+        $pending = InstitutionAcademicMarkSubmission::query()
+            ->where('teaching_assignment_id', $assignment->id)->where('institution_id', $institution->id)
+            ->where('submitted_by', $actor->id)->where('status', 'submitted')->exists();
+        if (! $pending) {
+            return back()->withErrors(['review_reminder' => 'There are no submitted marks awaiting review for this subject.']);
+        }
+
+        $reviewers = $notifications->academicReviewRequested($institution->id, $actor, assignmentId: $assignment->id);
+
+        return $reviewers > 0 ? back()->with('success', 'Review reminder sent.')
+            : back()->withErrors(['review_reminder' => 'No other active staff member has permission to review these marks.']);
     }
 }

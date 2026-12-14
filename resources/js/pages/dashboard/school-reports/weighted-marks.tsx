@@ -35,6 +35,7 @@ export default function WeightedMarks({ assignment, focusCode, focusRequest }: {
 function Sheet({ assignment, focusCode }: { assignment: Assignment; focusCode: string | null }) {
    const policy = assignment.weighted!;
    const form = useForm({ submit_sheet: false });
+   const reminder = useForm<{ review_reminder?: string }>({});
    const [updates, setUpdates] = useState<Record<string, Cell>>({});
    const [query, search] = useState('');
    const [pendingOnly, setPendingOnly] = useState(false);
@@ -43,8 +44,12 @@ function Sheet({ assignment, focusCode }: { assignment: Assignment; focusCode: s
       const exam = assignment.physical_exams.find(item => item.assessment_code === code);
       const mark = exam && learner.submissions.find(item => item.physical_exam_id === exam.id);
       const original: Cell = { state: mark?.assessment_state ?? 'pending', score: mark?.score ?? '' };
-      return { original, value: updates[key(learner.id, code)] ?? original, locked: ['submitted', 'approved'].includes(mark?.status ?? '') };
+      return { value: updates[key(learner.id, code)] ?? original, status: mark?.status, locked: ['submitted', 'approved'].includes(mark?.status ?? '') };
    };
+   const cells = assignment.learners.flatMap(learner => policy.assessments.map(paper => get(learner, paper.code)));
+   const awaitingReview = cells.filter(cell => cell.status === 'submitted').length;
+   const approved = cells.filter(cell => cell.status === 'approved').length;
+   const readyToSubmit = cells.some(cell => !cell.locked && cell.value.state !== 'pending');
    const preview = (learner: Assignment['learners'][number]) => {
       const cells = policy.assessments.map(paper => {
          const entry = get(learner, paper.code).value;
@@ -67,7 +72,8 @@ function Sheet({ assignment, focusCode }: { assignment: Assignment; focusCode: s
          if (submit_sheet && value.state === 'pending') return [];
          return [{ student_id: learner.id, code: paper.code, state: value.state, score: value.state === 'completed' && value.score !== '' ? value.score : null }];
       }));
-      if (!rows.length) { setFileMessage('Enter or save marks before submitting.'); return; }
+      if (!rows.length) return;
+      setFileMessage('');
       form.transform(() => ({ submit_sheet, rows }));
       form.post(`/dashboard/school-academics/weighted-marks/${assignment.id}`, { preserveScroll: true, onSuccess: () => setUpdates({}) });
    };
@@ -129,14 +135,15 @@ function Sheet({ assignment, focusCode }: { assignment: Assignment; focusCode: s
          <tbody>{learners.map((learner, row) => { const final = preview(learner); return <tr key={learner.id} className="border-b">
             <th className="p-2 text-left">{learner.name}</th><td className="p-2">{learner.admission ?? '—'}</td>
             {policy.assessments.map((paper, column) => {
-               const { locked, value } = get(learner, paper.code);
+               const { locked, status, value } = get(learner, paper.code);
                return <td key={paper.code} className={`min-w-28 space-y-1 p-1 ${paper.code === focusCode ? 'bg-primary/5' : ''}`}>
                   <Input id={`weighted-${row}-${column}`} data-assessment={paper.code} aria-label={`${learner.name} ${paper.code} mark`} type="number" min="0" max={paper.maximum} step=".01" value={value.score} readOnly={locked}
                      onKeyDown={event => navigate(event, row, column)} onChange={event => setUpdates({ ...updates, [key(learner.id, paper.code)]: { state: event.target.value === '' ? 'pending' : 'completed', score: event.target.value } })} />
-                  <select aria-label={`${learner.name} ${paper.code} status`} className="w-full rounded border bg-background text-xs" value={value.state} disabled={locked}
+                  {locked ? <p className="text-xs font-medium text-muted-foreground">{status === 'approved' ? 'Approved' : 'Awaiting review'}</p> :
+                  <select aria-label={`${learner.name} ${paper.code} status`} className="w-full rounded border bg-background text-xs" value={value.state}
                      onChange={event => setUpdates({ ...updates, [key(learner.id, paper.code)]: { state: event.target.value as Cell['state'], score: event.target.value === 'completed' ? value.score : '' } })}>
                      {states.map(state => <option key={state} value={state}>{state}</option>)}
-                  </select>
+                  </select>}
                </td>;
             })}
             <td className="p-2 font-semibold">{final?.score ?? '—'}</td><td>{final?.grade?.grade ?? '—'}</td><td>{final?.grade?.points ?? '—'}</td><td>{final?.grade?.remark ?? '—'}</td>
@@ -146,10 +153,19 @@ function Sheet({ assignment, focusCode }: { assignment: Assignment; focusCode: s
          </td></tr>}
          </tbody>
       </table></div>
-      {assignment.learners.length > 0 && <div className="flex flex-wrap gap-2">
-         <Button variant="outline" disabled={form.processing || Object.keys(updates).length === 0} onClick={() => save(false)}>Save draft marks</Button>
-         <Button disabled={form.processing} onClick={() => save(true)}>Submit entered marks for review</Button>
-      </div>}
+      {assignment.learners.length > 0 && <>
+         {(awaitingReview > 0 || approved > 0) && <p className="text-sm font-medium" role="status">
+            {awaitingReview} marks awaiting review · {approved} approved
+         </p>}
+         <div className="flex flex-wrap gap-2">
+            <Button variant="outline" disabled={form.processing || Object.keys(updates).length === 0} onClick={() => save(false)}>Save draft marks</Button>
+            <Button disabled={form.processing || !readyToSubmit} onClick={() => save(true)}>Submit entered marks for review</Button>
+            {awaitingReview > 0 && <Button variant="outline" disabled={reminder.processing} onClick={() => reminder.post(
+               `/dashboard/school-academics/weighted-marks/${assignment.id}/remind-reviewers`, { preserveScroll: true },
+            )}>Remind reviewers</Button>}
+         </div>
+         <InputError message={reminder.errors.review_reminder} />
+      </>}
       {Object.entries(form.errors).map(([key, message]) => <InputError key={key} message={message} />)}
    </>;
 }

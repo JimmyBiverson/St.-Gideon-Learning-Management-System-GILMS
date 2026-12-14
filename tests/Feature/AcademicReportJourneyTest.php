@@ -23,6 +23,7 @@ use Modules\Course\Models\CourseCategory;
 uses(RefreshDatabase::class);
 
 it('takes a newly registered learner from term enrollment to a bursar-cleared PDF', function () {
+    $notificationChannel = Notification::getFacadeRoot();
     Notification::fake();
     $key = Str::lower(Str::random(10));
     $school = Institution::factory()->create(['name' => 'GILMS Demonstration School', 'academic_level' => 'primary']);
@@ -157,6 +158,23 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
             && $notice->toArray($admin)['title'] === 'Exam marks awaiting review');
     Notification::assertSentToTimes($examsOfficer, CourseActivityNotification::class, 1);
     Notification::assertNotSentTo([$bursar, $otherSchoolAdmin, $teacher, $student], CourseActivityNotification::class);
+    $remind = route('school-academics.weighted-marks.remind-reviewers', $assignment);
+    $this->actingAs($bursar)->post($remind)->assertForbidden();
+    $fake = Notification::getFacadeRoot();
+    Notification::swap($notificationChannel);
+    config(['notifications.email_admins' => false]);
+    try {
+        $this->actingAs($teacher)->post($remind)->assertSessionHas('success', 'Review reminder sent.');
+        $alert = $admin->unreadNotifications()->sole();
+        expect($alert->data['title'])->toBe('Exam marks awaiting review');
+        $this->actingAs($admin)->get($alert->data['url'])->assertInertia(fn ($page) => $page
+            ->has('reviewQueue', 2)
+            ->where('reviewQueue.0.teaching_assignment_id', $assignment->id));
+        expect($otherSchoolAdmin->unreadNotifications()->count())->toBe(0);
+    } finally {
+        Notification::swap($fake);
+        config(['notifications.email_admins' => true]);
+    }
     expect($marks)->toHaveCount(2);
     expect($scheduledPaper->fresh()->instructions)->toBe('Bring a pencil.');
     expect(\App\Models\InstitutionPhysicalExam::where('teaching_assignment_id', $assignment->id)->count())->toBe(2);
@@ -168,6 +186,8 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     ])->assertSessionHasNoErrors();
     expect($scheduledPaper->fresh()->scheduled_on->toDateString())->toBe('2027-02-02');
     $this->actingAs($admin)->post(route('school-academics.marksheets.review'), ['marks' => $marks])->assertSessionHasNoErrors();
+    $this->actingAs($teacher)->post($remind)->assertSessionHasErrors('review_reminder');
+    $this->actingAs($admin);
     $ledger = ['student_id' => $student->id, 'academic_period_id' => $period->id];
     $this->post(route('school-academics.reports.compile'), $ledger)->assertSessionHasNoErrors();
     $report = AcademicReport::where('student_id', $student->id)->sole();

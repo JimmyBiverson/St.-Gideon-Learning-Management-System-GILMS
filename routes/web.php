@@ -86,6 +86,8 @@ Route::middleware(['web'])->group(function () {
                 ->middleware('institution.permission:institution.academics.manage')->name('periods.weighted-policy');
             Route::post('weighted-marks/{assignment}', [\App\Http\Controllers\WeightedAcademicController::class, 'saveSheet'])
                 ->middleware('institution.permission:reports.submit')->name('weighted-marks.save');
+            Route::post('weighted-marks/{assignment}/remind-reviewers', [\App\Http\Controllers\WeightedAcademicController::class, 'remindReviewers'])
+                ->middleware(['institution.permission:reports.submit', 'throttle:3,5'])->name('weighted-marks.remind-reviewers');
             Route::put('periods/{period}/grading-scale', [SchoolReportController::class, 'saveGradingScale'])
                 ->middleware('institution.permission:institution.academics.manage')->name('periods.grading-scale.update');
             Route::put('grading-scale', [SchoolReportController::class, 'saveSchoolGradingScale'])

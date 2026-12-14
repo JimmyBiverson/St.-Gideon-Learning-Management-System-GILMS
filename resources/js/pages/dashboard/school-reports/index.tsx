@@ -81,6 +81,7 @@ interface SchoolReportsProps extends SharedData {
    markSubmissions: MarkSubmission[];
    reviewQueue: MarkSubmission[];
    compileTargets: Array<{
+      missing_subjects: string[];
       student_id: number;
       student_name: string;
       academic_period_id: number;
@@ -503,7 +504,9 @@ const SchoolReports = (props: SchoolReportsProps) => {
    const { assignments, permissions } = props;
    const can = (permission: string) => permissions.includes(permission);
    const page = usePage<SharedData>();
-   const requestedTask = new URLSearchParams(page.url.split('?')[1]?.split('#')[0]).get('task');
+   const params = new URLSearchParams(page.url.split('?')[1]?.split('#')[0]);
+   const requestedTask = params.get('task');
+   const filteredReview = params.has('review_assignment_id');
    const [assignmentId, setAssignmentId] = useState(assignments[0]?.id.toString() ?? '');
    const [studentId, setStudentId] = useState('');
    const [selectedReview, setSelectedReview] = useState<number[]>([]);
@@ -517,11 +520,13 @@ const SchoolReports = (props: SchoolReportsProps) => {
       { id: 'reports', label: 'Report cards' } as const,
       ...(can('institution.academics.manage') || commentSections(permissions).length ? [{ id: 'settings', label: 'Report settings' } as const] : []),
    ];
+   const linkedTask = tasks.find(option => option.id === requestedTask)?.id;
    const [task, setTask] = useState<'marks' | 'review' | 'reports' | 'settings'>(
-      requestedTask === 'settings' && tasks.some(option => option.id === 'settings') ? 'settings'
-         : (requestedTask === 'marks' && tasks.some(option => option.id === 'marks'))
-            || props.initialSheet.exam || (can('reports.submit') && !can('reports.approve')) ? 'marks' : props.reviewQueue.length ? 'review' : 'reports',
+      linkedTask ?? (props.initialSheet.exam || (can('reports.submit') && !can('reports.approve')) ? 'marks' : props.reviewQueue.length ? 'review' : 'reports'),
    );
+   useEffect(() => {
+      if (linkedTask) setTask(linkedTask);
+   }, [linkedTask]);
    const [settingsPeriod, setSettingsPeriod] = useState('');
    const settingPeriod = props.gradingPeriods.find(period => String(period.id) === settingsPeriod);
    const commentPeriod = props.commentPeriods.find(period => String(period.id) === settingsPeriod);
@@ -776,6 +781,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
             <Card id="mark-moderation" className="scroll-mt-24 border-border/70 p-5">
                <div className="mb-3">
                   <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5 text-primary" /> Mark moderation</h2>
+                  {filteredReview && <a className="text-sm text-primary underline" href={`${academicUrl}/reports?task=review`}>View all pending marks</a>}
                   <p className="mt-1 text-sm text-muted-foreground">Reviewers cannot approve their own submissions. Returned marks require a reason and may be corrected by the assigned teacher.</p>
                </div>
                {props.reviewQueue.length > 0 && <div className="mb-2 flex flex-wrap gap-2">
@@ -826,6 +832,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
                                  <td className="px-3 py-3">{target.group_name} · {target.period_name}</td>
                                  <td className="px-3 py-3">
                                     {target.has_report ? 'Report already exists' : target.required_marks === 0 ? 'No active assignments' : `${target.approved_marks} / ${target.required_marks}`}
+                                    {!target.has_report && target.missing_subjects.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Awaiting approved marks for {target.missing_subjects.join(', ')}.</p>}
                                  </td>
                                  <td className="px-3 py-3 text-right">
                                     {ready && (
