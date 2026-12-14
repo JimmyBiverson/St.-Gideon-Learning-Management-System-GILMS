@@ -23,11 +23,18 @@ import ExamTableColumn from './partials/exam-table-columns';
 
 interface Props extends SharedData {
    exams: Pagination<Exam>;
+   examType: 'online' | 'physical';
+   canOpenPhysicalExams: boolean;
+   physicalExams: {
+      data: Array<{ id: number; title: string; assignment: number; subject: string; class_name: string; period: string; date: string | null }>;
+      prev_page_url: string | null;
+      next_page_url: string | null;
+   } | null;
 }
 
 const Index = (props: Props) => {
-   const { translate } = props;
-   const { button } = translate;
+   const { examType, physicalExams, canOpenPhysicalExams } = props;
+   const physicalWorkspace = '/dashboard/school-academics/reports?task=marks';
    const [sorting, setSorting] = React.useState<SortingState>([]);
 
    const table = useReactTable({
@@ -43,26 +50,49 @@ const Index = (props: Props) => {
    return (
       <>
          <Breadcrumbs
-            title="Exams"
+            title="Manage Exams"
             breadcrumbs={[
                { title: 'Dashboard', href: '/dashboard' },
                { title: 'Exams' },
             ]}
             action={
                <Button asChild className="h-9 px-4">
-                  <Link href={create()}>
+                  <Link href={examType === 'physical' ? `${physicalWorkspace}#physical-exams` : create()}>
                      <Plus />
-                     {button.create_exam}
+                     {examType === 'physical' ? 'Schedule physical exam' : 'Create online exam'}
                   </Link>
                </Button>
             }
             className="mb-4"
          />
 
-         <Card>
+         {canOpenPhysicalExams && <nav aria-label="Exam type" className="mb-4 flex flex-wrap gap-2">
+            <Button asChild size="sm" variant={examType === 'online' ? 'default' : 'outline'}>
+               <Link href="/dashboard/exams" aria-current={examType === 'online' ? 'page' : undefined}>Online exams</Link>
+            </Button>
+            <Button asChild size="sm" variant={examType === 'physical' ? 'default' : 'outline'}>
+               <Link href="/dashboard/exams?exam_type=physical" aria-current={examType === 'physical' ? 'page' : undefined}>Physical exams</Link>
+            </Button>
+         </nav>}
+         {physicalExams ? <Card className="space-y-3 p-5">
+            <h2 className="font-semibold">Physical exams</h2>
+            {physicalExams.data.length ? <ul className="divide-y">
+               {physicalExams.data.map(paper => <li key={paper.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <div>
+                     <p className="font-medium">{paper.title} <span className="ml-1 rounded bg-muted px-2 py-0.5 text-xs">Physical</span></p>
+                     <p className="text-sm text-muted-foreground">{paper.subject} · {paper.class_name} · {paper.period}{paper.date ? ` · ${paper.date}` : ''}</p>
+                  </div>
+                  <Button asChild size="sm" variant="outline"><Link href={`${physicalWorkspace}&sheet_assignment=${paper.assignment}&sheet_exam=${paper.id}`}>Open physical exam</Link></Button>
+               </li>)}
+            </ul> : <p className="text-sm text-muted-foreground">No physical exams have been scheduled for these assignments.</p>}
+            <div className="flex gap-3">
+               {physicalExams.prev_page_url && <Button asChild size="sm" variant="outline"><Link href={physicalExams.prev_page_url}>Previous</Link></Button>}
+               {physicalExams.next_page_url && <Button asChild size="sm" variant="outline"><Link href={physicalExams.next_page_url}>Next</Link></Button>}
+            </div>
+         </Card> : <Card>
             <TableFilter
                data={props.exams}
-               title="Exam List"
+               title="Online exams"
                globalSearch={true}
                tablePageSizes={[10, 15, 20, 25]}
                routeName="exams.index"
@@ -108,7 +138,7 @@ const Index = (props: Props) => {
                paginationInfo={props.exams}
                paginationKey="exams"
             />
-         </Card>
+         </Card>}
       </>
    );
 };

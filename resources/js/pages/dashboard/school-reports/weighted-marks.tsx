@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import InputError from '@/components/input-error';
@@ -9,18 +9,30 @@ type Cell = { state: 'pending' | 'completed' | 'absent' | 'exempted'; score: str
 const states = ['pending', 'completed', 'absent', 'exempted'] as const;
 const key = (id: number, code: string) => `${id}:${code}`;
 
-export default function WeightedMarks({ assignment }: { assignment: Assignment }) {
-   return <section id="weighted-marks" className="scroll-mt-24 space-y-3 rounded-xl border bg-card p-5">
+export default function WeightedMarks({ assignment, focusCode, focusRequest }: { assignment: Assignment; focusCode: string | null; focusRequest: number }) {
+   const marksheet = useRef<HTMLElement>(null);
+   useEffect(() => {
+      const section = marksheet.current;
+      if (!section || !focusCode || !focusRequest) return;
+      section.scrollIntoView({ block: 'start' });
+      const cells = section.querySelectorAll<HTMLElement>('[data-assessment]');
+      const column = Array.from(cells).filter(cell => cell.dataset.assessment === focusCode);
+      const input = column.find(cell => cell instanceof HTMLInputElement && !cell.readOnly);
+      const target = input ?? column[0] ?? section;
+      target.focus({ preventScroll: true });
+      column[0]?.scrollIntoView({ block: 'nearest', inline: 'center' });
+   }, [focusCode, focusRequest]);
+
+   return <section ref={marksheet} tabIndex={-1} id="weighted-marks" className="scroll-mt-24 space-y-3 rounded-xl border bg-card p-5">
       <h2 className="font-semibold">Weighted assessment marksheet</h2>
       <p className="text-sm font-medium">{assignment.subject_title ?? assignment.learning_area} · {assignment.group_name} · {assignment.period_name}</p>
       <p className="text-sm text-muted-foreground">Enter marks after the exam. Learners appear here after enrolling in this subject for the selected term.</p>
-      {assignment.learners.length
-         ? <Sheet key={assignment.id} assignment={assignment} />
-         : <p className="text-sm text-muted-foreground">No learners have registered for this subject and term yet. You can still schedule the exam above.</p>}
+      {focusCode && <p role="status" className="w-fit rounded-md bg-primary/10 px-2.5 py-1 text-sm font-medium text-primary">{focusCode} selected. All assessments are still shown below.</p>}
+      <Sheet key={assignment.id} assignment={assignment} focusCode={focusCode} />
    </section>;
 }
 
-function Sheet({ assignment }: { assignment: Assignment }) {
+function Sheet({ assignment, focusCode }: { assignment: Assignment; focusCode: string | null }) {
    const policy = assignment.weighted!;
    const form = useForm({ submit_sheet: false });
    const [updates, setUpdates] = useState<Record<string, Cell>>({});
@@ -99,6 +111,7 @@ function Sheet({ assignment }: { assignment: Assignment }) {
       } catch (error) { setFileMessage(error instanceof Error ? error.message : 'The spreadsheet could not be read.'); }
    };
    return <>
+      {assignment.learners.length > 0 && <>
       <div className="flex flex-wrap items-end gap-3">
          <label className="grid gap-1 text-sm">Find learner or LIN<Input value={query} onChange={event => search(event.target.value)} /></label>
          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pendingOnly} onChange={event => setPendingOnly(event.target.checked)} /> Missing marks</label>
@@ -108,14 +121,17 @@ function Sheet({ assignment }: { assignment: Assignment }) {
       </div>
       <p className="text-xs text-muted-foreground">Excel headers: LIN, {policy.assessments.map(paper => paper.code).join(', ')}. Use Tab, Enter or the up/down arrows to move between marks.</p>
       {fileMessage && <p role="status" className="text-sm">{fileMessage}</p>}
+      </>}
       <div className="overflow-x-auto"><table className="w-full min-w-[750px] border-collapse text-sm">
-         <thead className="bg-muted text-left"><tr><th className="p-2">Learner</th><th className="p-2">LIN</th>{policy.assessments.map(paper => <th className="p-2" key={paper.code}>{paper.code} / {paper.maximum}</th>)}<th className="p-2">Final</th><th>Grade</th><th>Points</th><th>Remark</th></tr></thead>
+         <thead className="bg-muted text-left"><tr><th className="p-2">Learner</th><th className="p-2">LIN</th>{policy.assessments.map(paper => <th
+            tabIndex={-1} data-assessment={paper.code} className={paper.code === focusCode ? 'bg-primary/15 p-2 text-primary' : 'p-2'}
+            key={paper.code}>{paper.code} / {paper.maximum}</th>)}<th className="p-2">Final</th><th>Grade</th><th>Points</th><th>Remark</th></tr></thead>
          <tbody>{learners.map((learner, row) => { const final = preview(learner); return <tr key={learner.id} className="border-b">
             <th className="p-2 text-left">{learner.name}</th><td className="p-2">{learner.admission ?? '—'}</td>
             {policy.assessments.map((paper, column) => {
                const { locked, value } = get(learner, paper.code);
-               return <td key={paper.code} className="min-w-28 space-y-1 p-1">
-                  <Input id={`weighted-${row}-${column}`} aria-label={`${learner.name} ${paper.code} mark`} type="number" min="0" max={paper.maximum} step=".01" value={value.score} readOnly={locked}
+               return <td key={paper.code} className={`min-w-28 space-y-1 p-1 ${paper.code === focusCode ? 'bg-primary/5' : ''}`}>
+                  <Input id={`weighted-${row}-${column}`} data-assessment={paper.code} aria-label={`${learner.name} ${paper.code} mark`} type="number" min="0" max={paper.maximum} step=".01" value={value.score} readOnly={locked}
                      onKeyDown={event => navigate(event, row, column)} onChange={event => setUpdates({ ...updates, [key(learner.id, paper.code)]: { state: event.target.value === '' ? 'pending' : 'completed', score: event.target.value } })} />
                   <select aria-label={`${learner.name} ${paper.code} status`} className="w-full rounded border bg-background text-xs" value={value.state} disabled={locked}
                      onChange={event => setUpdates({ ...updates, [key(learner.id, paper.code)]: { state: event.target.value as Cell['state'], score: event.target.value === 'completed' ? value.score : '' } })}>
@@ -124,12 +140,16 @@ function Sheet({ assignment }: { assignment: Assignment }) {
                </td>;
             })}
             <td className="p-2 font-semibold">{final?.score ?? '—'}</td><td>{final?.grade?.grade ?? '—'}</td><td>{final?.grade?.points ?? '—'}</td><td>{final?.grade?.remark ?? '—'}</td>
-         </tr>; })}</tbody>
+         </tr>; })}
+         {!learners.length && <tr><td className="px-3 py-4 text-muted-foreground" colSpan={policy.assessments.length + 6}>
+            {assignment.learners.length ? 'No learners match the filter.' : 'No learners have registered for this subject and term yet. You can still schedule the exams above.'}
+         </td></tr>}
+         </tbody>
       </table></div>
-      <div className="flex flex-wrap gap-2">
+      {assignment.learners.length > 0 && <div className="flex flex-wrap gap-2">
          <Button variant="outline" disabled={form.processing || Object.keys(updates).length === 0} onClick={() => save(false)}>Save draft marks</Button>
          <Button disabled={form.processing} onClick={() => save(true)}>Submit entered marks for review</Button>
-      </div>
+      </div>}
       {Object.entries(form.errors).map(([key, message]) => <InputError key={key} message={message} />)}
    </>;
 }

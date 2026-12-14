@@ -687,6 +687,10 @@ class SchoolReportController extends Controller
         ]);
 
         $exam = DB::transaction(function () use ($institution, $actor, $canManage, $data): InstitutionPhysicalExam {
+            AcademicPeriod::query()->where('institution_id', $institution->id)
+                ->whereHas('teachingAssignments', fn ($query) => $query->whereKey($data['exam_assignment_id'])->where('is_active', true)
+                    ->when(! $canManage, fn ($owned) => $owned->where('teacher_user_id', $actor->id)))
+                ->lockForUpdate()->firstOrFail();
             $assignment = InstitutionTeachingAssignment::query()->where('institution_id', $institution->id)
                 ->where('is_active', true)->when(! $canManage, fn ($query) => $query->where('teacher_user_id', $actor->id))
                 ->with('academicPeriod')->lockForUpdate()->findOrFail($data['exam_assignment_id']);

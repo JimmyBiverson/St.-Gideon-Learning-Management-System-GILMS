@@ -20,7 +20,7 @@ export default function WeightedPolicy({ period }: {
    const weight = form.data.assessments.reduce((total, item) => total + Math.round(Number(item.weight) * 100), 0) / 100;
    const field = 'h-9 rounded-md border border-input bg-background px-2 text-sm';
    return <details className="rounded-lg border p-4">
-      <summary className="cursor-pointer font-semibold">{period.name} · {period.weighted ? 'Weighted policy active' : 'Configure weighted policy'}</summary>
+      <summary className="cursor-pointer font-semibold">{period.name} · Assessment options and weights</summary>
       <form className="mt-4 space-y-5" onSubmit={event => {
          event.preventDefault();
          form.transform(({ codes, ...values }) => ({ ...values, compulsory_codes: codes.split(',').map(code => code.trim()).filter(Boolean) }));
@@ -28,6 +28,7 @@ export default function WeightedPolicy({ period }: {
       }}>
          <fieldset className="space-y-2">
             <legend className="font-medium">Assessments · {weight}% of 100%</legend>
+            <p className="text-sm text-muted-foreground">These options apply across the term. Authorized academic staff can add or remove assessments before marks are entered. To remove a scheduled option, delete its unused papers first.</p>
             {form.data.assessments.map((paper, index) => <div key={index} className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
                <label className="text-sm">Code<Input required value={paper.code} maxLength={20} onChange={e => form.setData('assessments', form.data.assessments.map((row, i) => i === index ? {...row, code: e.target.value.toUpperCase()} : row))} /></label>
                <label className="text-sm">Maximum<Input required type="number" min="1" step=".01" value={paper.maximum} onChange={e => form.setData('assessments', form.data.assessments.map((row, i) => i === index ? {...row, maximum: Number(e.target.value)} : row))} /></label>

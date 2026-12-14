@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage, useRemember } from '@inertiajs/react';
 import { BookOpenCheck, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -247,7 +247,7 @@ function PhysicalExamSetup({ choices, assignmentId, markableIds, onChooseSubject
       </form>}
       {selected && <div className="space-y-2">
          {selected.physical_exams.length === 0 && <p className="text-sm text-muted-foreground">No exams have been scheduled for this subject, class and term.</p>}
-         {selected.physical_exams.map(exam => <div className="flex flex-wrap items-center gap-2 rounded-lg border p-2" key={exam.id}>
+         {selected.physical_exams.map(exam => <div id={`physical-exam-${exam.id}`} className="flex scroll-mt-24 flex-wrap items-center gap-2 rounded-lg border p-2" key={exam.id}>
             {markableIds.includes(selected.id) && (!weighted || exam.assessment_code)
             ? <Button type="button" variant="outline" onClick={() => onSelect(String(selected.id), exam)}>
                Enter marks for {exam.title} · {Number(exam.maximum_score)} points
@@ -502,12 +502,15 @@ function ReportPreview({ report }: { report: Report }) {
 const SchoolReports = (props: SchoolReportsProps) => {
    const { assignments, permissions } = props;
    const can = (permission: string) => permissions.includes(permission);
-   const settingsRequested = new URLSearchParams(usePage().url.split('?')[1]).get('task') === 'settings';
+   const page = usePage<SharedData>();
+   const requestedTask = new URLSearchParams(page.url.split('?')[1]?.split('#')[0]).get('task');
    const [assignmentId, setAssignmentId] = useState(assignments[0]?.id.toString() ?? '');
    const [studentId, setStudentId] = useState('');
    const [selectedReview, setSelectedReview] = useState<number[]>([]);
-   const [sheet, setSheet] = useState(props.initialSheet);
+   const [sheet, setSheet] = useRemember(props.initialSheet, `SchoolReportsSheet:${page.props.institutionContext?.id ?? ''}`);
+   const [focusRequest, requestFocus] = useState(0);
    const selectedMarksAssignment = assignments.find(row => String(row.id) === sheet.assignment);
+   const selectedPaper = selectedMarksAssignment?.physical_exams.find(paper => String(paper.id) === sheet.exam);
    const tasks = [
       ...(can('reports.submit') || can('institution.academics.manage') ? [{ id: 'marks', label: 'Exams & marks' } as const] : []),
       ...(can('reports.approve') ? [{ id: 'review', label: 'Review marks' } as const] : []),
@@ -515,8 +518,9 @@ const SchoolReports = (props: SchoolReportsProps) => {
       ...(can('institution.academics.manage') || commentSections(permissions).length ? [{ id: 'settings', label: 'Report settings' } as const] : []),
    ];
    const [task, setTask] = useState<'marks' | 'review' | 'reports' | 'settings'>(
-      settingsRequested && tasks.some(option => option.id === 'settings') ? 'settings'
-         : props.initialSheet.exam || (can('reports.submit') && !can('reports.approve')) ? 'marks' : props.reviewQueue.length ? 'review' : 'reports',
+      requestedTask === 'settings' && tasks.some(option => option.id === 'settings') ? 'settings'
+         : (requestedTask === 'marks' && tasks.some(option => option.id === 'marks'))
+            || props.initialSheet.exam || (can('reports.submit') && !can('reports.approve')) ? 'marks' : props.reviewQueue.length ? 'review' : 'reports',
    );
    const [settingsPeriod, setSettingsPeriod] = useState('');
    const settingPeriod = props.gradingPeriods.find(period => String(period.id) === settingsPeriod);
@@ -527,10 +531,14 @@ const SchoolReports = (props: SchoolReportsProps) => {
       if (initialAssignment && initialExam) {
          setTask('marks');
          setSheet({ assignment: initialAssignment, exam: initialExam });
-         const target = assignments.some(row => String(row.id) === initialAssignment && row.weighted) ? 'weighted-marks' : 'physical-mark-entry';
-         document.getElementById(target)?.scrollIntoView({ block: 'start' });
+         requestFocus(count => count + 1);
       }
    }, [initialAssignment, initialExam]);
+   useEffect(() => {
+      if (!focusRequest || !sheet.exam || selectedPaper?.assessment_code) return;
+      const target = selectedPaper ? 'physical-mark-entry' : `physical-exam-${sheet.exam}`;
+      document.getElementById(target)?.scrollIntoView({ block: 'start' });
+   }, [focusRequest, sheet.exam, selectedPaper?.id, selectedPaper?.assessment_code]);
    const selectSheet = (assignment: string, exam: string) => setSheet({ assignment, exam });
    const readyReports = props.compileTargets.filter(row => !row.weighted && row.required_marks > 0 && row.required_marks === row.approved_marks && !row.has_report);
    const readyWeighted = props.compileTargets.filter(row => row.weighted && row.required_marks > 0 && row.required_marks === row.approved_marks && !row.has_report);
@@ -630,13 +638,17 @@ const SchoolReports = (props: SchoolReportsProps) => {
             </details>}
          </div>
          <div className="space-y-4" hidden={task !== 'marks'}>
+         {['admin', 'instructor'].includes(page.props.auth.user.role) && <Button asChild variant="outline" size="sm">
+            <Link href="/dashboard/exams?exam_type=physical">Back to Manage Exams</Link>
+         </Button>}
          {(can('institution.academics.manage') || can('reports.submit')) &&
             <PhysicalExamSetup choices={props.examAssignments} assignmentId={sheet.assignment} markableIds={assignments.map(row => row.id)}
                onChooseSubject={assignment => selectSheet(assignment, '')} onSelect={(assignment, exam) => {
                selectSheet(assignment, String(exam.id));
-               document.getElementById(exam.assessment_code ? 'weighted-marks' : 'physical-mark-entry')?.scrollIntoView({ block: 'start' });
+               requestFocus(count => count + 1);
             }} />}
-         {selectedMarksAssignment?.weighted && <WeightedMarks key={sheet.assignment} assignment={selectedMarksAssignment} />}
+         {selectedMarksAssignment?.weighted && <WeightedMarks key={sheet.assignment} assignment={selectedMarksAssignment}
+            focusCode={selectedPaper?.assessment_code ?? null} focusRequest={focusRequest} />}
          {selectedMarksAssignment && !selectedMarksAssignment.weighted && selectedMarksAssignment.physical_exams.length > 0 &&
             <Marksheet assignment={selectedMarksAssignment} examId={sheet.exam} onSelectExam={exam => selectSheet(sheet.assignment, exam)} />}
          {can('reports.submit') && (

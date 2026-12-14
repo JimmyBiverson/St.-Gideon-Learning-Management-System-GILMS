@@ -33,6 +33,16 @@ class WeightedAcademicController extends Controller
             }
             $schoolBands = $locked->institution->academic_defaults[$locked->level]['grades'] ?? null;
             $policy = $engine->validate($schoolBands ? [...$policy, 'grades' => $schoolBands] : $policy);
+            $papers = InstitutionPhysicalExam::query()->whereHas('teachingAssignment', fn ($assignment) =>
+                $assignment->where('academic_period_id', $locked->id))->whereNotNull('assessment_code');
+            $assessmentCodes = array_column($policy['assessments'], 'code');
+            $scheduled = (clone $papers)->whereNotIn('assessment_code', $assessmentCodes)->pluck('assessment_code')->unique();
+            if ($scheduled->isNotEmpty()) {
+                throw ValidationException::withMessages(['assessments' => 'Delete unused scheduled papers for '.$scheduled->implode(', ').' in Physical exams before removing or renaming their assessment options.']);
+            }
+            foreach ($policy['assessments'] as $assessment) {
+                (clone $papers)->where('assessment_code', $assessment['code'])->update(['maximum_score' => $assessment['maximum']]);
+            }
             $locked->update(['grading_rules' => [...($locked->grading_rules ?? []), 'weighted' => $policy]]);
             InstitutionAuditLog::create(['institution_id' => $period->institution_id, 'actor_user_id' => $request->user()->id,
                 'action' => 'assessment_policy.saved', 'details' => ['period_id' => $period->id], 'created_at' => now()]);

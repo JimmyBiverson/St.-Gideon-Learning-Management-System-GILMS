@@ -3,6 +3,7 @@
 namespace Modules\Exam\Http\Controllers;
 
 use App\Models\AcademicPeriod;
+use App\Models\InstitutionPhysicalExam;
 use App\Enums\LevelType;
 use App\Enums\PricingType;
 use App\Http\Controllers\Controller;
@@ -40,7 +41,7 @@ class ExamController extends Controller
     /**
      * Display a listing of exams
      */
-    public function index(Request $request): Response
+    public function index(Request $request, InstitutionRoleAccess $access): Response
     {
         $exams = $this->exam->getAllExams(array_merge(
             $request->all(),
@@ -54,7 +55,27 @@ class ExamController extends Controller
             ]
         ));
 
-        return Inertia::render('Exam/dashboard/exams/index', compact('exams'));
+        $actor = $request->user();
+        $institution = $access->currentMembership($actor, $request)?->institution;
+        $permissions = $institution ? $access->permissionsFor($actor, $institution, $request) : [];
+        $managesAcademics = in_array('institution.academics.manage', $permissions, true);
+        $canOpenPhysicalExams = $managesAcademics || in_array('reports.submit', $permissions, true);
+        $examType = $canOpenPhysicalExams && $request->query('exam_type') === 'physical' ? 'physical' : 'online';
+        $physicalExams = $examType === 'physical' ? InstitutionPhysicalExam::query()
+            ->where('institution_id', $institution->id)
+            ->whereHas('teachingAssignment', fn ($query) => $query->where('is_active', true)
+                ->when(! $managesAcademics, fn ($own) => $own->where('teacher_user_id', $actor->id)))
+            ->with(['teachingAssignment.academicPeriod:id,name', 'teachingAssignment.lmsCourse:id,title'])
+            ->latest('id')->paginate(15, ['*'], 'physical_page')->appends(['exam_type' => 'physical'])
+            ->through(fn (InstitutionPhysicalExam $paper) => [
+                'id' => $paper->id, 'title' => $paper->title, 'assignment' => $paper->teaching_assignment_id,
+                'subject' => $paper->teachingAssignment->lmsCourse?->title ?? $paper->teachingAssignment->learning_area,
+                'class_name' => $paper->teachingAssignment->group_name_snapshot,
+                'period' => $paper->teachingAssignment->academicPeriod->name,
+                'date' => $paper->scheduled_on?->toDateString(),
+            ]) : null;
+
+        return Inertia::render('Exam/dashboard/exams/index', compact('exams', 'physicalExams', 'examType', 'canOpenPhysicalExams'));
     }
 
     /**

@@ -107,9 +107,17 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
         'exam_date' => '2027-02-01', 'exam_instructions' => 'Bring a pencil.',
     ])->assertSessionHasNoErrors()->assertRedirectContains('#weighted-marks');
     $scheduledPaper = \App\Models\InstitutionPhysicalExam::where('teaching_assignment_id', $assignment->id)->sole();
+    $this->get(route('exams.index', ['exam_type' => 'physical']))->assertInertia(fn ($page) => $page
+        ->where('examType', 'physical')->where('physicalExams.data.0.id', $scheduledPaper->id)
+        ->where('physicalExams.data.0.assignment', $assignment->id)->where('physicalExams.data.0.subject', 'English'));
     $this->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
         ->where('examAssignments.0.physical_exams.0.scheduled_on', '2027-02-01')
         ->where('examAssignments.0.physical_exams.0.instructions', 'Bring a pencil.'));
+    $policy = $period->grading_rules['weighted'];
+    $eotOnly = [...$policy, 'assessments' => [['code' => 'EOT', 'maximum' => 100, 'weight' => 100]]];
+    $policyUrl = route('school-academics.periods.weighted-policy', $period);
+    $this->putJson($policyUrl, $eotOnly)->assertForbidden();
+    $this->actingAs($admin)->putJson($policyUrl, $eotOnly)->assertUnprocessable()->assertJsonValidationErrors('assessments');
     $this->actingAs($student)->get(route('student.index', 'exams'))->assertInertia(fn ($page) => $page
         ->where('physicalExams.0.title', 'MOT')->where('physicalExams.0.instructions', 'Bring a pencil.'));
 
