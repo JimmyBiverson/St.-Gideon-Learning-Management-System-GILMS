@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ClipboardCheck, Coins, FileCheck2, Wallet } from 'lucide-react';
+import { ClipboardCheck, FileCheck2, Wallet } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { AcademicFeedback, AcademicTaskNav } from '@/components/academic-task-nav';
@@ -162,7 +162,9 @@ const SectionHeading = ({
 );
 
 function ClassTuition({ periods, tuitionGroups, tuitionPlans }: Pick<SchoolWorkspaceProps, 'periods' | 'tuitionGroups' | 'tuitionPlans'>) {
-   const form = useForm({ academic_period_id: '', academic_group_id: '', amount_ugx: '', due_on: '' });
+   const { institutionContext } = usePage<SharedData>().props;
+   const currentTerm = periods.find(term => term.id === institutionContext?.activePeriod?.id);
+   const form = useForm({ academic_period_id: String(currentTerm?.id ?? ''), academic_group_id: '', amount_ugx: '', due_on: '' });
    const period = periods.find(item => String(item.id) === form.data.academic_period_id);
    const plans = tuitionPlans.filter(item => item.academic_period_id === period?.id);
    const current = plans.find(item => String(item.academic_group_id) === form.data.academic_group_id);
@@ -176,7 +178,7 @@ function ClassTuition({ periods, tuitionGroups, tuitionPlans }: Pick<SchoolWorks
    const suggested = current ? undefined : earlierRate(form.data.academic_group_id);
 
    return <Card className="space-y-4 border border-border/70 p-5">
-      <SectionHeading title="Set class tuition" description="Set the tuition once per period for each class, stream or programme roster. The system adds it for current and future learners in that roster if they have no fees recorded for the period." />
+      <SectionHeading title="Set class tuition" description="Save once per class and term. The school bills current and future learners who have no charges for that term." />
       <form className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4" onSubmit={event => {
          event.preventDefault();
          form.post('/dashboard/school-academics/class-tuition', { preserveScroll: true });
@@ -204,10 +206,13 @@ function ClassTuition({ periods, tuitionGroups, tuitionPlans }: Pick<SchoolWorks
             <InputError message={form.errors.amount_ugx} />
             {suggested && <p className="text-xs text-muted-foreground">Suggested from {suggested.period.name}. Confirm or edit before saving.</p>}
          </div>
-         <div className="space-y-2">
-            <Label htmlFor="class-tuition-due">Due date (optional)</Label>
-            <Input id="class-tuition-due" type="date" readOnly={locked} value={form.data.due_on} onChange={event => form.setData('due_on', event.target.value)} />
-            <InputError message={form.errors.due_on} />
+         <div className="min-w-0 space-y-2">
+            <details key={form.data.academic_group_id} open={Boolean(form.data.due_on || form.errors.due_on)}>
+               <summary className="cursor-pointer text-sm font-medium">Due date (optional)</summary>
+               <Label className="sr-only" htmlFor="class-tuition-due">Due date</Label>
+               <Input id="class-tuition-due" type="date" readOnly={locked} value={form.data.due_on} onChange={event => form.setData('due_on', event.target.value)} />
+               <InputError message={form.errors.due_on} />
+            </details>
          </div>
          <Button type="submit" className="w-fit" disabled={form.processing || !form.data.academic_group_id || locked}>Save class tuition</Button>
          {locked && <p className="text-sm text-muted-foreground sm:col-span-2 xl:col-span-3">Tuition is locked after the first learner charge is issued.</p>}
@@ -235,11 +240,11 @@ function StudentPicker({
    error?: string;
 }) {
    return (
-      <div className="space-y-2">
-         <Label htmlFor={`${idPrefix}-student-id`}>Student</Label>
+      <div className="min-w-0 space-y-2">
+         <Label htmlFor={`${idPrefix}-student-id`}>Learner</Label>
          <select
             id={`${idPrefix}-student-id`}
-            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+            className="h-10 w-full min-w-0 max-w-full truncate rounded-lg border border-input bg-background px-3 text-sm"
             value={value}
             onChange={(event) => onChange(event.target.value)}
             required
@@ -275,16 +280,16 @@ function PeriodPicker({
    error?: string;
 }) {
    return (
-      <div className="space-y-2">
-         <Label htmlFor={`${idPrefix}-academic-period-id`}>Academic period</Label>
+      <div className="min-w-0 space-y-2">
+         <Label htmlFor={`${idPrefix}-academic-period-id`}>Term</Label>
          <select
             id={`${idPrefix}-academic-period-id`}
-            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+            className="h-10 w-full min-w-0 max-w-full truncate rounded-lg border border-input bg-background px-3 text-sm"
             value={value}
             onChange={(event) => onChange(event.target.value)}
             required
          >
-            <option value="">Choose an academic period</option>
+            <option value="">Choose a term</option>
             {periods.map((period) => (
                <option key={period.id} value={period.id}>
                   {period.name} · {period.starts_on.slice(0, 10)} to {period.ends_on.slice(0, 10)}
@@ -449,6 +454,9 @@ function AccessRequestDecision({
 }
 
 function PeriodAccessPolicy({ period }: { period: PeriodOption }) {
+   const [rule, setRule] = useState<'full' | 'percent' | 'balance' | 'free'>(
+      period.report_balance_limit_ugx != null ? 'balance' : Number(period.fee_clearance_percentage) === 100 ? 'full' : Number(period.fee_clearance_percentage) === 0 ? 'free' : 'percent',
+   );
    const form = useForm({
       report_balance_limit_ugx: String(period.report_balance_limit_ugx ?? ''),
       fee_clearance_percentage: String(period.fee_clearance_percentage),
@@ -459,7 +467,7 @@ function PeriodAccessPolicy({ period }: { period: PeriodOption }) {
 
    return (
       <form
-         className="grid gap-4 border-t py-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] xl:items-end"
+         className="grid min-w-0 gap-4 border-t py-4 sm:grid-cols-2"
          onSubmit={(event) => {
             event.preventDefault();
             form.put(`/dashboard/school-academics/periods/${period.id}/access-policy`, {
@@ -467,32 +475,41 @@ function PeriodAccessPolicy({ period }: { period: PeriodOption }) {
             });
          }}
       >
-         <div className="space-y-2">
-            <Label>Maximum unpaid fees (UGX)
-               <Input type="number" min="0" step="1" placeholder="Use percentage below"
+         <div className="min-w-0 space-y-2">
+            <Label htmlFor={`fee-rule-${period.id}`}>When can learners open reports?</Label>
+            <select id={`fee-rule-${period.id}`} className="h-10 w-full min-w-0 rounded-lg border bg-background px-2 text-sm" value={rule}
+               onChange={event => {
+                  const next = event.target.value as typeof rule;
+                  setRule(next);
+                  form.clearErrors();
+                  form.setData({
+                     ...form.data,
+                     report_balance_limit_ugx: next === 'balance' ? String(period.report_balance_limit_ugx ?? '') : '',
+                     fee_clearance_percentage: next === 'free' ? '0' : next === 'full' ? '100' : next === 'percent' && [0, 100].includes(Number(period.fee_clearance_percentage)) ? '' : String(period.fee_clearance_percentage),
+                  });
+               }}>
+               <option value="full">Full payment</option>
+               <option value="percent">Minimum percentage paid</option>
+               <option value="balance">Maximum balance owed</option>
+               <option value="free">No payment required</option>
+            </select>
+            {rule === 'balance' && <label className="grid gap-1 text-sm">Maximum balance (UGX)
+               <Input type="number" min="0" max="999999999999" step="1" required
                   value={form.data.report_balance_limit_ugx}
                   onChange={event => form.setData('report_balance_limit_ugx', event.target.value)} />
-            </Label>
-            <InputError message={form.errors.report_balance_limit_ugx} />
-            <Label htmlFor={`clearance-${period.id}`}>Verified fees required</Label>
-            <div className="flex items-center gap-2">
-               <Input
-                  disabled={form.data.report_balance_limit_ugx !== ''}
-                  id={`clearance-${period.id}`}
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="1"
-                  required
+            </label>}
+            {rule === 'percent' && <label className="grid gap-1 text-sm">Minimum paid (%)
+               <Input type="number" min="1" max="99" step="1" required
                   value={form.data.fee_clearance_percentage}
-                  onChange={(event) => form.setData('fee_clearance_percentage', event.target.value)}
-               />
-               <span className="text-sm text-muted-foreground">%</span>
-            </div>
+                  onChange={event => form.setData('fee_clearance_percentage', event.target.value)} />
+            </label>}
+            <InputError message={form.errors.report_balance_limit_ugx} />
             <InputError message={form.errors.fee_clearance_percentage} />
          </div>
-         <div className="space-y-2">
-            <Label htmlFor={`online-allowance-${period.id}`}>Online exams allowed below target</Label>
+         <div className="min-w-0 space-y-2">
+            <details open={Boolean(form.errors.online_exam_allowance || Number(form.data.online_exam_allowance))}>
+               <summary className="cursor-pointer text-sm font-medium">Online exam access</summary>
+               <Label htmlFor={`online-allowance-${period.id}`}>Online exams allowed below target</Label>
             <Input
                id={`online-allowance-${period.id}`}
                type="number"
@@ -504,20 +521,21 @@ function PeriodAccessPolicy({ period }: { period: PeriodOption }) {
                onChange={(event) => form.setData('online_exam_allowance', event.target.value)}
             />
             <InputError message={form.errors.online_exam_allowance} />
+            </details>
          </div>
          <label className="flex min-h-10 items-center gap-3 text-sm">
             <input
                type="checkbox"
-               className="size-4 accent-primary"
+               className="size-4 shrink-0 accent-primary"
                checked={form.data.physical_results_locked}
                onChange={(event) => form.setData('physical_results_locked', event.target.checked)}
             />
-            Keep physical exam results hidden from students and guardians
+            Hold physical exam results for this term
          </label>
          <Button type="submit" variant="outline" disabled={form.processing}>
             {form.processing ? 'Saving…' : 'Save policy'}
          </Button>
-         <label className="flex items-center gap-2 text-sm sm:col-span-2 xl:col-span-4">
+         <label className="flex items-center gap-2 text-sm sm:col-span-2">
             <input type="checkbox" checked={form.data.reuse_for_new_periods} onChange={event => form.setData('reuse_for_new_periods', event.target.checked)} />
             Use this policy by default when creating new periods at this school level
          </label>
@@ -540,7 +558,7 @@ function DirectAccessGrant({ reports }: { reports: PublishedReportOption[] }) {
             <Label htmlFor="grant-report">Published report</Label>
             <select
                id="grant-report"
-               className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+               className="h-10 w-full min-w-0 max-w-full truncate rounded-lg border border-input bg-background px-3 text-sm"
                required
                value={form.data.report_id}
                onChange={(event) => form.setData('report_id', event.target.value)}
@@ -555,11 +573,11 @@ function DirectAccessGrant({ reports }: { reports: PublishedReportOption[] }) {
             <InputError message={form.errors.report_id} />
          </div>
          <div className="space-y-2">
-            <Label htmlFor="grant-balance">Individual release balance (UGX)</Label>
+            <Label htmlFor="grant-balance">Maximum unpaid balance for this learner (UGX, optional)</Label>
             <Input id="grant-balance" type="number" min="0" step="1" value={form.data.balance_ceiling_ugx}
                onChange={(event) => form.setData('balance_ceiling_ugx', event.target.value)} />
             <InputError message={form.errors.balance_ceiling_ugx} />
-            <p className="text-sm text-muted-foreground">Enter the highest outstanding balance allowed to release this student's published physical and online results during this grant. Leave blank for a digital-access exception.</p>
+            <p className="text-sm text-muted-foreground">Leave blank for digital access only. Enter a limit to include physical results while the balance is within that amount.</p>
             <Label htmlFor="grant-expiry">Access expires</Label>
             <Input
                id="grant-expiry"
@@ -571,7 +589,7 @@ function DirectAccessGrant({ reports }: { reports: PublishedReportOption[] }) {
             <InputError message={form.errors.expires_at} />
          </div>
          <div className="space-y-2 lg:col-span-2">
-            <Label htmlFor="grant-reason">Reason for emergency access</Label>
+            <Label htmlFor="grant-reason">Reason for temporary access</Label>
             <Textarea
                id="grant-reason"
                required
@@ -596,10 +614,12 @@ function DirectAccessGrant({ reports }: { reports: PublishedReportOption[] }) {
 }
 
 function IndividualResultPolicies({ students, periods, individualPolicies }: Pick<SchoolWorkspaceProps, 'students' | 'periods' | 'individualPolicies'>) {
-   const form = useForm({ student_id: '', period_id: '', target: '100', held: false, reset: false, reason: '' });
+   const { institutionContext } = usePage<SharedData>().props;
+   const active = periods.find(period => period.id === institutionContext?.activePeriod?.id);
+   const form = useForm({ student_id: '', period_id: String(active?.id ?? ''), target: '100', held: false, reset: false, reason: '' });
    return (
       <Card id="learner-report-access" className="scroll-mt-24 p-5">
-         <SectionHeading title="Individual result access" description="Choose the learner and term, enter the minimum percentage of verified fees they need to open the report, and save the reason. This leaves their fee balance intact." />
+         <SectionHeading title="Individual result access" description="Use this only if one learner needs a different fee target or a hold for this term." />
          <form className="mt-4 grid gap-3 md:grid-cols-3" onSubmit={event => {
             event.preventDefault();
             form.put(`/dashboard/school-academics/periods/${form.data.period_id}/individual-policy`, { preserveScroll: true, onSuccess: () => form.reset('reason') });
@@ -613,7 +633,7 @@ function IndividualResultPolicies({ students, periods, individualPolicies }: Pic
             <label className="space-y-1">Period
                <select required className="block w-full rounded-md border bg-background p-2" value={form.data.period_id} onChange={e => form.setData('period_id', e.target.value)}>
                   <option value="">Select period</option>
-                  {periods.map(period => <option key={period.id} value={period.id}>{period.name}</option>)}
+                  {periods.map(period => <option key={period.id} value={period.id}>{period.name} · {period.starts_on.slice(0, 10)} to {period.ends_on.slice(0, 10)}</option>)}
                </select>
             </label>
             <label className="space-y-1">Verified fee target (%)
@@ -645,13 +665,18 @@ function IndividualResultPolicies({ students, periods, individualPolicies }: Pic
 const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
    const { institutionLevel, students, periods, studentSearch, permissions } = props;
    const can = (permission: string) => permissions.includes(permission);
+   const canRecord = can('finance.payments.record');
+   const canSetTuition = can('finance.charges.manage');
    const tasks = [
-      ...(can('institution.academics.manage') ? [{ id: 'terms', label: 'Academic periods' } as const] : []),
-      ...(can('finance.dashboard.view') || can('finance.statements.view') || can('finance.charges.manage') ? [{ id: 'payments', label: 'Charges & payments' } as const] : []),
+      ...(can('institution.academics.manage') ? [{ id: 'terms', label: 'Academic terms' } as const] : []),
+      ...(can('finance.dashboard.view') || can('finance.statements.view') || canSetTuition || canRecord ? [{ id: 'payments', label: 'Fees & payments' } as const] : []),
       ...(can('finance.access-policy.manage') || can('reports.access.override') ? [{ id: 'access', label: 'Report access' } as const] : []),
+      ...(can('institution.academics.manage') ? [{ id: 'archive', label: 'Older reports' } as const] : []),
    ];
-   const [task, setTask] = useState<'terms' | 'payments' | 'access'>(tasks[0]?.id ?? 'access');
-   const [policyPeriodId, setPolicyPeriodId] = useState(String(props.institutionContext?.activePeriod?.id ?? periods[0]?.id ?? ''));
+   const [task, setTask] = useState<'terms' | 'payments' | 'access' | 'archive'>(tasks[0]?.id ?? 'access');
+   const activeId = props.institutionContext?.activePeriod?.id;
+   const currentTerm = periods.some(period => period.id === activeId) ? String(activeId) : '';
+   const [policyPeriodId, setPolicyPeriodId] = useState(currentTerm || String(periods[0]?.id ?? ''));
    const policyPeriod = periods.find(period => String(period.id) === policyPeriodId);
    const periodForm = useForm({
       name: '',
@@ -661,16 +686,9 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
       starts_on: '',
       ends_on: '',
    });
-   const chargeForm = useForm({
-      student_id: '',
-      academic_period_id: '',
-      description: '',
-      amount_ugx: '',
-      due_on: '',
-   });
    const paymentForm = useForm({
       student_id: '',
-      academic_period_id: '',
+      academic_period_id: currentTerm,
       amount_ugx: '',
       method: 'cash',
       reference: '',
@@ -733,7 +751,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
          </section>
          <AcademicTaskNav tasks={tasks} active={task} onSelect={setTask} />
          <AcademicFeedback />
-         {(task !== 'terms' && (can('finance.statements.view') || can('finance.access-policy.manage'))) && <Card className="border border-border/70 p-5">
+         {((task === 'payments' && (can('finance.statements.view') || canRecord)) || (task === 'access' && can('finance.access-policy.manage')) || task === 'archive') && <Card className="border border-border/70 p-5">
             <form
                className="flex flex-col gap-3 sm:flex-row"
                onSubmit={event => {
@@ -756,7 +774,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                </div>
             </form>
             <p className="mt-2 text-xs text-muted-foreground">
-               Student pickers show up to 50 active matches. Search first if the learner is not listed.
+               Search by name or email if the learner is missing from the list.
             </p>
          </Card>}
 
@@ -764,13 +782,13 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
          {can('finance.access-policy.manage') && <Card className="border border-border/70 p-5">
             <SectionHeading
                title="Term fee rule"
-               description="Set a maximum balance or a verified payment percentage. Use 100% for full payment or 0% for unrestricted fee access. Individual policies take priority."
+               description="Choose one fee rule for the term. Individual learner rules take priority."
             />
             <div className="mt-3">
-               {periods.length > 0 && <label className="grid max-w-md gap-1 text-sm">Academic period
-                  <select className="h-10 rounded-md border bg-background px-3" value={policyPeriodId} onChange={event => setPolicyPeriodId(event.target.value)}>
+               {periods.length > 0 && <label className="grid min-w-0 max-w-md gap-1 text-sm">Term
+                  <select className="h-10 w-full min-w-0 truncate rounded-md border bg-background px-3" value={policyPeriodId} onChange={event => setPolicyPeriodId(event.target.value)}>
                      <option value="">Choose a term or semester</option>
-                     {periods.map(period => <option key={period.id} value={period.id}>{period.name}</option>)}
+                     {periods.map(period => <option key={period.id} value={period.id}>{period.name} · {period.starts_on.slice(0, 10)} to {period.ends_on.slice(0, 10)}</option>)}
                   </select>
                </label>}
                {policyPeriod && <PeriodAccessPolicy key={policyPeriod.id} period={policyPeriod} />}
@@ -831,54 +849,13 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                <ul className="mt-3 divide-y">{periods.map(period => <ScheduledPeriod key={period.id} period={period} />)}</ul>
             </Card>}
          </div>
-         <div className="space-y-5" hidden={task !== 'payments'}>
-         {can('finance.charges.manage') && <ClassTuition periods={periods} tuitionGroups={props.tuitionGroups} tuitionPlans={props.tuitionPlans} />}
+         <div className="min-w-0 space-y-5" hidden={task !== 'payments'}>
+         {canSetTuition && <ClassTuition periods={periods} tuitionGroups={props.tuitionGroups} tuitionPlans={props.tuitionPlans} />}
          {can('finance.statements.view') && <p className="text-sm text-muted-foreground">Confirmed collections across periods <strong className="ml-2 text-foreground">{formatUgx(Number(props.paymentTotals.confirmed ?? 0))}</strong></p>}
-         <div className="grid gap-5 xl:grid-cols-2">
-
-               {can('finance.charges.manage') && <details open={Object.keys(chargeForm.errors).length > 0} className="rounded-xl border border-border/70 bg-card p-5">
-               <summary className="cursor-pointer font-semibold">Add a one-off charge</summary>
-               <div className="mb-5 flex items-center gap-3">
-                  <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><Coins className="h-5 w-5" aria-hidden="true" /></span>
-                  <SectionHeading title="Issue a student charge" description="Add a fee one learner owes, such as an individual transport charge." />
-               </div>
-               <form
-                  className="space-y-4"
-                  onSubmit={(event) => {
-                     event.preventDefault();
-                     chargeForm.post('/dashboard/school-academics/charges', { preserveScroll: true });
-                  }}
-               >
-                  <StudentPicker idPrefix="charge" students={students} value={chargeForm.data.student_id} onChange={(value) => chargeForm.setData('student_id', value)} error={chargeForm.errors.student_id} />
-                  <PeriodPicker idPrefix="charge" periods={periods} value={chargeForm.data.academic_period_id} onChange={(value) => chargeForm.setData('academic_period_id', value)} error={chargeForm.errors.academic_period_id} />
-                  <div className="grid gap-4 sm:grid-cols-2">
-                     <div className="space-y-2">
-                        <Label htmlFor="charge-description">Fee item</Label>
-                        <Input id="charge-description" required maxLength={120} value={chargeForm.data.description} onChange={(event) => chargeForm.setData('description', event.target.value)} placeholder="Tuition — Term 1" />
-                        <InputError message={chargeForm.errors.description} />
-                     </div>
-                     <div className="space-y-2">
-                        <Label htmlFor="charge-amount">Amount (UGX)</Label>
-                        <Input id="charge-amount" type="number" min="1" step="1" required value={chargeForm.data.amount_ugx} onChange={(event) => chargeForm.setData('amount_ugx', event.target.value)} />
-                        <InputError message={chargeForm.errors.amount_ugx} />
-                     </div>
-                  </div>
-                  <div className="space-y-2">
-                     <Label htmlFor="charge-due">Due date (optional)</Label>
-                     <Input id="charge-due" type="date" value={chargeForm.data.due_on} onChange={(event) => chargeForm.setData('due_on', event.target.value)} />
-                     <InputError message={chargeForm.errors.due_on} />
-                  </div>
-                  <Button type="submit" disabled={chargeForm.processing || periods.length === 0}>
-                     {chargeForm.processing ? 'Issuing…' : 'Issue charge'}
-                  </Button>
-                  {periods.length === 0 && <p className="text-sm text-muted-foreground">Create an academic period first.</p>}
-               </form>
-            </details>}
-
-            {can('finance.payments.record') && <Card className="gap-0 border border-border/70 p-5">
+            {canRecord && <Card className="max-w-3xl gap-0 border border-border/70 p-5">
                <div className="mb-5 flex items-center gap-3">
                   <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><Wallet className="h-5 w-5" aria-hidden="true" /></span>
-                  <SectionHeading title="Record a payment" description="Use this after receiving money. Enter the receipt or transaction reference and choose the term it pays for." />
+                  <SectionHeading title="Record a payment" description="Check the learner and term. Enter the amount received and the receipt reference." />
                </div>
                <form
                   className="space-y-4"
@@ -915,7 +892,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                      </div>
                      <div className="space-y-2">
                         <Label htmlFor="payment-method">Payment method</Label>
-                        <select id="payment-method" className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" value={paymentForm.data.method} onChange={(event) => paymentForm.setData('method', event.target.value)}>
+                        <select id="payment-method" className="h-10 w-full min-w-0 max-w-full truncate rounded-lg border border-input bg-background px-3 text-sm" value={paymentForm.data.method} onChange={(event) => paymentForm.setData('method', event.target.value)}>
                            <option value="cash">Cash</option>
                            <option value="mobile_money">Mobile money</option>
                            <option value="bank">Bank</option>
@@ -932,14 +909,12 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                   </Button>
                </form>
             </Card>}
-
          </div>
-         </div>
-         <div className="space-y-5" hidden={task !== 'terms'}>
-            {can('institution.academics.manage') && <details className="rounded-xl border bg-card p-5"><summary className="mb-4 cursor-pointer font-semibold">Historical report entry</summary>
+         <div className="space-y-5" hidden={task !== 'archive'}>
+            {can('institution.academics.manage') && <Card className="gap-0 border p-5">
                <div className="mb-5 flex items-center gap-3">
                   <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><FileCheck2 className="h-5 w-5" aria-hidden="true" /></span>
-                  <SectionHeading title="Import or correct a historical report" description="For entering older records manually. Review and publish from Results, moderation &amp; reports." />
+                  <SectionHeading title="Enter an older report" description="Use this for past results. For this term, open Academic reports and use approved marks." />
                </div>
                <form
                   className="space-y-4"
@@ -994,7 +969,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
                      {reportForm.processing ? 'Saving…' : 'Save as draft'}
                   </Button>
                </form>
-            </details>}
+            </Card>}
          </div>
 
          <div className="space-y-5" hidden={task !== 'payments'}>

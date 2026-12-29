@@ -1,0 +1,128 @@
+GILMS | From registration to a report card
+=========================================
+
+Use the same school, term and class throughout. Before entering data, check
+the school shown on the dashboard. If a page shows 403, ask the administrator
+to check your active school membership, role and assignment for that term.
+
+1. Learner or guardian - Register once
+
+Register with the correct school, confirm the email address if prompted and
+sign in. If you applied through Admissions, give the admissions officer the
+email used for the account. An accepted application still needs a learner
+account and a place on the class roster. Reuse an existing account.
+
+2. Administrator - Prepare the school once per term
+
+In Institution access, check the staff roles and designate the academic
+leader. The headteacher normally reviews primary school results. Assign a
+different authorised reviewer if the leader also teaches a subject.
+
+In Academic finance & reports > Academic terms, check the term dates. Create
+the term only if missing. Reuse previous teaching assignments where suitable.
+In Scheduled periods, set the marks entry opening and closing times in the
+school's time zone. Allow time for teachers to correct returned marks.
+
+In Academic reports > Report settings, check the grading scale covers 0 to
+100 without gaps. Check the report template, signatures and term options.
+For a weighted term, confirm each assessment and its share before entry.
+
+In Academic rosters > Classes & groups, check the class or stream. Under
+Assign teachers, check each subject has the right teacher, class and term.
+Link the approved online subject where the school uses online enrolment.
+
+3. Admissions staff or administrator - Place the learner
+
+Find the existing account by email. Check the learner has active student
+access at this school. In Academic rosters > Learners & guardians, place the
+learner in the correct class or stream for the term and link the guardian
+where applicable. Check the learner appears once on the class list.
+
+Learner: open Subjects during the term and enrol in the assigned online
+subjects where required. Check with the teacher if a subject is missing.
+The teacher should check the marks register before the first assessment.
+
+4. Bursar - Set tuition and check report access
+
+In Academic finance & reports, use Set class tuition. Check the class, term
+and amount in UGX before saving. The plan locks once charges exist. It bills
+active learners and later enrolments automatically. Check an existing bill
+if a learner already had a charge for that term. A missing bill can make
+the learner appear cleared. Check the ledger before releasing reports.
+
+Under Report access, choose the term fee rule and save it. Choose full
+payment, a minimum percentage paid, a maximum outstanding balance in UGX,
+or no payment required. Enter a value only for the chosen rule.
+Example: for tuition of UGX 150,000, an 80% rule requires UGX 120,000
+in confirmed payments. The learner may still owe UGX 30,000.
+
+Use individual restrictions only for exceptions. A school hold can still
+block access after payment. Teachers can continue entering marks.
+
+5. Cashier and payment verifier - Record money received
+
+Under Fees & payments > Record a payment, check the learner and term,
+enter the amount received and transaction reference, then save. The
+authorised verifier checks the receipt and confirms the payment. Pending
+payments do not count. Check the updated balance before entering another
+payment. A reversal can put the report back on hold.
+
+6. Subject teacher - Enter and submit marks
+
+Open Physical exams & marks. Choose your assigned class and subject.
+Use the existing paper. If a simple paper is missing, create it with its
+title and maximum score. For a weighted term, complete each required
+component, such as mid-term (MOT) and end-of-term (EOT).
+
+Enter the actual scores. Use 0 for a real zero, mark an absent learner
+absent and leave unfinished entries blank. Save draft marks while working.
+Check names and scores, then submit for review before the deadline.
+Repeat for every assigned subject and class. Drafts still need submission.
+
+Example: with MOT worth 40% and EOT worth 60%, scores of 80/100 and
+90/100 give 32 + 54 = 86%. The system calculates the grade.
+
+7. Academic leader - Review the marks
+
+Open Academic reports > Review marks. Check the class, subject, assessment,
+missing scores and absences. Approve correct submissions. Return errors
+with a specific reason. A teacher cannot approve their own submission.
+The teacher corrects and resubmits. Reopen the entry window if needed,
+then review again. Check all required subjects before preparing cards.
+
+8. Class teacher and academic leader - Prepare and publish
+
+The class teacher checks the class list and flags missing subjects or
+incorrect names. The authorised report preparer opens Academic reports >
+Report cards and selects the term and class. Check Reports ready to issue.
+If a learner is missing, check enrolment and required approved results.
+
+For weighted reports, prepare the class drafts, preview the cards, check
+comments and submit for review. The authorised leader checks the preview,
+selects Approve & publish and confirms publication. If approval and
+publication appear separately, complete both. For a simple report, use
+Publish report when ready. Older reports is for historical entries.
+
+Check the published status. Publication and fee clearance are separate.
+For an error after publication, use the revision process, record the reason,
+review the corrected card and publish the revision. Keep the original.
+
+9. Learner - Receive the report
+
+Sign in and open Report Cards. Select the term, open View report card
+and choose Download PDF. Check the name, class, term and subjects.
+Give any errors to the class teacher with the term and subject affected.
+
+If the card is missing, ask the school to check publication and placement.
+If access is held, open View access details. Ask the bursar to verify the
+receipt, term, balance and any individual hold. Use the temporary access
+request where available. The authorised leader records a reason and expiry
+for an exception. A digital exception alone may leave printed copies
+restricted. An exception never pays the bill.
+
+10. Administrator - Close the term
+
+Check each class against the published list, follow up on missing cards
+and ask a cleared learner to open the PDF. Check a held learner sees the
+reason. For the next term, verify promotions, teacher assignments, tuition,
+fee rules and entry dates before teachers start entering new marks.

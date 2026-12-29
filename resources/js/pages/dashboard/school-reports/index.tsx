@@ -213,7 +213,7 @@ function PhysicalExamSetup({ choices, assignmentId, markableIds, onChooseSubject
          form.transform(data => ({ ...data, exam_assignment_id: selected.id }));
          form.post(`${academicUrl}/physical-exams`, { preserveScroll: true, onSuccess: () => form.reset('exam_title', 'exam_date', 'exam_instructions') });
       }}>
-         <label className="space-y-1 text-sm sm:col-span-2 lg:col-span-4">Assigned subject
+         <label className="min-w-0 space-y-1 text-sm sm:col-span-2 lg:col-span-4">Assigned subject
             <select required className={fieldClass} value={assignmentId} onChange={event => {
                form.resetAndClearErrors();
                onChooseSubject(event.target.value);
@@ -224,34 +224,39 @@ function PhysicalExamSetup({ choices, assignmentId, markableIds, onChooseSubject
          </label>
          {selected?.marksRestriction && <p role="status" className="col-span-full text-sm text-amber-700">{selected.marksRestriction}</p>}
          {selected && !selected.marksRestriction && <>
-         {weighted ? <label className="space-y-1 text-sm">Assessment
+         {weighted ? <label className="min-w-0 space-y-1 text-sm">Assessment
             <select required className={fieldClass} value={form.data.assessment_code} onChange={event => form.setData('assessment_code', event.target.value)}>
                <option value="">Choose an assessment</option>
                {selected?.assessments.map(paper => <option key={paper.code} value={paper.code}>{paper.code} · {paper.maximum} marks</option>)}
             </select>
          </label> : <>
-         <label className="space-y-1 text-sm">Exam title
+         <label className="min-w-0 space-y-1 text-sm">Exam title
             <Input required maxLength={150} value={form.data.exam_title} onChange={event => form.setData('exam_title', event.target.value)} placeholder="End-of-term paper" />
          </label>
-         <label className="space-y-1 text-sm">Maximum score
+         <label className="min-w-0 space-y-1 text-sm">Maximum score
             <Input required type="number" step="0.01" min={1} max={999999.99} value={form.data.exam_maximum} onChange={event => form.setData('exam_maximum', event.target.value)} />
          </label>
          </>}
-         <label className="space-y-1 text-sm">Exam date (optional)
-            <Input type="date" value={form.data.exam_date} onChange={event => form.setData('exam_date', event.target.value)} />
-         </label>
-         <label className="space-y-1 text-sm lg:col-span-3">Instructions for learners (optional)
-            <Input maxLength={2000} value={form.data.exam_instructions} onChange={event => form.setData('exam_instructions', event.target.value)} />
-         </label>
-         <Button type="submit" className="w-fit" disabled={form.processing}>{weighted ? 'Save assessment schedule' : 'Create physical exam'}</Button>
+         <details key={assignmentId} className="col-span-full rounded-lg border p-3 text-sm" open={Boolean(form.errors.exam_date || form.errors.exam_instructions)}>
+            <summary className="cursor-pointer font-medium">Date and instructions (optional)</summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+               <label className="grid min-w-0 gap-1">Exam date
+                  <Input className="min-w-0" type="date" value={form.data.exam_date} onChange={event => form.setData('exam_date', event.target.value)} />
+               </label>
+               <label className="grid min-w-0 gap-1">Instructions for learners
+                  <Input maxLength={2000} value={form.data.exam_instructions} onChange={event => form.setData('exam_instructions', event.target.value)} />
+               </label>
+            </div>
+         </details>
+         <Button type="submit" className="col-span-full h-auto min-h-10 w-fit max-w-full whitespace-normal" disabled={form.processing}>{weighted ? 'Save assessment schedule' : 'Create physical exam'}</Button>
          {Object.entries(form.errors).map(([key, message]) => <InputError key={key} message={message} />)}
          </>}
       </form>}
       {selected && <div className="space-y-2">
-         {selected.physical_exams.length === 0 && <p className="text-sm text-muted-foreground">No exams have been scheduled for this subject, class and term.</p>}
+         {!weighted && !selected.marksRestriction && selected.physical_exams.length === 0 && <p className="text-sm text-muted-foreground">Create the first exam above to open the class marksheet.</p>}
          {selected.physical_exams.map(exam => <div id={`physical-exam-${exam.id}`} className="flex scroll-mt-24 flex-wrap items-center gap-2 rounded-lg border p-2" key={exam.id}>
             {markableIds.includes(selected.id) && (!weighted || exam.assessment_code)
-            ? <Button type="button" variant="outline" onClick={() => onSelect(String(selected.id), exam)}>
+            ? <Button type="button" className="h-auto min-h-10 max-w-full whitespace-normal break-words" variant="outline" onClick={() => onSelect(String(selected.id), exam)}>
                Enter marks for {exam.title} · {Number(exam.maximum_score)} points
             </Button>
             : <span className="rounded-lg px-3 py-2 text-sm">{exam.title} · {Number(exam.maximum_score)} points</span>}
