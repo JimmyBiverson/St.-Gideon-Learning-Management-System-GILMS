@@ -127,6 +127,16 @@ const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
                children: [],
             },
             {
+               Icon: School,
+               name: 'Admissions',
+               path: '/dashboard/school-admissions',
+               slug: 'school-admissions',
+               active: true,
+               access: ['admin', 'instructor', 'collaborative', 'administrative'],
+               permission: 'institution.admissions.manage',
+               children: [],
+            },
+            {
                Icon: Book,
                name: 'Academic reports',
                path: '/dashboard/school-academics/reports',

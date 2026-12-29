@@ -10,6 +10,7 @@ import SchoolFinanceController from './SchoolFinanceController'
 import WeightedAcademicController from './WeightedAcademicController'
 import SchoolReportController from './SchoolReportController'
 import InstitutionAcademicRosterController from './InstitutionAcademicRosterController'
+import InstitutionAdmissionsController from './InstitutionAdmissionsController'
 import Auth from './Auth'
 import UsersController from './UsersController'
 import NewsletterController from './NewsletterController'
@@ -35,6 +36,7 @@ SchoolFinanceController: Object.assign(SchoolFinanceController, SchoolFinanceCon
 WeightedAcademicController: Object.assign(WeightedAcademicController, WeightedAcademicController),
 SchoolReportController: Object.assign(SchoolReportController, SchoolReportController),
 InstitutionAcademicRosterController: Object.assign(InstitutionAcademicRosterController, InstitutionAcademicRosterController),
+InstitutionAdmissionsController: Object.assign(InstitutionAdmissionsController, InstitutionAdmissionsController),
 Auth: Object.assign(Auth, Auth),
 UsersController: Object.assign(UsersController, UsersController),
 NewsletterController: Object.assign(NewsletterController, NewsletterController),

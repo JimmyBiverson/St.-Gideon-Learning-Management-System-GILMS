@@ -25,6 +25,7 @@ class InstitutionWorkspaceController extends Controller
                 ['permissions' => ['finance.dashboard.view', 'institution.academics.manage', 'reports.access.override'], 'route' => 'school-academics.index', 'label' => 'Academic finance & reports'],
                 ['permissions' => ['reports.view'], 'route' => 'school-academics.reports.index', 'label' => 'Academic reports'],
                 ['permissions' => ['institution.students.manage', 'institution.academics.manage'], 'route' => 'school-academics.rosters.index', 'label' => 'Academic rosters'],
+                ['permissions' => ['institution.admissions.manage'], 'route' => 'school-admissions.index', 'label' => 'Admissions'],
                 ['permissions' => ['institution.roles.manage'], 'route' => 'institution-access.index', 'label' => 'Staff roles'],
             ])->filter(fn ($item) => array_intersect($item['permissions'], $permissions) !== [])
                 ->map(fn ($item) => ['label' => $item['label'], 'href' => route($item['route'], [], false)])->values(),

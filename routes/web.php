@@ -4,6 +4,7 @@ use App\Http\Controllers\AcademicTerminologyController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InstitutionAcademicRosterController;
 use App\Http\Controllers\InstitutionAccessController;
+use App\Http\Controllers\InstitutionAdmissionsController;
 use App\Http\Controllers\InstructorController;
 use App\Http\Controllers\JobCircularController;
 use App\Http\Controllers\SchoolFinanceController;
@@ -206,6 +207,24 @@ Route::middleware(['web'])->group(function () {
                 ->middleware('institution.permission:institution.academics.manage')
                 ->name('teaching-assignments.deactivate');
         });
+
+    Route::prefix('dashboard/school-admissions')
+        ->name('school-admissions.')
+        ->middleware(['auth', 'institution.permission:institution.admissions.manage'])
+        ->controller(InstitutionAdmissionsController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::put('profile', 'updateProfile')->name('profile.update');
+            Route::put('applications/{application}', 'updateApplication')->name('applications.update');
+        });
+
+    Route::get('admissions', [InstitutionAdmissionsController::class, 'directory'])
+        ->name('admissions.index');
+    Route::get('admissions/{institution:slug}', [InstitutionAdmissionsController::class, 'showPublic'])
+        ->name('admissions.show');
+    Route::post('admissions/{institution:slug}', [InstitutionAdmissionsController::class, 'submitPublic'])
+        ->middleware('throttle:10,1')
+        ->name('admissions.submit');
 
     // Auth routes
     if (file_exists(base_path('routes/auth.php'))) {

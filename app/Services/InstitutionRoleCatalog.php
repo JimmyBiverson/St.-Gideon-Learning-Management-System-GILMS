@@ -20,6 +20,7 @@ class InstitutionRoleCatalog
             'institution.users.manage' => ['name' => 'Manage institution members', 'category' => 'Institution'],
             'institution.roles.manage' => ['name' => 'Manage institution roles', 'category' => 'Institution'],
             'institution.settings.manage' => ['name' => 'Manage institution settings', 'category' => 'Institution'],
+            'institution.admissions.manage' => ['name' => 'Manage admissions', 'category' => 'Admissions'],
             'institution.academics.manage' => ['name' => 'Manage academic periods', 'category' => 'Academics'],
             'institution.classes.manage' => ['name' => 'Manage classes and groups', 'category' => 'Academics'],
             'institution.courses.manage' => ['name' => 'Manage courses and subjects', 'category' => 'Academics'],
@@ -169,6 +170,7 @@ class InstitutionRoleCatalog
                 'institution.users.view',
                 'institution.users.manage',
                 'institution.students.manage',
+                'institution.admissions.manage',
             ]),
             'quality_assurance_officer' => $role('Quality Assurance Officer', 'Academics', 'Reviews academic quality and approved reports.', [
                 'institution.dashboard.view',

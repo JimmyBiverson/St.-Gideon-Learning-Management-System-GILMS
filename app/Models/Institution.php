@@ -20,9 +20,14 @@ class Institution extends Model
         'academic_level',
         'status',
         'report_template',
+        'admissions_profile',
     ];
 
-    protected $casts = ['report_template' => 'array', 'academic_defaults' => 'array'];
+    protected $casts = [
+        'report_template' => 'array',
+        'academic_defaults' => 'array',
+        'admissions_profile' => 'array',
+    ];
 
     public function academicDefaults(): array
     {
@@ -69,6 +74,11 @@ class Institution extends Model
     public function academicEnrollments(): HasMany
     {
         return $this->hasMany(InstitutionAcademicEnrollment::class);
+    }
+
+    public function admissionApplications(): HasMany
+    {
+        return $this->hasMany(InstitutionAdmissionApplication::class);
     }
 
     public function teachingAssignments(): HasMany
