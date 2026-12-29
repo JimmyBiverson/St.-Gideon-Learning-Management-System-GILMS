@@ -59,6 +59,9 @@ class ExamController extends Controller
         $institution = $access->currentMembership($actor, $request)?->institution;
         $permissions = $institution ? $access->permissionsFor($actor, $institution, $request) : [];
         $managesAcademics = in_array('institution.academics.manage', $permissions, true);
+        $canSchedulePhysical = in_array('reports.submit', $permissions, true) && $institution
+            && \App\Models\InstitutionTeachingAssignment::where('institution_id', $institution->id)
+                ->where('teacher_user_id', $actor->id)->where('is_active', true)->exists();
         $canOpenPhysicalExams = $managesAcademics || in_array('reports.submit', $permissions, true);
         $examType = $canOpenPhysicalExams && $request->query('exam_type') === 'physical' ? 'physical' : 'online';
         $physicalExams = $examType === 'physical' ? InstitutionPhysicalExam::query()
@@ -77,7 +80,7 @@ class ExamController extends Controller
                 'has_marks' => $paper->mark_submissions_exists,
             ]) : null;
 
-        return Inertia::render('Exam/dashboard/exams/index', compact('exams', 'physicalExams', 'examType', 'canOpenPhysicalExams', 'managesAcademics'));
+        return Inertia::render('Exam/dashboard/exams/index', compact('exams', 'physicalExams', 'examType', 'canOpenPhysicalExams', 'canSchedulePhysical', 'managesAcademics'));
     }
 
     /**

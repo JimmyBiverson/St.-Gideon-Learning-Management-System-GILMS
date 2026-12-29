@@ -62,7 +62,7 @@ class SchoolReportController extends Controller
             ? $activeAssignments->where('teacher_user_id', $actor->id)->values()
             : collect();
         $canManageAcademics = in_array('institution.academics.manage', $permissions, true);
-        $examAssignments = $canManageAcademics ? $activeAssignments : $entryAssignments;
+        $examAssignments = $entryAssignments;
         $physicalExams = InstitutionPhysicalExam::query()->where('institution_id', $institution->id)
             ->orderBy('id')->get()->groupBy('teaching_assignment_id');
 
@@ -687,7 +687,7 @@ class SchoolReportController extends Controller
     {
         $institution = $this->currentInstitution($request, $access);
         $actor = $request->user();
-        $canManage = $access->hasPermission($actor, 'institution.academics.manage', $institution, $request);
+        abort_unless($access->hasPermission($actor, 'reports.submit', $institution, $request), 403);
         $data = $request->validate([
             'exam_assignment_id' => ['required', 'integer'],
             'assessment_code' => ['nullable', 'alpha_dash:ascii', 'max:20'],
@@ -697,13 +697,16 @@ class SchoolReportController extends Controller
             'exam_instructions' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $exam = DB::transaction(function () use ($institution, $actor, $canManage, $data): InstitutionPhysicalExam {
+        $exam = DB::transaction(function () use ($institution, $actor, $data): InstitutionPhysicalExam {
+            abort_unless(InstitutionTeachingAssignment::where('institution_id', $institution->id)
+                ->where('teacher_user_id', $actor->id)->where('is_active', true)
+                ->whereKey($data['exam_assignment_id'])->exists(), 403);
             AcademicPeriod::query()->where('institution_id', $institution->id)
                 ->whereHas('teachingAssignments', fn ($query) => $query->whereKey($data['exam_assignment_id'])->where('is_active', true)
-                    ->when(! $canManage, fn ($owned) => $owned->where('teacher_user_id', $actor->id)))
+                    ->where('teacher_user_id', $actor->id))
                 ->lockForUpdate()->firstOrFail()->requireMarksEntry();
             $assignment = InstitutionTeachingAssignment::query()->where('institution_id', $institution->id)
-                ->where('is_active', true)->when(! $canManage, fn ($query) => $query->where('teacher_user_id', $actor->id))
+                ->where('is_active', true)->where('teacher_user_id', $actor->id)
                 ->with('academicPeriod')->lockForUpdate()->findOrFail($data['exam_assignment_id']);
             if (! empty($data['assessment_code'])) {
                 $assessment = collect($assignment->academicPeriod->grading_rules['weighted']['assessments'] ?? [])
@@ -743,12 +746,11 @@ class SchoolReportController extends Controller
             ]);
         });
 
-        $ownAssignment = $exam->teachingAssignment->teacher_user_id === $actor->id;
+        $destination = route('school-academics.reports.index', [
+            'sheet_assignment' => $exam->teaching_assignment_id, 'sheet_exam' => $exam->id,
+        ]);
 
-        $destination = route('school-academics.reports.index', $ownAssignment
-            ? ['sheet_assignment' => $exam->teaching_assignment_id, 'sheet_exam' => $exam->id] : []);
-
-        return redirect()->to($destination.($ownAssignment ? ($exam->assessment_code ? '#weighted-marks' : '#physical-mark-entry') : ''))
+        return redirect()->to($destination.($exam->assessment_code ? '#weighted-marks' : '#physical-mark-entry'))
             ->with('success', 'Physical exam created. Eligible learners can now see it under Exams.');
     }
 

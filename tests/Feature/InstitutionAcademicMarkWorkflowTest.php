@@ -94,7 +94,8 @@ it('lets a teacher use an admin-set physical exam and combines differently weigh
     $examUrl = route('school-academics.physical-exams.store');
     $paper = ['exam_assignment_id' => $assignment->id, 'exam_title' => 'Paper 1', 'exam_maximum' => 40];
     $this->actingAs($otherTeacher)->post($examUrl, $paper)->assertForbidden();
-    $this->actingAs($admin)->post($examUrl, $paper)->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post($examUrl, $paper)->assertForbidden();
+    $this->actingAs($teacher)->post($examUrl, $paper)->assertSessionHasNoErrors();
     $this->actingAs($teacher)->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
         ->where('assignments.0.physical_exams.0.title', 'Paper 1'));
     $this->post($examUrl, [...$paper, 'exam_title' => 'Paper 2', 'exam_maximum' => 60])->assertSessionHasNoErrors();
@@ -404,7 +405,9 @@ it('marks LMS enrollees in one sheet, publishes their report cards, and gates ea
         'rules' => [['minimum' => 0, 'comment' => 'Keep practising.'], ['minimum' => 70, 'comment' => 'Strong progress.']],
     ])->assertSessionHasNoErrors();
     $examUrl = route('school-academics.physical-exams.store');
-    $this->post($examUrl, ['exam_assignment_id' => $assignment->id, 'exam_title' => 'Admin paper', 'exam_maximum' => 40])->assertSessionHasNoErrors();
+    $paper = ['exam_assignment_id' => $assignment->id, 'exam_title' => 'Class paper', 'exam_maximum' => 40];
+    $this->actingAs($admin)->post($examUrl, $paper)->assertForbidden();
+    $this->actingAs($teacher)->post($examUrl, $paper)->assertSessionHasNoErrors();
     $this->actingAs($teacher)->post($examUrl, [
         'exam_assignment_id' => $assignment->id, 'exam_title' => 'Teacher paper', 'exam_maximum' => 60,
         'exam_date' => '2026-12-17', 'exam_instructions' => 'Bring your ruler.',

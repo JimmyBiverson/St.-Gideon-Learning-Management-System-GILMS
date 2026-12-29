@@ -27,6 +27,7 @@ interface Props extends SharedData {
    exams: Pagination<Exam>;
    examType: 'online' | 'physical';
    canOpenPhysicalExams: boolean;
+   canSchedulePhysical: boolean;
    managesAcademics: boolean;
    physicalExams: {
       data: Array<{ id: number; title: string; assignment: number; subject: string; class_name: string; period: string; date: string | null; has_marks: boolean }>;
@@ -58,14 +59,14 @@ const Index = (props: Props) => {
                { title: 'Dashboard', href: '/dashboard' },
                { title: 'Exams' },
             ]}
-            action={
+            action={examType === 'physical' && !props.canSchedulePhysical ? undefined : (
                <Button asChild className="h-9 px-4">
                   <Link href={examType === 'physical' ? `${physicalWorkspace}#physical-exams` : create()}>
                      <Plus />
                      {examType === 'physical' ? 'Schedule physical exam' : 'Create online exam'}
                   </Link>
                </Button>
-            }
+            )}
             className="mb-4"
          />
 

@@ -135,7 +135,7 @@ Route::middleware(['web'])->group(function () {
                 ->middleware('institution.permission:reports.submit')
                 ->name('mark-submissions.store');
             Route::post('physical-exams', [SchoolReportController::class, 'storePhysicalExam'])
-                ->middleware('institution.permission:reports.submit,institution.academics.manage')
+                ->middleware('institution.permission:reports.submit')
                 ->name('physical-exams.store');
             Route::put('physical-exams/{exam}', [SchoolReportController::class, 'updatePhysicalExam'])
                 ->middleware('institution.permission:reports.submit,institution.academics.manage')->name('physical-exams.update');

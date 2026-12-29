@@ -539,7 +539,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
    const entryRestriction = props.examAssignments.find(row => String(row.id) === sheet.assignment)?.marksRestriction;
    const selectedPaper = selectedMarksAssignment?.physical_exams.find(paper => String(paper.id) === sheet.exam);
    const tasks = [
-      ...(can('reports.submit') || can('institution.academics.manage') ? [{ id: 'marks', label: 'Exams & marks' } as const] : []),
+      ...(assignments.length || (can('reports.submit') && !can('institution.academics.manage')) ? [{ id: 'marks', label: 'Physical exams & marks' } as const] : []),
       ...(can('reports.approve') ? [{ id: 'review', label: 'Review marks' } as const] : []),
       { id: 'reports', label: 'Report cards' } as const,
       ...(can('institution.academics.manage') || commentSections(permissions).length ? [{ id: 'settings', label: 'Report settings' } as const] : []),
@@ -633,17 +633,17 @@ const SchoolReports = (props: SchoolReportsProps) => {
    };
 
    const workload = [
-      ...(can('reports.submit') ? [
+      ...(assignments.length ? [
          { label: 'Subject assignments', value: assignments.length, task: 'marks' as const },
-         { label: 'Saved marks to submit or correct', value: draftMarkCount, task: 'marks' as const },
+         { label: 'Drafts and corrections', value: draftMarkCount, task: 'marks' as const },
       ] : []),
       ...(can('reports.approve') ? [
-         { label: 'Marks awaiting review', value: props.reviewQueue.length, task: 'review' as const },
+         { label: 'Marks to review', value: props.reviewQueue.length, task: 'review' as const },
          { label: 'Reports awaiting review', value: reportsAwaitingReview, task: 'reports' as const },
       ] : []),
       ...(can('reports.publish') ? [
-         { label: 'Learners blocked by missing approved marks', value: learnersBlockedByMarks, task: null },
-         { label: 'Reports ready to prepare', value: readyReports.length + readyWeighted.length, task: 'reports' as const },
+         { label: 'Waiting for marks', value: learnersBlockedByMarks, task: null },
+         { label: 'Ready for report cards', value: readyReports.length + readyWeighted.length, task: 'reports' as const },
          { label: 'Reports published', value: props.reportTotals.published ?? 0, task: 'reports' as const },
       ] : []),
       ...(!can('reports.submit') && !can('reports.approve') && !can('reports.publish') ? [
@@ -668,7 +668,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
                {props.institution.academic_level ?? 'Institution'} · Academic workflow
             </p>
             <h1 className="mt-2 break-words text-2xl font-semibold tracking-tight sm:text-3xl">
-               {can('institution.settings.manage') ? 'Results, moderation & reports' : can('reports.publish') ? 'Approve & publish results' : can('reports.approve') ? 'Review submitted marks' : 'My classes & marking'}
+               {can('institution.settings.manage') ? 'School reports' : can('reports.publish') ? 'Approve & publish results' : can('reports.approve') ? 'Review marks' : 'Physical exams & marks'}
             </h1>
             <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
                {workflowMessage}
@@ -734,7 +734,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
          {['admin', 'instructor'].includes(page.props.auth.user.role) && <Button asChild variant="outline" size="sm">
             <Link href="/dashboard/exams?exam_type=physical">Back to Manage Exams</Link>
          </Button>}
-         {(can('institution.academics.manage') || can('reports.submit')) &&
+         {can('reports.submit') && assignments.length > 0 &&
             <PhysicalExamSetup choices={props.examAssignments} assignmentId={sheet.assignment} markableIds={assignments.map(row => row.id)}
                onChooseSubject={assignment => selectSheet(assignment, '')} onSelect={(assignment, exam) => {
                selectSheet(assignment, String(exam.id));
