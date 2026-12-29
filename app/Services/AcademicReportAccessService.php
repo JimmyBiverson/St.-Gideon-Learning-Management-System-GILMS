@@ -200,7 +200,7 @@ class AcademicReportAccessService
                     ->update(['expires_at' => now()]);
             }
 
-            return ReportAccessRequest::query()->create([
+            $grant = ReportAccessRequest::query()->create([
                 'institution_id' => $institutionId,
                 'academic_period_id' => $period->id,
                 'student_id' => $student->id,
@@ -212,6 +212,9 @@ class AcademicReportAccessService
                 'balance_ceiling_ugx' => $balanceCeiling,
                 'decided_at' => now(),
             ]);
+            $this->notifyDecision($grant);
+
+            return $grant;
         });
     }
 
@@ -302,7 +305,45 @@ class AcademicReportAccessService
                 'decided_at' => now(),
             ]);
 
+            $this->notifyDecision($request);
+
             return $request->refresh();
+        });
+    }
+
+    private function notifyDecision(ReportAccessRequest $decision): void
+    {
+        DB::afterCommit(function () use ($decision): void {
+            $school = Institution::whereKey($decision->institution_id)->where('status', 'active')->first();
+            if (! $school) {
+                return;
+            }
+            $audience = app(NotificationAudienceService::class);
+            $members = User::active()->whereHas('institutionMemberships', fn ($query) => $query
+                ->where('institution_id', $school->id)->where('status', 'active'));
+            $student = (clone $members)->find($decision->student_id);
+            $approved = $decision->status === 'approved';
+            if ($student) {
+                $audience->academicUpdate($student,
+                    $approved ? 'Temporary report access granted' : 'Report access request declined',
+                    'Open Report Cards to check your current access. Contact the bursar if you need help.',
+                    '/student/reports');
+            }
+            if (! $approved) {
+                return;
+            }
+
+            $members->whereHas('institutionRoleAssignments', fn ($roles) => $roles
+                ->where('institution_id', $school->id)->where('is_active', true)
+                ->whereHas('role', fn ($role) => $role->where('institution_id', $school->id)
+                    ->whereJsonContains('permissions', 'finance.access-policy.manage')))
+                ->each(function (User $officer) use ($school, $audience, $decision): void {
+                    if ($this->institutionAccess->hasPermission($officer, 'finance.access-policy.manage', $school)) {
+                        $audience->academicUpdate($officer, 'Report access exception granted',
+                            'Review access decision #'.$decision->id.' in school finance. The fee ledger is unchanged.',
+                            route('school-academics.index', [], false));
+                    }
+                });
         });
     }
 

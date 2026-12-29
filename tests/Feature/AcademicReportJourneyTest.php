@@ -254,6 +254,20 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
         'amount_ugx' => 100000, 'method' => 'bank', 'reference' => 'test-'.$key,
     ])->assertSessionHasNoErrors();
     $this->actingAs($student)->get($pdf)->assertForbidden();
+    $temporary = route('school-academics.access-grants.store');
+    $exception = ['report_id' => $report->id, 'reason' => 'Approved school leadership arrangement',
+        'expires_at' => now()->addDay()->toDateTimeString()];
+    $this->actingAs($teacher)->post($temporary, $exception)->assertForbidden();
+    $this->actingAs($head)->post($temporary, $exception)->assertSessionHasNoErrors();
+    Notification::assertSentTo($student, CourseActivityNotification::class,
+        fn ($notice) => $notice->toArray($student)['title'] === 'Temporary report access granted');
+    Notification::assertSentTo($bursar, CourseActivityNotification::class,
+        fn ($notice) => $notice->toArray($bursar)['title'] === 'Report access exception granted');
+    Notification::assertNotSentTo($otherSchoolAdmin, CourseActivityNotification::class);
+    $this->actingAs($student)->get($pdf)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect(app(\App\Services\AcademicReportAccessService::class)->accessDecision($student, $period->id)['balance_ugx'])->toBe(50000);
+    $this->travel(25)->hours();
+    $this->get($pdf)->assertForbidden();
     $policy = ['student_id' => $student->id, 'held' => false, 'reason' => 'Local report journey clearance'];
     $clearance = route('school-academics.periods.individual-policy.update', $period);
     $this->actingAs($bursar)->put($clearance, $policy + ['target' => 66, 'reset' => false])->assertSessionHas('success');
