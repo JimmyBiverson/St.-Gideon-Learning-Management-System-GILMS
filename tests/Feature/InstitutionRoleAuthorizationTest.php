@@ -259,6 +259,34 @@ it('enforces institution permissions in middleware', function () {
     $this->actingAs($cashier)->get('/__test/institution-finance-verification')->assertForbidden();
 });
 
+it('recovers a stale institution selection only to the users own unambiguous membership', function () {
+    $staff = User::factory()->create(['role' => 'student']);
+    InstitutionMembership::factory()->create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $staff->id,
+        'is_default' => false,
+    ]);
+    InstitutionRoleAssignment::create([
+        'institution_id' => $this->institution->id,
+        'user_id' => $staff->id,
+        'role_id' => $this->roles['class_teacher']->id,
+        'is_active' => true,
+    ]);
+    $outside = Institution::factory()->create(['academic_level' => 'secondary']);
+
+    $this->actingAs($staff)
+        ->withSession(['active_institution_id' => $outside->id])
+        ->get(route('school-academics.reports.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('institutionContext.id', $this->institution->id)
+            ->where('institutionPermissions', fn ($permissions) => $permissions->contains('reports.submit')
+                && ! $permissions->contains('finance.payments.verify')));
+
+    expect(session()->has('active_institution_id'))->toBeFalse();
+    $this->get(route('school-academics.index'))->assertForbidden();
+});
+
 it('lists members and role templates only within the current institution', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $otherMember = User::factory()->create();

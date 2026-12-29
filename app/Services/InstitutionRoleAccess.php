@@ -26,13 +26,19 @@ class InstitutionRoleAccess
             ->with('institution')
             ->get();
 
-        if ($request?->hasSession()) {
+        if ($request?->hasSession() && $request->session()->has('active_institution_id')) {
             $selectedInstitutionId = $request->session()->get('active_institution_id');
-            if (is_numeric($selectedInstitutionId)) {
-                return $memberships->first(
+            $selectedMembership = is_numeric($selectedInstitutionId)
+                ? $memberships->first(
                     fn (InstitutionMembership $membership): bool => $membership->institution_id === (int) $selectedInstitutionId,
-                );
+                )
+                : null;
+
+            if ($selectedMembership) {
+                return $selectedMembership;
             }
+
+            $request->session()->forget('active_institution_id');
         }
 
         $defaultMemberships = $memberships->where('is_default', true);
