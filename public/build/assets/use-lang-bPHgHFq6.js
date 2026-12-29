@@ -1,1 +1,0 @@
-import{u as e}from"./app-D0Hzuw-x.js";function t(){let{props:t}=e();return t.translate}export{t};

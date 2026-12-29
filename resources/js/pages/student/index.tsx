@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import Layout from './partials/layout';
+import LearnerOverview from './learner-overview';
 import WorkspaceSummary from '@/components/workspace-summary';
 import { Card } from '@/components/ui/card';
 import BecomeInstructor from './tabs-content/become-instructor';
@@ -54,14 +55,11 @@ const Index = (props: StudentDashboardProps) => {
       <>
          <Head title={frontend.student_dashboard} />
 
-         {props.tab === 'courses' && institutionLevel && workspaceTitles[institutionLevel] && (
-            <header className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-6 py-5 text-emerald-950 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-100">
-               <h1 className="text-2xl font-semibold">{workspaceTitles[institutionLevel]}</h1>
-            </header>
+         {props.tab === 'courses' && !props.primaryCatalog && institutionLevel && workspaceTitles[institutionLevel] && (
+            <h1 className="mb-6 text-2xl font-semibold">{workspaceTitles[institutionLevel]}</h1>
          )}
-         {props.tab === 'courses' && !props.primaryCatalog && <LearningOverview enrollments={props.courseEnrollments ?? []} />}
-         {renderContent()}
-         {props.tab === 'courses' && props.primaryCatalog && <div className="mt-6"><LearningOverview enrollments={props.courseEnrollments ?? []} /></div>}
+         {props.tab === 'courses' && (props.primaryCatalog ? <LearnerOverview {...props} /> : <LearningOverview enrollments={props.courseEnrollments ?? []} />)}
+         {props.tab === 'courses' ? <div id="subject-list" className="scroll-mt-24">{renderContent()}</div> : renderContent()}
       </>
    );
 };

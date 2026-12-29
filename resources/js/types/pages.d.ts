@@ -40,6 +40,9 @@ interface IntroPageProps extends SharedData {
 
 // pages/student/index
 interface StudentDashboardProps extends SharedData {
+   learnerToday?: string;
+   learnerBalance?: { id: number; period: string; balance: number; charged: number };
+   latestReport?: { id: number; name: string; available: boolean };
    primaryCatalog?: {
       stages: Record<string, string>;
       stage: string | null;

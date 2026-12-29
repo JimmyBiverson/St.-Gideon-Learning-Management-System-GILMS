@@ -44,6 +44,28 @@ class StudentController extends Controller
             $membership = $institutionAccess->currentMembership($request->user(), $request);
             if ($tab === 'courses' && $membership?->institution?->academic_level) {
                 $props['primaryCatalog'] = $catalog->dashboard($membership);
+                $props['physicalExams'] = $this->physicalExams($request, $membership->institution_id);
+                $props['learnerToday'] = today(config('app.academic_timezone', 'Africa/Kampala'))->toDateString();
+                $periodId = $props['primaryCatalog']['period']['id'] ?? null;
+                if ($periodId) {
+                    $totals = $this->schoolFeeLedger->statement($request->user(), $periodId)['totals'];
+                    $props['learnerBalance'] = [
+                        'id' => $periodId,
+                        'period' => $props['primaryCatalog']['period']['name'],
+                        'balance' => $totals['balance_ugx'],
+                        'charged' => $totals['charged_ugx'],
+                    ];
+                }
+
+                $latest = $this->academicReports->publishedReportsFor($request->user())->first();
+                if ($latest) {
+                    $decision = $this->academicReports->accessDecision($request->user(), $latest->academic_period_id);
+                    $props['latestReport'] = [
+                        'id' => $latest->id,
+                        'name' => $latest->period_name_snapshot,
+                        'available' => $decision['accessible'],
+                    ];
+                }
             }
             if ($tab === 'exams') {
                 $props['physicalExams'] = $membership ? $this->physicalExams($request, $membership->institution_id) : [];
