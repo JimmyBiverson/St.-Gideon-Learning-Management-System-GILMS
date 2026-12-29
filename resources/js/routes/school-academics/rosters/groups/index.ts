@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::store
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:166
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:172
  * @route '/dashboard/school-academics/rosters/groups'
  */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::store
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:166
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:172
  * @route '/dashboard/school-academics/rosters/groups'
  */
 store.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::store
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:166
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:172
  * @route '/dashboard/school-academics/rosters/groups'
  */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +35,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::store
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:166
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:172
  * @route '/dashboard/school-academics/rosters/groups'
  */
     const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +45,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::store
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:166
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:172
  * @route '/dashboard/school-academics/rosters/groups'
  */
         storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -56,7 +56,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     store.form = storeForm
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::deactivate
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:464
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:470
  * @route '/dashboard/school-academics/rosters/groups/{group}/deactivate'
  */
 export const deactivate = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -71,7 +71,7 @@ deactivate.definition = {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::deactivate
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:464
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:470
  * @route '/dashboard/school-academics/rosters/groups/{group}/deactivate'
  */
 deactivate.url = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -104,7 +104,7 @@ deactivate.url = (args: { group: number | { id: number } } | [group: number | { 
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::deactivate
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:464
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:470
  * @route '/dashboard/school-academics/rosters/groups/{group}/deactivate'
  */
 deactivate.patch = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -114,7 +114,7 @@ deactivate.patch = (args: { group: number | { id: number } } | [group: number | 
 
     /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::deactivate
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:464
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:470
  * @route '/dashboard/school-academics/rosters/groups/{group}/deactivate'
  */
     const deactivateForm = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -129,7 +129,7 @@ deactivate.patch = (args: { group: number | { id: number } } | [group: number | 
 
             /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::deactivate
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:464
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:470
  * @route '/dashboard/school-academics/rosters/groups/{group}/deactivate'
  */
         deactivateForm.patch = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -145,7 +145,7 @@ deactivate.patch = (args: { group: number | { id: number } } | [group: number | 
     deactivate.form = deactivateForm
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::primaryStage
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:515
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:521
  * @route '/dashboard/school-academics/rosters/groups/{group}/primary-stage'
  */
 export const primaryStage = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -160,7 +160,7 @@ primaryStage.definition = {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::primaryStage
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:515
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:521
  * @route '/dashboard/school-academics/rosters/groups/{group}/primary-stage'
  */
 primaryStage.url = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -193,7 +193,7 @@ primaryStage.url = (args: { group: number | { id: number } } | [group: number | 
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::primaryStage
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:515
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:521
  * @route '/dashboard/school-academics/rosters/groups/{group}/primary-stage'
  */
 primaryStage.patch = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -203,7 +203,7 @@ primaryStage.patch = (args: { group: number | { id: number } } | [group: number 
 
     /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::primaryStage
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:515
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:521
  * @route '/dashboard/school-academics/rosters/groups/{group}/primary-stage'
  */
     const primaryStageForm = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -218,7 +218,7 @@ primaryStage.patch = (args: { group: number | { id: number } } | [group: number 
 
             /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::primaryStage
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:515
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:521
  * @route '/dashboard/school-academics/rosters/groups/{group}/primary-stage'
  */
         primaryStageForm.patch = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

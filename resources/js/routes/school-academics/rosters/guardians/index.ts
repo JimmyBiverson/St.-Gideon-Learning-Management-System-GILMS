@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::link
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:333
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:339
  * @route '/dashboard/school-academics/rosters/guardians'
  */
 export const link = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ link.definition = {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::link
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:333
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:339
  * @route '/dashboard/school-academics/rosters/guardians'
  */
 link.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ link.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::link
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:333
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:339
  * @route '/dashboard/school-academics/rosters/guardians'
  */
 link.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +35,7 @@ link.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::link
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:333
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:339
  * @route '/dashboard/school-academics/rosters/guardians'
  */
     const linkForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +45,7 @@ link.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::link
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:333
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:339
  * @route '/dashboard/school-academics/rosters/guardians'
  */
         linkForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

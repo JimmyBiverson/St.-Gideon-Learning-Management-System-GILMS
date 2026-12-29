@@ -78,6 +78,24 @@ class InstitutionAcademicRosterController extends Controller
             ->filter()
             ->sortBy('name')
             ->values();
+        $students = $canManageLearners ? User::students()
+            ->active()
+            ->whereHas('institutionMemberships', fn ($query) => $query
+                ->where('institution_id', $institution->id)
+                ->where('status', 'active'))
+            ->when($studentSearch !== '', function ($query) use ($studentSearch): void {
+                $query->where(function ($query) use ($studentSearch): void {
+                    $query->where('name', 'like', "%{$studentSearch}%")
+                        ->orWhere('email', 'like', "%{$studentSearch}%");
+                });
+            })
+            ->orderBy('name')
+            ->limit(50)
+            ->get(['id', 'name', 'email']) : collect();
+        $requestedEnrollmentStudentId = $request->integer('enrollment_student_id');
+        $enrollmentStudentId = $students->contains('id', $requestedEnrollmentStudentId)
+            ? (string) $requestedEnrollmentStudentId
+            : '';
 
         return Inertia::render('dashboard/school-rosters/index', [
             'institution' => [
@@ -86,6 +104,7 @@ class InstitutionAcademicRosterController extends Controller
             ],
             'permissions' => $permissions,
             'studentSearch' => $studentSearch,
+            'enrollmentStudentId' => $enrollmentStudentId,
             'groupTypes' => $this->groupTypes($institution->academic_level),
             'primaryStages' => $institution->academic_level === 'primary' ? \App\Services\AcademicSubjectCatalog::STAGES : null,
             'primaryCurriculum' => $institution->academic_level === 'primary'
@@ -117,20 +136,7 @@ class InstitutionAcademicRosterController extends Controller
                     ->where('is_active', true)
                     ->count(),
             ],
-            'students' => $canManageLearners ? User::students()
-                ->active()
-                ->whereHas('institutionMemberships', fn ($query) => $query
-                    ->where('institution_id', $institution->id)
-                    ->where('status', 'active'))
-                ->when($studentSearch !== '', function ($query) use ($studentSearch): void {
-                    $query->where(function ($query) use ($studentSearch): void {
-                        $query->where('name', 'like', "%{$studentSearch}%")
-                            ->orWhere('email', 'like', "%{$studentSearch}%");
-                    });
-                })
-                ->orderBy('name')
-                ->limit(50)
-                ->get(['id', 'name', 'email']) : [],
+            'students' => $students,
             'staff' => $staff,
             'subjects' => in_array('institution.academics.manage', $permissions, true)
                 ? $this->subjects($institution)->withoutGlobalScope('order')->orderBy('title')

@@ -79,7 +79,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::storeGroup
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:166
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:172
  * @route '/dashboard/school-academics/rosters/groups'
  */
 export const storeGroup = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -94,7 +94,7 @@ storeGroup.definition = {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::storeGroup
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:166
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:172
  * @route '/dashboard/school-academics/rosters/groups'
  */
 storeGroup.url = (options?: RouteQueryOptions) => {
@@ -103,7 +103,7 @@ storeGroup.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::storeGroup
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:166
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:172
  * @route '/dashboard/school-academics/rosters/groups'
  */
 storeGroup.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -113,7 +113,7 @@ storeGroup.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::storeGroup
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:166
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:172
  * @route '/dashboard/school-academics/rosters/groups'
  */
     const storeGroupForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -123,7 +123,7 @@ storeGroup.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::storeGroup
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:166
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:172
  * @route '/dashboard/school-academics/rosters/groups'
  */
         storeGroupForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -134,7 +134,7 @@ storeGroup.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     storeGroup.form = storeGroupForm
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::deactivateGroup
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:464
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:470
  * @route '/dashboard/school-academics/rosters/groups/{group}/deactivate'
  */
 export const deactivateGroup = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -149,7 +149,7 @@ deactivateGroup.definition = {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::deactivateGroup
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:464
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:470
  * @route '/dashboard/school-academics/rosters/groups/{group}/deactivate'
  */
 deactivateGroup.url = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -182,7 +182,7 @@ deactivateGroup.url = (args: { group: number | { id: number } } | [group: number
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::deactivateGroup
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:464
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:470
  * @route '/dashboard/school-academics/rosters/groups/{group}/deactivate'
  */
 deactivateGroup.patch = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -192,7 +192,7 @@ deactivateGroup.patch = (args: { group: number | { id: number } } | [group: numb
 
     /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::deactivateGroup
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:464
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:470
  * @route '/dashboard/school-academics/rosters/groups/{group}/deactivate'
  */
     const deactivateGroupForm = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -207,7 +207,7 @@ deactivateGroup.patch = (args: { group: number | { id: number } } | [group: numb
 
             /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::deactivateGroup
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:464
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:470
  * @route '/dashboard/school-academics/rosters/groups/{group}/deactivate'
  */
         deactivateGroupForm.patch = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -223,7 +223,7 @@ deactivateGroup.patch = (args: { group: number | { id: number } } | [group: numb
     deactivateGroup.form = deactivateGroupForm
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::setPrimaryStage
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:515
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:521
  * @route '/dashboard/school-academics/rosters/groups/{group}/primary-stage'
  */
 export const setPrimaryStage = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -238,7 +238,7 @@ setPrimaryStage.definition = {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::setPrimaryStage
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:515
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:521
  * @route '/dashboard/school-academics/rosters/groups/{group}/primary-stage'
  */
 setPrimaryStage.url = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -271,7 +271,7 @@ setPrimaryStage.url = (args: { group: number | { id: number } } | [group: number
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::setPrimaryStage
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:515
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:521
  * @route '/dashboard/school-academics/rosters/groups/{group}/primary-stage'
  */
 setPrimaryStage.patch = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -281,7 +281,7 @@ setPrimaryStage.patch = (args: { group: number | { id: number } } | [group: numb
 
     /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::setPrimaryStage
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:515
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:521
  * @route '/dashboard/school-academics/rosters/groups/{group}/primary-stage'
  */
     const setPrimaryStageForm = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -296,7 +296,7 @@ setPrimaryStage.patch = (args: { group: number | { id: number } } | [group: numb
 
             /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::setPrimaryStage
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:515
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:521
  * @route '/dashboard/school-academics/rosters/groups/{group}/primary-stage'
  */
         setPrimaryStageForm.patch = (args: { group: number | { id: number } } | [group: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -312,7 +312,7 @@ setPrimaryStage.patch = (args: { group: number | { id: number } } | [group: numb
     setPrimaryStage.form = setPrimaryStageForm
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::storeEnrollment
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:252
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:258
  * @route '/dashboard/school-academics/rosters/enrollments'
  */
 export const storeEnrollment = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -327,7 +327,7 @@ storeEnrollment.definition = {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::storeEnrollment
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:252
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:258
  * @route '/dashboard/school-academics/rosters/enrollments'
  */
 storeEnrollment.url = (options?: RouteQueryOptions) => {
@@ -336,7 +336,7 @@ storeEnrollment.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::storeEnrollment
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:252
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:258
  * @route '/dashboard/school-academics/rosters/enrollments'
  */
 storeEnrollment.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -346,7 +346,7 @@ storeEnrollment.post = (options?: RouteQueryOptions): RouteDefinition<'post'> =>
 
     /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::storeEnrollment
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:252
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:258
  * @route '/dashboard/school-academics/rosters/enrollments'
  */
     const storeEnrollmentForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -356,7 +356,7 @@ storeEnrollment.post = (options?: RouteQueryOptions): RouteDefinition<'post'> =>
 
             /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::storeEnrollment
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:252
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:258
  * @route '/dashboard/school-academics/rosters/enrollments'
  */
         storeEnrollmentForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -367,7 +367,7 @@ storeEnrollment.post = (options?: RouteQueryOptions): RouteDefinition<'post'> =>
     storeEnrollment.form = storeEnrollmentForm
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::linkGuardian
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:333
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:339
  * @route '/dashboard/school-academics/rosters/guardians'
  */
 export const linkGuardian = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -382,7 +382,7 @@ linkGuardian.definition = {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::linkGuardian
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:333
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:339
  * @route '/dashboard/school-academics/rosters/guardians'
  */
 linkGuardian.url = (options?: RouteQueryOptions) => {
@@ -391,7 +391,7 @@ linkGuardian.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::linkGuardian
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:333
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:339
  * @route '/dashboard/school-academics/rosters/guardians'
  */
 linkGuardian.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -401,7 +401,7 @@ linkGuardian.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::linkGuardian
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:333
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:339
  * @route '/dashboard/school-academics/rosters/guardians'
  */
     const linkGuardianForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -411,7 +411,7 @@ linkGuardian.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::linkGuardian
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:333
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:339
  * @route '/dashboard/school-academics/rosters/guardians'
  */
         linkGuardianForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -422,7 +422,7 @@ linkGuardian.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     linkGuardian.form = linkGuardianForm
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::storeTeachingAssignment
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:357
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:363
  * @route '/dashboard/school-academics/rosters/teaching-assignments'
  */
 export const storeTeachingAssignment = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -437,7 +437,7 @@ storeTeachingAssignment.definition = {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::storeTeachingAssignment
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:357
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:363
  * @route '/dashboard/school-academics/rosters/teaching-assignments'
  */
 storeTeachingAssignment.url = (options?: RouteQueryOptions) => {
@@ -446,7 +446,7 @@ storeTeachingAssignment.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::storeTeachingAssignment
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:357
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:363
  * @route '/dashboard/school-academics/rosters/teaching-assignments'
  */
 storeTeachingAssignment.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -456,7 +456,7 @@ storeTeachingAssignment.post = (options?: RouteQueryOptions): RouteDefinition<'p
 
     /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::storeTeachingAssignment
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:357
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:363
  * @route '/dashboard/school-academics/rosters/teaching-assignments'
  */
     const storeTeachingAssignmentForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -466,7 +466,7 @@ storeTeachingAssignment.post = (options?: RouteQueryOptions): RouteDefinition<'p
 
             /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::storeTeachingAssignment
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:357
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:363
  * @route '/dashboard/school-academics/rosters/teaching-assignments'
  */
         storeTeachingAssignmentForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -477,7 +477,7 @@ storeTeachingAssignment.post = (options?: RouteQueryOptions): RouteDefinition<'p
     storeTeachingAssignment.form = storeTeachingAssignmentForm
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::linkSubject
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:526
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:532
  * @route '/dashboard/school-academics/rosters/teaching-assignments/{assignment}/subject'
  */
 export const linkSubject = (args: { assignment: number | { id: number } } | [assignment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -492,7 +492,7 @@ linkSubject.definition = {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::linkSubject
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:526
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:532
  * @route '/dashboard/school-academics/rosters/teaching-assignments/{assignment}/subject'
  */
 linkSubject.url = (args: { assignment: number | { id: number } } | [assignment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -525,7 +525,7 @@ linkSubject.url = (args: { assignment: number | { id: number } } | [assignment: 
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::linkSubject
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:526
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:532
  * @route '/dashboard/school-academics/rosters/teaching-assignments/{assignment}/subject'
  */
 linkSubject.patch = (args: { assignment: number | { id: number } } | [assignment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -535,7 +535,7 @@ linkSubject.patch = (args: { assignment: number | { id: number } } | [assignment
 
     /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::linkSubject
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:526
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:532
  * @route '/dashboard/school-academics/rosters/teaching-assignments/{assignment}/subject'
  */
     const linkSubjectForm = (args: { assignment: number | { id: number } } | [assignment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -550,7 +550,7 @@ linkSubject.patch = (args: { assignment: number | { id: number } } | [assignment
 
             /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::linkSubject
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:526
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:532
  * @route '/dashboard/school-academics/rosters/teaching-assignments/{assignment}/subject'
  */
         linkSubjectForm.patch = (args: { assignment: number | { id: number } } | [assignment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -566,7 +566,7 @@ linkSubject.patch = (args: { assignment: number | { id: number } } | [assignment
     linkSubject.form = linkSubjectForm
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::deactivateTeachingAssignment
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:578
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:584
  * @route '/dashboard/school-academics/rosters/teaching-assignments/{assignment}/deactivate'
  */
 export const deactivateTeachingAssignment = (args: { assignment: number | { id: number } } | [assignment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -581,7 +581,7 @@ deactivateTeachingAssignment.definition = {
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::deactivateTeachingAssignment
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:578
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:584
  * @route '/dashboard/school-academics/rosters/teaching-assignments/{assignment}/deactivate'
  */
 deactivateTeachingAssignment.url = (args: { assignment: number | { id: number } } | [assignment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -614,7 +614,7 @@ deactivateTeachingAssignment.url = (args: { assignment: number | { id: number } 
 
 /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::deactivateTeachingAssignment
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:578
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:584
  * @route '/dashboard/school-academics/rosters/teaching-assignments/{assignment}/deactivate'
  */
 deactivateTeachingAssignment.patch = (args: { assignment: number | { id: number } } | [assignment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -624,7 +624,7 @@ deactivateTeachingAssignment.patch = (args: { assignment: number | { id: number 
 
     /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::deactivateTeachingAssignment
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:578
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:584
  * @route '/dashboard/school-academics/rosters/teaching-assignments/{assignment}/deactivate'
  */
     const deactivateTeachingAssignmentForm = (args: { assignment: number | { id: number } } | [assignment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -639,7 +639,7 @@ deactivateTeachingAssignment.patch = (args: { assignment: number | { id: number 
 
             /**
 * @see \App\Http\Controllers\InstitutionAcademicRosterController::deactivateTeachingAssignment
- * @see app/Http/Controllers/InstitutionAcademicRosterController.php:578
+ * @see app/Http/Controllers/InstitutionAcademicRosterController.php:584
  * @route '/dashboard/school-academics/rosters/teaching-assignments/{assignment}/deactivate'
  */
         deactivateTeachingAssignmentForm.patch = (args: { assignment: number | { id: number } } | [assignment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

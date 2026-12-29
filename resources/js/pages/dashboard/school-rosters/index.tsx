@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { BookOpen, GraduationCap, Users } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -27,6 +27,7 @@ interface AcademicRostersProps extends SharedData {
    institution: { name: string; academic_level: string | null };
    permissions: string[];
    studentSearch: string;
+   enrollmentStudentId: string;
    counts: { groups: number; enrollments: number; assignments: number };
    groupTypes: Array<{ value: string; label: string; parent_type: string | null }>;
    primaryStages: Record<string, string> | null;
@@ -190,12 +191,18 @@ function GroupSelect({
 const AcademicRosters = (props: AcademicRostersProps) => {
    const { institution, permissions, periods, groups, students, staff, groupTypes } = props;
    const can = (permission: string) => permissions.includes(permission);
+   const page = usePage<SharedData>();
+   const requestedTask = new URLSearchParams(page.url.split('?')[1]?.split('#')[0]).get('task');
    const tasks = [
       ...(can('institution.academics.manage') ? [{ id: 'teachers', label: 'Assign teachers' } as const] : []),
       { id: 'classes', label: 'Classes & groups' } as const,
       ...(can('institution.students.manage') ? [{ id: 'learners', label: 'Learners & guardians' } as const] : []),
    ];
-   const [task, setTask] = useState<'teachers' | 'classes' | 'learners'>(can('institution.academics.manage') ? 'teachers' : 'learners');
+   const [task, setTask] = useState<'teachers' | 'classes' | 'learners'>(
+      requestedTask === 'learners' && can('institution.students.manage')
+         ? 'learners'
+         : can('institution.academics.manage') ? 'teachers' : 'learners',
+   );
    const activePeriod = String(props.institutionContext?.activePeriod?.id ?? '');
    const [assignmentPeriod, setAssignmentPeriod] = useState(activePeriod);
    const listedAssignments = props.assignments.filter(assignment =>
@@ -211,7 +218,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
    const enrollmentForm = useForm({
       admission_number: '',
       sex: '',
-      student_id: '',
+      student_id: props.enrollmentStudentId,
       academic_period_id: '',
       academic_group_id: '',
    });
