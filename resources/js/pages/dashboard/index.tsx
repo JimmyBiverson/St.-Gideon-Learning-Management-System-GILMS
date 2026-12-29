@@ -249,14 +249,14 @@ const StatCard = ({ title, value, icon, href }: StatCardProps) => {
    return (
       <Link href={href} className="group rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
       <Card className="h-full p-4 motion-safe:transition motion-safe:duration-200 motion-safe:group-hover:-translate-y-1 group-hover:border-primary/50 group-hover:shadow-lg sm:p-6">
-         <div className="flex items-center justify-between">
-            <div>
+         <div className="flex items-center justify-between gap-3">
+         <div className="min-w-0">
                <p className="text-sm font-medium text-muted-foreground">
                   {title}
                </p>
                <h4 className="mt-1 text-2xl font-semibold">{value}</h4>
             </div>
-            <div className="rounded-xl bg-primary/10 p-3">{icon}</div>
+         <div className="shrink-0 rounded-xl bg-primary/10 p-3">{icon}</div>
          </div>
          <ArrowUpRight aria-hidden="true" className="size-4 self-end text-muted-foreground group-hover:text-primary" />
       </Card>

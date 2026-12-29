@@ -97,7 +97,7 @@ const Layout = ({ children, tab }: { children: ReactNode; tab?: string }) => {
 
    return (
       <LandingLayout language={true}>
-         <div className="container py-12">
+         <div className="container min-w-0 py-6 sm:py-12">
             <DashboardWelcome />
             <Tabs
                value={tab}
