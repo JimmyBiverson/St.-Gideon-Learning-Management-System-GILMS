@@ -68,6 +68,7 @@ class WeightedAcademicController extends Controller
         ]);
         DB::transaction(function () use ($actor, $assignment, $institution, $marks, $data): void {
             $period = AcademicPeriod::query()->lockForUpdate()->findOrFail($assignment->academic_period_id);
+            $period->requireMarksEntry();
             $settings = collect($period->grading_rules['weighted']['assessments'] ?? [])->keyBy('code');
             if ($settings->isEmpty()) {
                 throw ValidationException::withMessages(['rows' => 'This period has no weighted assessment policy.']);

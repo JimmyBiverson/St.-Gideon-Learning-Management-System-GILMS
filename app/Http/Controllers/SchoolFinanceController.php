@@ -76,6 +76,7 @@ class SchoolFinanceController extends Controller
                 ->orderBy('name')
                 ->limit(50)
                 ->get(['id', 'name', 'email']) : [],
+            'academicZone' => config('app.academic_timezone'),
             'periods' => AcademicPeriod::query()
                 ->where('institution_id', $institution->id)
                 ->latest('starts_on')
@@ -83,6 +84,7 @@ class SchoolFinanceController extends Controller
                     'id',
                     'name',
                     'level',
+                    'marks_open_at', 'marks_close_at',
                     'starts_on',
                     'ends_on',
                     'academic_year',
@@ -205,6 +207,29 @@ class SchoolFinanceController extends Controller
         });
 
         return back()->with('success', $copied ? "Academic period created with {$copied} teaching assignments. Learners enroll when it opens." : 'Academic period created.');
+    }
+
+    public function marksWindow(Request $request, AcademicPeriod $period, InstitutionRoleAccess $access): RedirectResponse
+    {
+        $institution = $this->currentInstitution($request, $access);
+        abort_unless($period->institution_id === $institution->id, 404);
+        $data = $request->validate([
+            'opens' => ['required', 'date_format:Y-m-d\TH:i'],
+            'closes' => ['required', 'date_format:Y-m-d\TH:i', 'after:opens'],
+        ]);
+        $zone = config('app.academic_timezone');
+        DB::transaction(function () use ($period, $data, $zone, $request): void {
+            $term = AcademicPeriod::query()->lockForUpdate()->findOrFail($period->id);
+            $term->marks_open_at = \Illuminate\Support\Carbon::parse($data['opens'], $zone)->utc();
+            $term->marks_close_at = \Illuminate\Support\Carbon::parse($data['closes'], $zone)->utc();
+            $term->save();
+            \App\Models\InstitutionAuditLog::create([
+                'institution_id' => $term->institution_id, 'actor_user_id' => $request->user()->id,
+                'action' => 'marks.window_updated', 'details' => ['period_id' => $term->id, ...$data, 'timezone' => $zone],
+            ]);
+        });
+
+        return back()->with('success', 'Marks entry dates saved.');
     }
 
     public function updatePeriod(Request $request, AcademicPeriod $period, InstitutionRoleAccess $access): RedirectResponse

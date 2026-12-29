@@ -107,6 +107,7 @@ class AcademicMarkSubmissionService
                 ->whereHas('teachingAssignments', fn ($query) => $query->whereKey($assignmentId)
                     ->where('teacher_user_id', $teacher->id)->where('is_active', true))
                 ->lockForUpdate()->firstOrFail();
+            $period->requireMarksEntry();
             $assignment = InstitutionTeachingAssignment::query()
                 ->where('institution_id', $institutionId)
                 ->where('academic_period_id', $period->id)
@@ -269,6 +270,9 @@ class AcademicMarkSubmissionService
                 || ! $submission->teachingAssignment?->is_active) {
                 abort(404);
             }
+
+            AcademicPeriod::where('institution_id', $institutionId)->lockForUpdate()
+                ->findOrFail($submission->academic_period_id)->requireMarksEntry();
 
             if ($submission->status !== 'draft') {
                 throw ValidationException::withMessages([

@@ -76,6 +76,8 @@ Route::middleware(['web'])->group(function () {
                 ->name('periods.store');
             Route::put('periods/{period}', [SchoolFinanceController::class, 'updatePeriod'])
                 ->middleware('institution.permission:institution.academics.manage')->name('periods.update');
+            Route::put('periods/{period}/marks-window', [SchoolFinanceController::class, 'marksWindow'])
+                ->middleware('institution.permission:institution.academics.manage')->name('periods.marks-window');
             Route::delete('periods/{period}', [SchoolFinanceController::class, 'deletePeriod'])
                 ->middleware('institution.permission:institution.academics.manage')->name('periods.delete');
             Route::put('periods/{period}/access-policy', [SchoolFinanceController::class, 'updateAccessPolicy'])

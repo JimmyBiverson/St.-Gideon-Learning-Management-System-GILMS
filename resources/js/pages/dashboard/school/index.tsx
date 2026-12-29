@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ClipboardCheck, Coins, FileCheck2, Wallet } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import InputError from '@/components/input-error';
@@ -15,6 +15,8 @@ type PeriodOption = {
    id: number;
    name: string;
    level: string;
+   marks_open_at: string | null;
+   marks_close_at: string | null;
    starts_on: string;
    ends_on: string;
    academic_year?: string | null;
@@ -24,6 +26,17 @@ type PeriodOption = {
 };
 
 function ScheduledPeriod({ period }: { period: PeriodOption }) {
+   const { academicZone } = usePage<SharedData & { academicZone: string }>().props;
+   const localTime = (value: string | null) => {
+      if (!value) return '';
+      const parts = new Intl.DateTimeFormat('en-GB', {
+         timeZone: academicZone, year: 'numeric', month: '2-digit', day: '2-digit',
+         hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+      }).formatToParts(new Date(value));
+      const get = (type: string) => parts.find(part => part.type === type)?.value;
+      return get('year') + '-' + get('month') + '-' + get('day') + 'T' + get('hour') + ':' + get('minute');
+   };
+   const windowForm = useForm({ opens: localTime(period.marks_open_at), closes: localTime(period.marks_close_at) });
    const [editing, setEditing] = useState(false);
    const form = useForm({
       name: period.name,
@@ -51,6 +64,22 @@ function ScheduledPeriod({ period }: { period: PeriodOption }) {
             }}>Delete period</Button>
          </div>
       </div>
+      <details className="rounded-lg border p-3">
+         <summary className="cursor-pointer font-medium">Marks entry period · {period.marks_close_at ? 'Closes ' + localTime(period.marks_close_at).replace('T', ' ') : 'No deadline set'}</summary>
+         <form className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2" onSubmit={event => {
+            event.preventDefault();
+            windowForm.put(path + '/marks-window', { preserveScroll: true });
+         }}>
+            <label className="grid min-w-0 gap-1">Opens ({academicZone})
+               <Input required className="min-w-0" type="datetime-local" value={windowForm.data.opens} onChange={e => windowForm.setData('opens', e.target.value)} />
+            </label>
+            <label className="grid min-w-0 gap-1">Closes ({academicZone})
+               <Input required className="min-w-0" type="datetime-local" value={windowForm.data.closes} onChange={e => windowForm.setData('closes', e.target.value)} />
+            </label>
+            {Object.entries(windowForm.errors).map(([field, message]) => <InputError key={field} message={message} />)}
+            <Button type="submit" disabled={windowForm.processing}>Save marks entry dates</Button>
+         </form>
+      </details>
       {editing && <form className="grid gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2" onSubmit={event => {
          event.preventDefault();
          form.put(path, { preserveScroll: true, onSuccess: () => { form.setDefaults(); setEditing(false); } });

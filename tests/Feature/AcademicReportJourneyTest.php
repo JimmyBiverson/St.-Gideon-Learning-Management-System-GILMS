@@ -159,6 +159,18 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
 
     $this->travelTo(Carbon::parse('2027-03-11 12:00', 'Africa/Kampala'));
     $this->actingAs($student)->postJson($enroll, $registration)->assertUnprocessable()->assertJsonValidationErrors('course_id');
+    $window = route('school-academics.periods.marks-window', $period);
+    $dates = ['opens' => '2027-03-01T12:00', 'closes' => '2027-03-11T12:00'];
+    $this->actingAs($teacher)->putJson($window, $dates)->assertForbidden();
+    $this->actingAs($admin)->putJson($window, [...$dates, 'closes' => $dates['opens']])->assertUnprocessable();
+    $this->put($window, $dates)->assertSessionHasNoErrors();
+    $this->actingAs($teacher)->postJson(route('school-academics.weighted-marks.save', $assignment), [
+        'submit_sheet' => false, 'rows' => [
+            ['student_id' => $student->id, 'code' => 'MOT', 'score' => 0, 'state' => 'completed'],
+        ],
+    ])->assertUnprocessable()->assertJsonValidationErrors('marks_entry');
+    expect(InstitutionAcademicMarkSubmission::where('student_id', $student->id)->count())->toBe(0);
+    $this->actingAs($admin)->put($window, [...$dates, 'closes' => '2027-03-12T12:00'])->assertSessionHasNoErrors();
     $this->actingAs($teacher)->post(route('school-academics.weighted-marks.save', $assignment), [
         'submit_sheet' => true, 'rows' => [
             ['student_id' => $student->id, 'code' => 'MOT', 'score' => 88, 'state' => 'completed'],

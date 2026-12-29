@@ -316,6 +316,7 @@ class SchoolReportController extends Controller
             'assignments' => $assignments,
             'examAssignments' => $examAssignments->map(fn ($assignment) => [
                 'id' => $assignment->id,
+                'marksRestriction' => $assignment->academicPeriod->marksRestriction(),
                 'label' => ($assignment->lmsCourse?->title ?? $assignment->learning_area)
                     ." · {$assignment->group_name_snapshot} · {$assignment->academicPeriod->name}",
                 'teacher_id' => $assignment->teacher_user_id,
@@ -700,7 +701,7 @@ class SchoolReportController extends Controller
             AcademicPeriod::query()->where('institution_id', $institution->id)
                 ->whereHas('teachingAssignments', fn ($query) => $query->whereKey($data['exam_assignment_id'])->where('is_active', true)
                     ->when(! $canManage, fn ($owned) => $owned->where('teacher_user_id', $actor->id)))
-                ->lockForUpdate()->firstOrFail();
+                ->lockForUpdate()->firstOrFail()->requireMarksEntry();
             $assignment = InstitutionTeachingAssignment::query()->where('institution_id', $institution->id)
                 ->where('is_active', true)->when(! $canManage, fn ($query) => $query->where('teacher_user_id', $actor->id))
                 ->with('academicPeriod')->lockForUpdate()->findOrFail($data['exam_assignment_id']);
@@ -804,7 +805,7 @@ class SchoolReportController extends Controller
         $assignment = $exam->teachingAssignment;
         $canManage = $access->hasPermission($request->user(), 'institution.academics.manage', $institution, $request);
         abort_unless($canManage || ($assignment->is_active && $assignment->teacher_user_id === $request->user()->id), 403);
-        AcademicPeriod::query()->lockForUpdate()->findOrFail($assignment->academic_period_id);
+        AcademicPeriod::query()->lockForUpdate()->findOrFail($assignment->academic_period_id)->requireMarksEntry();
         InstitutionTeachingAssignment::query()->whereKey($assignment->id)->when(! $canManage, fn ($query) => $query->where('is_active', true)
             ->where('teacher_user_id', $request->user()->id))->lockForUpdate()->firstOrFail();
 

@@ -31,7 +31,7 @@ type Mark = {
 
 type Learner = { id: number; name: string; email: string; admission: string | null; submissions: Mark[] };
 type PhysicalExam = { id: number; title: string; maximum_score: string; assessment_code?: string | null; scheduled_on?: string | null; instructions?: string | null };
-type ExamAssignment = { id: number; label: string; teacher_id: number; physical_exams: PhysicalExam[]; assessments: AssessmentPolicy['assessments'] };
+type ExamAssignment = { marksRestriction?: string | null; id: number; label: string; teacher_id: number; physical_exams: PhysicalExam[]; assessments: AssessmentPolicy['assessments'] };
 
 export type Assignment = {
    id: number;
@@ -222,7 +222,8 @@ function PhysicalExamSetup({ choices, assignmentId, markableIds, onChooseSubject
                {[...choices].sort((a, b) => a.label.localeCompare(b.label)).map(choice => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
             </select>
          </label>
-         {selected && <>
+         {selected?.marksRestriction && <p role="status" className="col-span-full text-sm text-amber-700">{selected.marksRestriction}</p>}
+         {selected && !selected.marksRestriction && <>
          {weighted ? <label className="space-y-1 text-sm">Assessment
             <select required className={fieldClass} value={form.data.assessment_code} onChange={event => form.setData('assessment_code', event.target.value)}>
                <option value="">Choose an assessment</option>
@@ -513,6 +514,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
    const [sheet, setSheet] = useRemember(props.initialSheet, `SchoolReportsSheet:${page.props.institutionContext?.id ?? ''}`);
    const [focusRequest, requestFocus] = useState(0);
    const selectedMarksAssignment = assignments.find(row => String(row.id) === sheet.assignment);
+   const entryRestriction = props.examAssignments.find(row => String(row.id) === sheet.assignment)?.marksRestriction;
    const selectedPaper = selectedMarksAssignment?.physical_exams.find(paper => String(paper.id) === sheet.exam);
    const tasks = [
       ...(can('reports.submit') || can('institution.academics.manage') ? [{ id: 'marks', label: 'Exams & marks' } as const] : []),
@@ -716,9 +718,9 @@ const SchoolReports = (props: SchoolReportsProps) => {
                selectSheet(assignment, String(exam.id));
                requestFocus(count => count + 1);
             }} />}
-         {selectedMarksAssignment?.weighted && <WeightedMarks key={sheet.assignment} assignment={selectedMarksAssignment}
+         {!entryRestriction && selectedMarksAssignment?.weighted && <WeightedMarks key={sheet.assignment} assignment={selectedMarksAssignment}
             focusCode={selectedPaper?.assessment_code ?? null} focusRequest={focusRequest} />}
-         {selectedMarksAssignment && !selectedMarksAssignment.weighted && selectedMarksAssignment.physical_exams.length > 0 &&
+         {!entryRestriction && selectedMarksAssignment && !selectedMarksAssignment.weighted && selectedMarksAssignment.physical_exams.length > 0 &&
             <Marksheet assignment={selectedMarksAssignment} examId={sheet.exam} onSelectExam={exam => selectSheet(sheet.assignment, exam)} />}
          {can('reports.submit') && (
             <details className="rounded-xl border bg-card p-5">
