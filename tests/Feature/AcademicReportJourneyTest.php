@@ -246,6 +246,8 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     $this->actingAs($admin)->put(route('institution-access.users.roles.update', $head), [
         'role_ids' => [$school->roles()->where('key', 'headteacher')->sole()->id],
     ])->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post($release)->assertForbidden();
+    $this->actingAs($examsOfficer)->post($release)->assertForbidden();
     $this->actingAs($head)->post($release)->assertSessionHasNoErrors();
     $this->post($release)->assertSessionHasErrors('report');
     expect($report->fresh()->published_by)->toBe($head->id);

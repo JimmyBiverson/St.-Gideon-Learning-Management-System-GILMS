@@ -93,8 +93,27 @@ class InstitutionRoleAccess
             return [];
         }
 
+        // Schools without a designated leader keep their legacy approval path during setup.
+        $leaderKey = match ($membership->institution->academic_level) {
+            'primary' => 'headteacher',
+            'secondary' => 'principal',
+            'tertiary' => 'vice_chancellor',
+            default => null,
+        };
+        $leaders = $leaderKey ? $membership->institution->roles()->where('key', $leaderKey)
+            ->whereHas('assignments', fn ($query) => $query->where('institution_id', $membership->institution_id)
+                ->where('is_active', true)->whereHas('user', fn ($users) => $users->active()
+                    ->whereHas('institutionMemberships', fn ($members) => $members
+                        ->where('institution_id', $membership->institution_id)->where('status', 'active'))))
+            ->exists() : false;
+        $leadershipOnly = $leaders && ! $user->institutionRoleAssignments()
+            ->where('institution_id', $membership->institution_id)->where('is_active', true)
+            ->whereHas('role', fn ($role) => $role->where('institution_id', $membership->institution_id)
+                ->where('key', $leaderKey))->exists()
+            ? ['reports.approve', 'reports.publish', 'reports.access.override'] : [];
+
         if ($user->role === 'admin' && $membership->is_default) {
-            return $permissions;
+            return array_values(array_diff($permissions, $leadershipOnly));
         }
 
         $assignedPermissions = $user->institutionRoleAssignments()
@@ -129,6 +148,7 @@ class InstitutionRoleAccess
         }
 
         return $assignedPermissions
+            ->diff($leadershipOnly)
             ->unique()
             ->values()
             ->all();
