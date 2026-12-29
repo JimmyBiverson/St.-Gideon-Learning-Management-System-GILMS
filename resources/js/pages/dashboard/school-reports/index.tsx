@@ -547,6 +547,9 @@ const SchoolReports = (props: SchoolReportsProps) => {
    const selectSheet = (assignment: string, exam: string) => setSheet({ assignment, exam });
    const readyReports = props.compileTargets.filter(row => !row.weighted && row.required_marks > 0 && row.required_marks === row.approved_marks && !row.has_report);
    const readyWeighted = props.compileTargets.filter(row => row.weighted && row.required_marks > 0 && row.required_marks === row.approved_marks && !row.has_report);
+   const draftMarkCount = props.markSubmissions.filter(row => ['draft', 'rejected'].includes(row.status)).length;
+   const reportsAwaitingReview = (props.reportTotals.submitted ?? 0) + (props.reportTotals.reviewed ?? 0);
+   const learnersBlockedByMarks = props.compileTargets.filter(row => !row.has_report && row.required_marks > row.approved_marks).length;
    const publishReady = (rows: typeof readyReports, prepare_only = false) => {
       router.post(`${academicUrl}/reports/publish-ready`, {
          learners: rows.map(({ student_id, academic_period_id }) => ({ student_id, academic_period_id })),
@@ -605,23 +608,84 @@ const SchoolReports = (props: SchoolReportsProps) => {
       });
    };
 
+   const workload = [
+      ...(can('reports.submit') ? [
+         { label: 'Subject assignments', value: assignments.length, task: 'marks' as const },
+         { label: 'Saved marks to submit or correct', value: draftMarkCount, task: 'marks' as const },
+      ] : []),
+      ...(can('reports.approve') ? [
+         { label: 'Marks awaiting review', value: props.reviewQueue.length, task: 'review' as const },
+         { label: 'Reports awaiting review', value: reportsAwaitingReview, task: 'reports' as const },
+      ] : []),
+      ...(can('reports.publish') ? [
+         { label: 'Learners blocked by missing approved marks', value: learnersBlockedByMarks, task: null },
+         { label: 'Reports ready to prepare', value: readyReports.length + readyWeighted.length, task: 'reports' as const },
+         { label: 'Reports published', value: props.reportTotals.published ?? 0, task: 'reports' as const },
+      ] : []),
+      ...(!can('reports.submit') && !can('reports.approve') && !can('reports.publish') ? [
+         { label: 'Reports published', value: props.reportTotals.published ?? 0, task: 'reports' as const },
+      ] : []),
+   ];
+
+   const workflowMessage = can('reports.publish')
+      ? 'Prepare reports after every required mark is approved. Publishing does not bypass the school fee-clearance rules.'
+      : can('reports.approve')
+        ? 'Review marks first, then review and approve reports. Return any mark that needs correction with a reason.'
+        : can('reports.submit')
+          ? 'Choose an assigned class and term, enter marks, then submit them for review.'
+          : 'View report status and published results available to your role.';
+
    return (
       <div className="space-y-6">
          <Head title="Academic results and reports" />
 
-         <section className="rounded-2xl border border-primary/15 bg-linear-to-br from-primary/10 via-background to-background p-6 sm:p-8">
+         <section className="min-w-0 rounded-2xl border border-primary/15 bg-linear-to-br from-primary/10 via-background to-background p-4 sm:p-8">
             <p className="text-xs font-semibold tracking-widest text-primary uppercase">
                {props.institution.academic_level ?? 'Institution'} · Academic workflow
             </p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h1 className="mt-2 break-words text-2xl font-semibold tracking-tight sm:text-3xl">
                {can('institution.settings.manage') ? 'Results, moderation & reports' : can('reports.publish') ? 'Approve & publish results' : can('reports.approve') ? 'Review submitted marks' : 'My classes & marking'}
             </h1>
             <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-               {can('reports.publish') ? 'Review marks, prepare reports, then approve and publish.' : can('reports.submit') ? 'Choose your term and subject. Learners who enroll appear on its marksheet automatically. Enter marks, then submit for review.' : 'Review assessment records for your institution.'}
+               {workflowMessage}
             </p>
          </section>
 
-         <AcademicTaskNav tasks={tasks} active={task} onSelect={setTask} />
+         <Card className="space-y-3 p-4 sm:p-5">
+            <div>
+               <h2 className="font-semibold">Work at a glance</h2>
+               <p className="mt-1 text-sm text-muted-foreground">
+                  {can('reports.publish')
+                     ? 'Zero blockers means all required marks are approved for the active enrollments shown below.'
+                     : can('reports.approve')
+                       ? 'Open a count to go straight to the work waiting for you.'
+                       : 'Your view includes only actions and records available to your role.'}
+               </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+               {workload.map((item) => (
+                  <div key={item.label} className="flex min-w-0 items-center justify-between gap-3 rounded-lg border bg-background p-3">
+                     <span className="min-w-0 text-sm text-muted-foreground">{item.label}</span>
+                     <div className="flex shrink-0 items-center gap-2">
+                        <span className="text-lg font-semibold tabular-nums">{item.value}</span>
+                        {item.task && (
+                           <Button type="button" size="sm" variant="outline" aria-label={item.label} onClick={() => {
+                              setTask(item.task);
+                              if (item.task === 'marks' && !selectedMarksAssignment && assignments.length === 1) {
+                                 selectSheet(String(assignments[0].id), '');
+                              }
+                              requestAnimationFrame(() => document.getElementById('academic-work')?.scrollIntoView({ block: 'start' }));
+                           }}>
+                              Open
+                           </Button>
+                        )}
+                     </div>
+                  </div>
+               ))}
+            </div>
+         </Card>
+
+         <div id="academic-work" className="scroll-mt-20"><AcademicTaskNav tasks={tasks} active={task} onSelect={setTask} /></div>
          <AcademicFeedback />
          <div className="space-y-4" hidden={task !== 'settings'}>
             {can('institution.academics.manage') && <Card className="space-y-3 p-5">
