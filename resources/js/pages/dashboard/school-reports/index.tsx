@@ -564,7 +564,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
    const initialAssignment = props.initialSheet.assignment;
    const initialExam = props.initialSheet.exam;
    useEffect(() => {
-      if (initialAssignment && initialExam) {
+      if (initialAssignment) {
          setTask('marks');
          setSheet({ assignment: initialAssignment, exam: initialExam });
          requestFocus(count => count + 1);
@@ -749,7 +749,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
                requestFocus(count => count + 1);
             }} />}
          {!entryRestriction && selectedMarksAssignment?.weighted && <WeightedMarks key={sheet.assignment} assignment={selectedMarksAssignment}
-            focusCode={selectedPaper?.assessment_code ?? null} focusRequest={focusRequest} />}
+            focusCode={selectedPaper?.assessment_code ?? (sheet.assignment === initialAssignment && !sheet.exam ? params.get('assessment') : null)} focusRequest={focusRequest} />}
          {!entryRestriction && selectedMarksAssignment && !selectedMarksAssignment.weighted && selectedMarksAssignment.physical_exams.length > 0 &&
             <Marksheet assignment={selectedMarksAssignment} examId={sheet.exam} onSelectExam={exam => selectSheet(sheet.assignment, exam)} />}
          {can('reports.submit') && (

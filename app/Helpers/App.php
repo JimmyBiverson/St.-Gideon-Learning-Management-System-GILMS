@@ -121,6 +121,11 @@ function roleLandingUrl(?object $user = null): string
     if ($user && isset($user->role)) {
         if ($user instanceof \App\Models\User && $user->role !== 'admin') {
             $permissions = app(\App\Services\InstitutionRoleAccess::class)->permissionsFor($user, request: request());
+            if ($user->role === 'instructor' && in_array('reports.submit', $permissions, true)
+                && in_array('reports.view', $permissions, true) && ! in_array('finance.dashboard.view', $permissions, true)
+                && Route::has('dashboard')) {
+                return route('dashboard');
+            }
             foreach ([
                 'finance.dashboard.view' => 'school-academics.index',
                 'institution.students.manage' => 'school-academics.rosters.index',

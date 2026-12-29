@@ -188,6 +188,18 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
         ],
     ])->assertSessionHasNoErrors();
     $marks = InstitutionAcademicMarkSubmission::where('student_id', $student->id)->pluck('id')->all();
+    $overview = app(\App\Services\TeacherMarksDashboard::class);
+    $sheets = $overview->summary($teacher, request())['sheets'];
+    expect(array_column($sheets, 'pending'))->toBe([1, 1])
+        ->and($sheets[0]['url'])->toContain('sheet_assignment='.$assignment->id)
+        ->and($overview->summary($student, request()))->toBeNull();
+    $sample = InstitutionAcademicMarkSubmission::findOrFail($marks[0]);
+    $sample->update(['status' => 'rejected', 'review_note' => 'Check the register.']);
+    $returned = collect($overview->summary($teacher, request())['sheets'])->firstWhere('returned', 1);
+    expect($returned['note'])->toBe('Check the register.')
+        ->and($returned['pending'])->toBe(0);
+    $sample->update(['status' => 'submitted', 'review_note' => null]);
+
     Notification::assertSentToTimes($admin, CourseActivityNotification::class, 1);
     Notification::assertSentTo($admin, CourseActivityNotification::class,
         fn ($notice, $channels) => $channels === ['database', 'mail']
@@ -230,6 +242,7 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     $this->actingAs($admin)->post(route('school-academics.marksheets.review'), ['marks' => $marks])->assertSessionHasNoErrors();
     Notification::assertSentTo($teacher, CourseActivityNotification::class,
         fn ($notice) => $notice->toArray($teacher)['title'] === 'Marks approved');
+    expect($overview->summary($teacher, request())['sheets'])->toBeEmpty();
     $this->actingAs($teacher)->post($remind)->assertSessionHasErrors('review_reminder');
     $this->actingAs($admin);
     $ledger = ['student_id' => $student->id, 'academic_period_id' => $period->id];

@@ -29,6 +29,7 @@ import { index as payoutsIndex } from '@/routes/payouts';
 import { request as payoutsRequestIndex } from '@/routes/payouts';
 import RevenueChart from './partials/revenue-chart';
 import TuitionOverview, { type TuitionData } from './tuition-overview';
+import TeacherMarks, { type TeacherMarksData } from './teacher-marks';
 import WorkspaceSummary from '@/components/workspace-summary';
 
 type StatisticsType = {
@@ -44,6 +45,7 @@ type RevenueDataType = Record<string, number>;
 type CourseStatusDistributionType = Record<string, number>;
 
 export interface DashboardProps extends SharedData {
+   teacherMarks?: TeacherMarksData | null;
    statistics: StatisticsType;
    revenueData: RevenueDataType;
    courseStatusDistribution: CourseStatusDistributionType;
@@ -85,6 +87,7 @@ const Dashboard = (props: DashboardProps) => {
    return (
       <div className="space-y-7">
          <Head title={frontend.dashboard} />
+         {props.teacherMarks && <TeacherMarks data={props.teacherMarks} />}
 
          {/* Statistics Cards */}
          <div
@@ -130,7 +133,7 @@ const Dashboard = (props: DashboardProps) => {
          {isAdmin && props.tuition ? (
             <TuitionOverview data={props.tuition} />
          ) : (
-            <WorkspaceSummary title="New enrollments in the last seven days" cards={false} entries={props.enrollmentActivity} />
+            !props.teacherMarks && <WorkspaceSummary title="New enrollments in the last seven days" cards={false} entries={props.enrollmentActivity} />
          )}
 
          {/* Revenue Chart - Full Width */}

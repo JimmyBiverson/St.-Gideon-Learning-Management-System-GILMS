@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\DashboardService;
+use App\Services\TeacherMarksDashboard;
 use App\Services\TuitionDashboard;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -14,7 +15,7 @@ class DashboardController extends Controller
         protected DashboardService $dashboardService,
     ) {}
 
-    public function index(TuitionDashboard $tuition)
+    public function index(TuitionDashboard $tuition, TeacherMarksDashboard $marks)
     {
         $user = Auth::user();
         $currentYear = Carbon::now()->year;
@@ -22,6 +23,10 @@ class DashboardController extends Controller
 
         if ($user->role === 'admin') {
             $data['tuition'] = $tuition->summary($user);
+        }
+
+        if ($user->role === 'instructor') {
+            $data['teacherMarks'] = $marks->summary($user, request());
         }
 
         return Inertia::render('dashboard/index', $data);
