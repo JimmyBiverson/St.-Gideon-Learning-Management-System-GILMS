@@ -173,6 +173,11 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     ])->assertUnprocessable()->assertJsonValidationErrors('marks_entry');
     expect(InstitutionAcademicMarkSubmission::where('student_id', $student->id)->count())->toBe(0);
     $this->actingAs($admin)->put($window, [...$dates, 'closes' => '2027-03-12T12:00'])->assertSessionHasNoErrors();
+    $this->artisan('school:remind-marks')->assertSuccessful();
+    $this->artisan('school:remind-marks')->assertSuccessful();
+    Notification::assertSentTo($teacher, CourseActivityNotification::class,
+        fn ($notice, $channels) => $notice->toArray($teacher)['title'] === 'Marks due within 24 hours'
+            && $channels === ['database', 'mail']);
     $this->actingAs($teacher)->post(route('school-academics.weighted-marks.save', $assignment), [
         'submit_sheet' => true, 'rows' => [
             ['student_id' => $student->id, 'code' => 'MOT', 'score' => 88, 'state' => 'completed'],
@@ -186,7 +191,8 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
             && $notice->toArray($admin)['title'] === 'Exam marks awaiting review');
     Notification::assertSentToTimes($examsOfficer, CourseActivityNotification::class, 1);
     Notification::assertNotSentTo([$bursar, $otherSchoolAdmin, $student], CourseActivityNotification::class);
-    Notification::assertSentToTimes($teacher, CourseActivityNotification::class, 1);
+    $this->artisan('school:remind-marks')->assertSuccessful();
+    Notification::assertSentToTimes($teacher, CourseActivityNotification::class, 2);
     $remind = route('school-academics.weighted-marks.remind-reviewers', $assignment);
     $this->actingAs($bursar)->post($remind)->assertForbidden();
     $fake = Notification::getFacadeRoot();
