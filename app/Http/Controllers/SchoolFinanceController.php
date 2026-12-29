@@ -88,6 +88,7 @@ class SchoolFinanceController extends Controller
                     'starts_on',
                     'ends_on',
                     'academic_year',
+                    'report_balance_limit_ugx',
                     'fee_clearance_percentage',
                     'online_exam_allowance',
                     'physical_results_locked',
@@ -315,6 +316,7 @@ class SchoolFinanceController extends Controller
         InstitutionRoleAccess $access,
     ): RedirectResponse {
         $data = $request->validate([
+            'report_balance_limit_ugx' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:999999999999'],
             'fee_clearance_percentage' => ['required', 'integer', 'min:0', 'max:100'],
             'online_exam_allowance' => ['required', 'integer', 'min:0', 'max:1000'],
             'physical_results_locked' => ['required', 'boolean'],
@@ -327,6 +329,8 @@ class SchoolFinanceController extends Controller
             ->findOrFail($period->id);
 
         $policy = [
+            'report_balance_limit_ugx' => array_key_exists('report_balance_limit_ugx', $data)
+                ? $data['report_balance_limit_ugx'] : $period->report_balance_limit_ugx,
             'fee_clearance_percentage' => $data['fee_clearance_percentage'],
             'online_exam_allowance' => $data['online_exam_allowance'],
             'physical_results_locked' => $data['physical_results_locked'],

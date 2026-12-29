@@ -97,7 +97,7 @@ class AcademicReportAccessService
             ]);
     }
 
-    /** @return array{balance_ugx: int, pending_ugx: int, charged_ugx: int, paid_ugx: int, paid_percentage: int, clearance_percentage: int, online_exam_allowance: int, financially_cleared: bool, digital_accessible: bool, physical_results_locked: bool, accessible: bool, exception_expires_at: string|null} */
+    /** @return array{balance_ugx: int, pending_ugx: int, charged_ugx: int, paid_ugx: int, paid_percentage: int, report_balance_limit_ugx: int|null, clearance_percentage: int, online_exam_allowance: int, financially_cleared: bool, digital_accessible: bool, physical_results_locked: bool, accessible: bool, exception_expires_at: string|null} */
     public function accessDecision(User $student, int $periodId): array
     {
         $institutionId = $this->institutionIdFor($student);
@@ -113,7 +113,10 @@ class AcademicReportAccessService
         $clearancePercentage = (int) ($individual->target ?? $period->fee_clearance_percentage);
         $individualHold = (bool) ($individual->held ?? false);
         $paidPercentage = $charged > 0 ? (int) floor(($paid * 100) / $charged) : 100;
-        $financiallyCleared = $charged === 0 || ($paid * 100) >= ($charged * $clearancePercentage);
+        $balanceLimit = $individual ? null : $period->report_balance_limit_ugx;
+        $financiallyCleared = $balanceLimit !== null
+            ? $balance <= $balanceLimit
+            : $charged === 0 || ($paid * 100) >= ($charged * $clearancePercentage);
         $eligibleGrants = ReportAccessRequest::query()
             ->where('institution_id', $institutionId)
             ->where('student_id', $student->id)
@@ -133,6 +136,7 @@ class AcademicReportAccessService
             'pending_ugx' => $statement['totals']['pending_ugx'],
             'charged_ugx' => $charged,
             'paid_ugx' => $paid,
+            'report_balance_limit_ugx' => $balanceLimit,
             'paid_percentage' => $paidPercentage,
             'clearance_percentage' => $clearancePercentage,
             'online_exam_allowance' => $individualHold ? 0 : $period->online_exam_allowance,

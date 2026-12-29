@@ -348,6 +348,14 @@ it('applies distinct tuition to enrolled classes and evaluates the same clearanc
         expect($decision['paid_percentage'])->toBe(80)
             ->and($decision['balance_ugx'])->toBe($balance)
             ->and($decision['financially_cleared'])->toBeTrue();
+        $policyUrl = route('school-academics.periods.access-policy.update', $period);
+        $settings = ['fee_clearance_percentage' => 80, 'online_exam_allowance' => 0, 'physical_results_locked' => false];
+        $this->put($policyUrl, [...$settings, 'report_balance_limit_ugx' => $balance - 1])->assertSessionHasNoErrors();
+        $access = app(\App\Services\AcademicReportAccessService::class);
+        expect($access->accessDecision($student, $period->id)['accessible'])->toBeFalse();
+        $this->put($policyUrl, [...$settings, 'report_balance_limit_ugx' => $balance])->assertSessionHasNoErrors();
+        expect($access->accessDecision($student, $period->id)['accessible'])->toBeTrue();
+        $this->put($policyUrl, [...$settings, 'report_balance_limit_ugx' => null])->assertSessionHasNoErrors();
     }
 
     $this->get(route('school-academics.index'))->assertInertia(fn ($page) => $page

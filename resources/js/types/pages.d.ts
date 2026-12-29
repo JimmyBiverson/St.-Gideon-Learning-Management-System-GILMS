@@ -119,6 +119,9 @@ interface StudentAcademicReportOverview {
       balance_ugx: number;
       pending_ugx: number;
       accessible: boolean;
+      report_balance_limit_ugx?: number | null;
+      individual_hold?: boolean;
+      physical_results_locked?: boolean;
       exception_expires_at: string | null;
    };
 }

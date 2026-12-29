@@ -39,6 +39,7 @@ interface ReportPageProps extends SharedData {
       pending_ugx: number;
       accessible: boolean;
       paid_percentage: number;
+      report_balance_limit_ugx: number | null;
       clearance_percentage: number;
       financially_cleared: boolean;
       physical_results_locked: boolean;
@@ -144,9 +145,11 @@ const Report = ({ report, presentation, access, pendingRequest }: ReportPageProp
                            <p className="mt-1 text-sm">
                               {access.individual_hold ? 'The finance office has placed your results on hold for this period.' : access.physical_results_locked
                                  ? 'Physical exam results are currently hidden by the bursar. This control is separate from your fee balance.'
+                                 : access.report_balance_limit_ugx != null
+                                   ? 'Your report is ready. Reduce your balance to UGX ' + access.report_balance_limit_ugx.toLocaleString() + ' or less. Contact the bursar for help.'
                                  : `The report is published, but viewing it requires at least ${access.clearance_percentage}% of period fees to be verified as paid.`}
                            </p>
-                           {!access.financially_cleared && (
+                           {!access.financially_cleared && access.report_balance_limit_ugx == null && (
                               <p className="mt-3 text-sm">
                                  Verified fees paid: {access.paid_percentage}% of the required {access.clearance_percentage}%.
                                  The statement remains unchanged if temporary digital access is granted.

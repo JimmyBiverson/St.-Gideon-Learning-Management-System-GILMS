@@ -20,6 +20,7 @@ type PeriodOption = {
    starts_on: string;
    ends_on: string;
    academic_year?: string | null;
+   report_balance_limit_ugx: number | null;
    fee_clearance_percentage: number;
    online_exam_allowance: number;
    physical_results_locked: boolean;
@@ -449,6 +450,7 @@ function AccessRequestDecision({
 
 function PeriodAccessPolicy({ period }: { period: PeriodOption }) {
    const form = useForm({
+      report_balance_limit_ugx: String(period.report_balance_limit_ugx ?? ''),
       fee_clearance_percentage: String(period.fee_clearance_percentage),
       online_exam_allowance: String(period.online_exam_allowance),
       physical_results_locked: period.physical_results_locked,
@@ -466,9 +468,16 @@ function PeriodAccessPolicy({ period }: { period: PeriodOption }) {
          }}
       >
          <div className="space-y-2">
+            <Label>Maximum unpaid fees (UGX)
+               <Input type="number" min="0" step="1" placeholder="Use percentage below"
+                  value={form.data.report_balance_limit_ugx}
+                  onChange={event => form.setData('report_balance_limit_ugx', event.target.value)} />
+            </Label>
+            <InputError message={form.errors.report_balance_limit_ugx} />
             <Label htmlFor={`clearance-${period.id}`}>Verified fees required</Label>
             <div className="flex items-center gap-2">
                <Input
+                  disabled={form.data.report_balance_limit_ugx !== ''}
                   id={`clearance-${period.id}`}
                   type="number"
                   min="0"
@@ -755,7 +764,7 @@ const SchoolWorkspace = (props: SchoolWorkspaceProps) => {
          {can('finance.access-policy.manage') && <Card className="border border-border/70 p-5">
             <SectionHeading
                title="Term fee rule"
-               description="Choose a term and set the verified-fee percentage learners need to open their published reports."
+               description="Set a maximum balance or a verified payment percentage. Use 100% for full payment or 0% for unrestricted fee access. Individual policies take priority."
             />
             <div className="mt-3">
                {periods.length > 0 && <label className="grid max-w-md gap-1 text-sm">Academic period
