@@ -166,6 +166,9 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     $this->actingAs($teacher)->putJson($window, $dates)->assertForbidden();
     $this->actingAs($admin)->putJson($window, [...$dates, 'closes' => $dates['opens']])->assertUnprocessable();
     $this->put($window, $dates)->assertSessionHasNoErrors();
+    $this->actingAs($teacher)->get(route('school-academics.reports.index'))->assertInertia(fn ($page) => $page
+        ->where('examAssignments.0.period_id', $period->id)
+        ->where('examAssignments.0.marksRestriction', $period->fresh()->marksRestriction()));
     $this->actingAs($teacher)->postJson(route('school-academics.weighted-marks.save', $assignment), [
         'submit_sheet' => false, 'rows' => [
             ['student_id' => $student->id, 'code' => 'MOT', 'score' => 0, 'state' => 'completed'],

@@ -79,7 +79,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::storePeriod
- * @see app/Http/Controllers/SchoolFinanceController.php:135
+ * @see app/Http/Controllers/SchoolFinanceController.php:138
  * @route '/dashboard/school-academics/periods'
  */
 export const storePeriod = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -94,7 +94,7 @@ storePeriod.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::storePeriod
- * @see app/Http/Controllers/SchoolFinanceController.php:135
+ * @see app/Http/Controllers/SchoolFinanceController.php:138
  * @route '/dashboard/school-academics/periods'
  */
 storePeriod.url = (options?: RouteQueryOptions) => {
@@ -103,7 +103,7 @@ storePeriod.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::storePeriod
- * @see app/Http/Controllers/SchoolFinanceController.php:135
+ * @see app/Http/Controllers/SchoolFinanceController.php:138
  * @route '/dashboard/school-academics/periods'
  */
 storePeriod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -113,7 +113,7 @@ storePeriod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\SchoolFinanceController::storePeriod
- * @see app/Http/Controllers/SchoolFinanceController.php:135
+ * @see app/Http/Controllers/SchoolFinanceController.php:138
  * @route '/dashboard/school-academics/periods'
  */
     const storePeriodForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -123,7 +123,7 @@ storePeriod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\SchoolFinanceController::storePeriod
- * @see app/Http/Controllers/SchoolFinanceController.php:135
+ * @see app/Http/Controllers/SchoolFinanceController.php:138
  * @route '/dashboard/school-academics/periods'
  */
         storePeriodForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -134,7 +134,7 @@ storePeriod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     storePeriod.form = storePeriodForm
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::updatePeriod
- * @see app/Http/Controllers/SchoolFinanceController.php:210
+ * @see app/Http/Controllers/SchoolFinanceController.php:236
  * @route '/dashboard/school-academics/periods/{period}'
  */
 export const updatePeriod = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -149,7 +149,7 @@ updatePeriod.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::updatePeriod
- * @see app/Http/Controllers/SchoolFinanceController.php:210
+ * @see app/Http/Controllers/SchoolFinanceController.php:236
  * @route '/dashboard/school-academics/periods/{period}'
  */
 updatePeriod.url = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -182,7 +182,7 @@ updatePeriod.url = (args: { period: number | { id: number } } | [period: number 
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::updatePeriod
- * @see app/Http/Controllers/SchoolFinanceController.php:210
+ * @see app/Http/Controllers/SchoolFinanceController.php:236
  * @route '/dashboard/school-academics/periods/{period}'
  */
 updatePeriod.put = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -192,7 +192,7 @@ updatePeriod.put = (args: { period: number | { id: number } } | [period: number 
 
     /**
 * @see \App\Http\Controllers\SchoolFinanceController::updatePeriod
- * @see app/Http/Controllers/SchoolFinanceController.php:210
+ * @see app/Http/Controllers/SchoolFinanceController.php:236
  * @route '/dashboard/school-academics/periods/{period}'
  */
     const updatePeriodForm = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -207,7 +207,7 @@ updatePeriod.put = (args: { period: number | { id: number } } | [period: number 
 
             /**
 * @see \App\Http\Controllers\SchoolFinanceController::updatePeriod
- * @see app/Http/Controllers/SchoolFinanceController.php:210
+ * @see app/Http/Controllers/SchoolFinanceController.php:236
  * @route '/dashboard/school-academics/periods/{period}'
  */
         updatePeriodForm.put = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -222,8 +222,97 @@ updatePeriod.put = (args: { period: number | { id: number } } | [period: number 
     
     updatePeriod.form = updatePeriodForm
 /**
+* @see \App\Http\Controllers\SchoolFinanceController::marksWindow
+ * @see app/Http/Controllers/SchoolFinanceController.php:213
+ * @route '/dashboard/school-academics/periods/{period}/marks-window'
+ */
+export const marksWindow = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+    url: marksWindow.url(args, options),
+    method: 'put',
+})
+
+marksWindow.definition = {
+    methods: ["put"],
+    url: '/dashboard/school-academics/periods/{period}/marks-window',
+} satisfies RouteDefinition<["put"]>
+
+/**
+* @see \App\Http\Controllers\SchoolFinanceController::marksWindow
+ * @see app/Http/Controllers/SchoolFinanceController.php:213
+ * @route '/dashboard/school-academics/periods/{period}/marks-window'
+ */
+marksWindow.url = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { period: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { period: args.id }
+        }
+    
+    if (Array.isArray(args)) {
+        args = {
+                    period: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        period: typeof args.period === 'object'
+                ? args.period.id
+                : args.period,
+                }
+
+    return marksWindow.definition.url
+            .replace('{period}', parsedArgs.period.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\SchoolFinanceController::marksWindow
+ * @see app/Http/Controllers/SchoolFinanceController.php:213
+ * @route '/dashboard/school-academics/periods/{period}/marks-window'
+ */
+marksWindow.put = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
+    url: marksWindow.url(args, options),
+    method: 'put',
+})
+
+    /**
+* @see \App\Http\Controllers\SchoolFinanceController::marksWindow
+ * @see app/Http/Controllers/SchoolFinanceController.php:213
+ * @route '/dashboard/school-academics/periods/{period}/marks-window'
+ */
+    const marksWindowForm = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: marksWindow.url(args, {
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'PUT',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\SchoolFinanceController::marksWindow
+ * @see app/Http/Controllers/SchoolFinanceController.php:213
+ * @route '/dashboard/school-academics/periods/{period}/marks-window'
+ */
+        marksWindowForm.put = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: marksWindow.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'PUT',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    marksWindow.form = marksWindowForm
+/**
 * @see \App\Http\Controllers\SchoolFinanceController::deletePeriod
- * @see app/Http/Controllers/SchoolFinanceController.php:244
+ * @see app/Http/Controllers/SchoolFinanceController.php:270
  * @route '/dashboard/school-academics/periods/{period}'
  */
 export const deletePeriod = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -238,7 +327,7 @@ deletePeriod.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::deletePeriod
- * @see app/Http/Controllers/SchoolFinanceController.php:244
+ * @see app/Http/Controllers/SchoolFinanceController.php:270
  * @route '/dashboard/school-academics/periods/{period}'
  */
 deletePeriod.url = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -271,7 +360,7 @@ deletePeriod.url = (args: { period: number | { id: number } } | [period: number 
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::deletePeriod
- * @see app/Http/Controllers/SchoolFinanceController.php:244
+ * @see app/Http/Controllers/SchoolFinanceController.php:270
  * @route '/dashboard/school-academics/periods/{period}'
  */
 deletePeriod.delete = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -281,7 +370,7 @@ deletePeriod.delete = (args: { period: number | { id: number } } | [period: numb
 
     /**
 * @see \App\Http\Controllers\SchoolFinanceController::deletePeriod
- * @see app/Http/Controllers/SchoolFinanceController.php:244
+ * @see app/Http/Controllers/SchoolFinanceController.php:270
  * @route '/dashboard/school-academics/periods/{period}'
  */
     const deletePeriodForm = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -296,7 +385,7 @@ deletePeriod.delete = (args: { period: number | { id: number } } | [period: numb
 
             /**
 * @see \App\Http\Controllers\SchoolFinanceController::deletePeriod
- * @see app/Http/Controllers/SchoolFinanceController.php:244
+ * @see app/Http/Controllers/SchoolFinanceController.php:270
  * @route '/dashboard/school-academics/periods/{period}'
  */
         deletePeriodForm.delete = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -312,7 +401,7 @@ deletePeriod.delete = (args: { period: number | { id: number } } | [period: numb
     deletePeriod.form = deletePeriodForm
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::updateAccessPolicy
- * @see app/Http/Controllers/SchoolFinanceController.php:287
+ * @see app/Http/Controllers/SchoolFinanceController.php:313
  * @route '/dashboard/school-academics/periods/{period}/access-policy'
  */
 export const updateAccessPolicy = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -327,7 +416,7 @@ updateAccessPolicy.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::updateAccessPolicy
- * @see app/Http/Controllers/SchoolFinanceController.php:287
+ * @see app/Http/Controllers/SchoolFinanceController.php:313
  * @route '/dashboard/school-academics/periods/{period}/access-policy'
  */
 updateAccessPolicy.url = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -360,7 +449,7 @@ updateAccessPolicy.url = (args: { period: number | { id: number } } | [period: n
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::updateAccessPolicy
- * @see app/Http/Controllers/SchoolFinanceController.php:287
+ * @see app/Http/Controllers/SchoolFinanceController.php:313
  * @route '/dashboard/school-academics/periods/{period}/access-policy'
  */
 updateAccessPolicy.put = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -370,7 +459,7 @@ updateAccessPolicy.put = (args: { period: number | { id: number } } | [period: n
 
     /**
 * @see \App\Http\Controllers\SchoolFinanceController::updateAccessPolicy
- * @see app/Http/Controllers/SchoolFinanceController.php:287
+ * @see app/Http/Controllers/SchoolFinanceController.php:313
  * @route '/dashboard/school-academics/periods/{period}/access-policy'
  */
     const updateAccessPolicyForm = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -385,7 +474,7 @@ updateAccessPolicy.put = (args: { period: number | { id: number } } | [period: n
 
             /**
 * @see \App\Http\Controllers\SchoolFinanceController::updateAccessPolicy
- * @see app/Http/Controllers/SchoolFinanceController.php:287
+ * @see app/Http/Controllers/SchoolFinanceController.php:313
  * @route '/dashboard/school-academics/periods/{period}/access-policy'
  */
         updateAccessPolicyForm.put = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -401,7 +490,7 @@ updateAccessPolicy.put = (args: { period: number | { id: number } } | [period: n
     updateAccessPolicy.form = updateAccessPolicyForm
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::updateIndividualPolicy
- * @see app/Http/Controllers/SchoolFinanceController.php:324
+ * @see app/Http/Controllers/SchoolFinanceController.php:353
  * @route '/dashboard/school-academics/periods/{period}/individual-policy'
  */
 export const updateIndividualPolicy = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -416,7 +505,7 @@ updateIndividualPolicy.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::updateIndividualPolicy
- * @see app/Http/Controllers/SchoolFinanceController.php:324
+ * @see app/Http/Controllers/SchoolFinanceController.php:353
  * @route '/dashboard/school-academics/periods/{period}/individual-policy'
  */
 updateIndividualPolicy.url = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -449,7 +538,7 @@ updateIndividualPolicy.url = (args: { period: number | { id: number } } | [perio
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::updateIndividualPolicy
- * @see app/Http/Controllers/SchoolFinanceController.php:324
+ * @see app/Http/Controllers/SchoolFinanceController.php:353
  * @route '/dashboard/school-academics/periods/{period}/individual-policy'
  */
 updateIndividualPolicy.put = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -459,7 +548,7 @@ updateIndividualPolicy.put = (args: { period: number | { id: number } } | [perio
 
     /**
 * @see \App\Http\Controllers\SchoolFinanceController::updateIndividualPolicy
- * @see app/Http/Controllers/SchoolFinanceController.php:324
+ * @see app/Http/Controllers/SchoolFinanceController.php:353
  * @route '/dashboard/school-academics/periods/{period}/individual-policy'
  */
     const updateIndividualPolicyForm = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -474,7 +563,7 @@ updateIndividualPolicy.put = (args: { period: number | { id: number } } | [perio
 
             /**
 * @see \App\Http\Controllers\SchoolFinanceController::updateIndividualPolicy
- * @see app/Http/Controllers/SchoolFinanceController.php:324
+ * @see app/Http/Controllers/SchoolFinanceController.php:353
  * @route '/dashboard/school-academics/periods/{period}/individual-policy'
  */
         updateIndividualPolicyForm.put = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -490,7 +579,7 @@ updateIndividualPolicy.put = (args: { period: number | { id: number } } | [perio
     updateIndividualPolicy.form = updateIndividualPolicyForm
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::grantTemporaryAccess
- * @see app/Http/Controllers/SchoolFinanceController.php:361
+ * @see app/Http/Controllers/SchoolFinanceController.php:390
  * @route '/dashboard/school-academics/access-grants'
  */
 export const grantTemporaryAccess = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -505,7 +594,7 @@ grantTemporaryAccess.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::grantTemporaryAccess
- * @see app/Http/Controllers/SchoolFinanceController.php:361
+ * @see app/Http/Controllers/SchoolFinanceController.php:390
  * @route '/dashboard/school-academics/access-grants'
  */
 grantTemporaryAccess.url = (options?: RouteQueryOptions) => {
@@ -514,7 +603,7 @@ grantTemporaryAccess.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::grantTemporaryAccess
- * @see app/Http/Controllers/SchoolFinanceController.php:361
+ * @see app/Http/Controllers/SchoolFinanceController.php:390
  * @route '/dashboard/school-academics/access-grants'
  */
 grantTemporaryAccess.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -524,7 +613,7 @@ grantTemporaryAccess.post = (options?: RouteQueryOptions): RouteDefinition<'post
 
     /**
 * @see \App\Http\Controllers\SchoolFinanceController::grantTemporaryAccess
- * @see app/Http/Controllers/SchoolFinanceController.php:361
+ * @see app/Http/Controllers/SchoolFinanceController.php:390
  * @route '/dashboard/school-academics/access-grants'
  */
     const grantTemporaryAccessForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -534,7 +623,7 @@ grantTemporaryAccess.post = (options?: RouteQueryOptions): RouteDefinition<'post
 
             /**
 * @see \App\Http\Controllers\SchoolFinanceController::grantTemporaryAccess
- * @see app/Http/Controllers/SchoolFinanceController.php:361
+ * @see app/Http/Controllers/SchoolFinanceController.php:390
  * @route '/dashboard/school-academics/access-grants'
  */
         grantTemporaryAccessForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -545,7 +634,7 @@ grantTemporaryAccess.post = (options?: RouteQueryOptions): RouteDefinition<'post
     grantTemporaryAccess.form = grantTemporaryAccessForm
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::storeCharge
- * @see app/Http/Controllers/SchoolFinanceController.php:418
+ * @see app/Http/Controllers/SchoolFinanceController.php:447
  * @route '/dashboard/school-academics/charges'
  */
 export const storeCharge = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -560,7 +649,7 @@ storeCharge.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::storeCharge
- * @see app/Http/Controllers/SchoolFinanceController.php:418
+ * @see app/Http/Controllers/SchoolFinanceController.php:447
  * @route '/dashboard/school-academics/charges'
  */
 storeCharge.url = (options?: RouteQueryOptions) => {
@@ -569,7 +658,7 @@ storeCharge.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::storeCharge
- * @see app/Http/Controllers/SchoolFinanceController.php:418
+ * @see app/Http/Controllers/SchoolFinanceController.php:447
  * @route '/dashboard/school-academics/charges'
  */
 storeCharge.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -579,7 +668,7 @@ storeCharge.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\SchoolFinanceController::storeCharge
- * @see app/Http/Controllers/SchoolFinanceController.php:418
+ * @see app/Http/Controllers/SchoolFinanceController.php:447
  * @route '/dashboard/school-academics/charges'
  */
     const storeChargeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -589,7 +678,7 @@ storeCharge.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\SchoolFinanceController::storeCharge
- * @see app/Http/Controllers/SchoolFinanceController.php:418
+ * @see app/Http/Controllers/SchoolFinanceController.php:447
  * @route '/dashboard/school-academics/charges'
  */
         storeChargeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -600,7 +689,7 @@ storeCharge.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     storeCharge.form = storeChargeForm
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::storeClassTuition
- * @see app/Http/Controllers/SchoolFinanceController.php:395
+ * @see app/Http/Controllers/SchoolFinanceController.php:424
  * @route '/dashboard/school-academics/class-tuition'
  */
 export const storeClassTuition = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -615,7 +704,7 @@ storeClassTuition.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::storeClassTuition
- * @see app/Http/Controllers/SchoolFinanceController.php:395
+ * @see app/Http/Controllers/SchoolFinanceController.php:424
  * @route '/dashboard/school-academics/class-tuition'
  */
 storeClassTuition.url = (options?: RouteQueryOptions) => {
@@ -624,7 +713,7 @@ storeClassTuition.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::storeClassTuition
- * @see app/Http/Controllers/SchoolFinanceController.php:395
+ * @see app/Http/Controllers/SchoolFinanceController.php:424
  * @route '/dashboard/school-academics/class-tuition'
  */
 storeClassTuition.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -634,7 +723,7 @@ storeClassTuition.post = (options?: RouteQueryOptions): RouteDefinition<'post'> 
 
     /**
 * @see \App\Http\Controllers\SchoolFinanceController::storeClassTuition
- * @see app/Http/Controllers/SchoolFinanceController.php:395
+ * @see app/Http/Controllers/SchoolFinanceController.php:424
  * @route '/dashboard/school-academics/class-tuition'
  */
     const storeClassTuitionForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -644,7 +733,7 @@ storeClassTuition.post = (options?: RouteQueryOptions): RouteDefinition<'post'> 
 
             /**
 * @see \App\Http\Controllers\SchoolFinanceController::storeClassTuition
- * @see app/Http/Controllers/SchoolFinanceController.php:395
+ * @see app/Http/Controllers/SchoolFinanceController.php:424
  * @route '/dashboard/school-academics/class-tuition'
  */
         storeClassTuitionForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -655,7 +744,7 @@ storeClassTuition.post = (options?: RouteQueryOptions): RouteDefinition<'post'> 
     storeClassTuition.form = storeClassTuitionForm
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::storePayment
- * @see app/Http/Controllers/SchoolFinanceController.php:469
+ * @see app/Http/Controllers/SchoolFinanceController.php:498
  * @route '/dashboard/school-academics/payments'
  */
 export const storePayment = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -670,7 +759,7 @@ storePayment.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::storePayment
- * @see app/Http/Controllers/SchoolFinanceController.php:469
+ * @see app/Http/Controllers/SchoolFinanceController.php:498
  * @route '/dashboard/school-academics/payments'
  */
 storePayment.url = (options?: RouteQueryOptions) => {
@@ -679,7 +768,7 @@ storePayment.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::storePayment
- * @see app/Http/Controllers/SchoolFinanceController.php:469
+ * @see app/Http/Controllers/SchoolFinanceController.php:498
  * @route '/dashboard/school-academics/payments'
  */
 storePayment.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -689,7 +778,7 @@ storePayment.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\SchoolFinanceController::storePayment
- * @see app/Http/Controllers/SchoolFinanceController.php:469
+ * @see app/Http/Controllers/SchoolFinanceController.php:498
  * @route '/dashboard/school-academics/payments'
  */
     const storePaymentForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -699,7 +788,7 @@ storePayment.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\SchoolFinanceController::storePayment
- * @see app/Http/Controllers/SchoolFinanceController.php:469
+ * @see app/Http/Controllers/SchoolFinanceController.php:498
  * @route '/dashboard/school-academics/payments'
  */
         storePaymentForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -710,7 +799,7 @@ storePayment.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     storePayment.form = storePaymentForm
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::paymentSummary
- * @see app/Http/Controllers/SchoolFinanceController.php:453
+ * @see app/Http/Controllers/SchoolFinanceController.php:482
  * @route '/dashboard/school-academics/payments/summary'
  */
 export const paymentSummary = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -725,7 +814,7 @@ paymentSummary.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::paymentSummary
- * @see app/Http/Controllers/SchoolFinanceController.php:453
+ * @see app/Http/Controllers/SchoolFinanceController.php:482
  * @route '/dashboard/school-academics/payments/summary'
  */
 paymentSummary.url = (options?: RouteQueryOptions) => {
@@ -734,7 +823,7 @@ paymentSummary.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::paymentSummary
- * @see app/Http/Controllers/SchoolFinanceController.php:453
+ * @see app/Http/Controllers/SchoolFinanceController.php:482
  * @route '/dashboard/school-academics/payments/summary'
  */
 paymentSummary.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -743,7 +832,7 @@ paymentSummary.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::paymentSummary
- * @see app/Http/Controllers/SchoolFinanceController.php:453
+ * @see app/Http/Controllers/SchoolFinanceController.php:482
  * @route '/dashboard/school-academics/payments/summary'
  */
 paymentSummary.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -753,7 +842,7 @@ paymentSummary.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => 
 
     /**
 * @see \App\Http\Controllers\SchoolFinanceController::paymentSummary
- * @see app/Http/Controllers/SchoolFinanceController.php:453
+ * @see app/Http/Controllers/SchoolFinanceController.php:482
  * @route '/dashboard/school-academics/payments/summary'
  */
     const paymentSummaryForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -763,7 +852,7 @@ paymentSummary.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => 
 
             /**
 * @see \App\Http\Controllers\SchoolFinanceController::paymentSummary
- * @see app/Http/Controllers/SchoolFinanceController.php:453
+ * @see app/Http/Controllers/SchoolFinanceController.php:482
  * @route '/dashboard/school-academics/payments/summary'
  */
         paymentSummaryForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -772,7 +861,7 @@ paymentSummary.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => 
         })
             /**
 * @see \App\Http\Controllers\SchoolFinanceController::paymentSummary
- * @see app/Http/Controllers/SchoolFinanceController.php:453
+ * @see app/Http/Controllers/SchoolFinanceController.php:482
  * @route '/dashboard/school-academics/payments/summary'
  */
         paymentSummaryForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -788,7 +877,7 @@ paymentSummary.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => 
     paymentSummary.form = paymentSummaryForm
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::confirmPayment
- * @see app/Http/Controllers/SchoolFinanceController.php:512
+ * @see app/Http/Controllers/SchoolFinanceController.php:541
  * @route '/dashboard/school-academics/payments/{payment}/confirm'
  */
 export const confirmPayment = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -803,7 +892,7 @@ confirmPayment.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::confirmPayment
- * @see app/Http/Controllers/SchoolFinanceController.php:512
+ * @see app/Http/Controllers/SchoolFinanceController.php:541
  * @route '/dashboard/school-academics/payments/{payment}/confirm'
  */
 confirmPayment.url = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -836,7 +925,7 @@ confirmPayment.url = (args: { payment: number | { id: number } } | [payment: num
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::confirmPayment
- * @see app/Http/Controllers/SchoolFinanceController.php:512
+ * @see app/Http/Controllers/SchoolFinanceController.php:541
  * @route '/dashboard/school-academics/payments/{payment}/confirm'
  */
 confirmPayment.post = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -846,7 +935,7 @@ confirmPayment.post = (args: { payment: number | { id: number } } | [payment: nu
 
     /**
 * @see \App\Http\Controllers\SchoolFinanceController::confirmPayment
- * @see app/Http/Controllers/SchoolFinanceController.php:512
+ * @see app/Http/Controllers/SchoolFinanceController.php:541
  * @route '/dashboard/school-academics/payments/{payment}/confirm'
  */
     const confirmPaymentForm = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -856,7 +945,7 @@ confirmPayment.post = (args: { payment: number | { id: number } } | [payment: nu
 
             /**
 * @see \App\Http\Controllers\SchoolFinanceController::confirmPayment
- * @see app/Http/Controllers/SchoolFinanceController.php:512
+ * @see app/Http/Controllers/SchoolFinanceController.php:541
  * @route '/dashboard/school-academics/payments/{payment}/confirm'
  */
         confirmPaymentForm.post = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -867,7 +956,7 @@ confirmPayment.post = (args: { payment: number | { id: number } } | [payment: nu
     confirmPayment.form = confirmPaymentForm
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::reversePayment
- * @see app/Http/Controllers/SchoolFinanceController.php:519
+ * @see app/Http/Controllers/SchoolFinanceController.php:548
  * @route '/dashboard/school-academics/payments/{payment}/reverse'
  */
 export const reversePayment = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -882,7 +971,7 @@ reversePayment.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::reversePayment
- * @see app/Http/Controllers/SchoolFinanceController.php:519
+ * @see app/Http/Controllers/SchoolFinanceController.php:548
  * @route '/dashboard/school-academics/payments/{payment}/reverse'
  */
 reversePayment.url = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -915,7 +1004,7 @@ reversePayment.url = (args: { payment: number | { id: number } } | [payment: num
 
 /**
 * @see \App\Http\Controllers\SchoolFinanceController::reversePayment
- * @see app/Http/Controllers/SchoolFinanceController.php:519
+ * @see app/Http/Controllers/SchoolFinanceController.php:548
  * @route '/dashboard/school-academics/payments/{payment}/reverse'
  */
 reversePayment.post = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -925,7 +1014,7 @@ reversePayment.post = (args: { payment: number | { id: number } } | [payment: nu
 
     /**
 * @see \App\Http\Controllers\SchoolFinanceController::reversePayment
- * @see app/Http/Controllers/SchoolFinanceController.php:519
+ * @see app/Http/Controllers/SchoolFinanceController.php:548
  * @route '/dashboard/school-academics/payments/{payment}/reverse'
  */
     const reversePaymentForm = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -935,7 +1024,7 @@ reversePayment.post = (args: { payment: number | { id: number } } | [payment: nu
 
             /**
 * @see \App\Http\Controllers\SchoolFinanceController::reversePayment
- * @see app/Http/Controllers/SchoolFinanceController.php:519
+ * @see app/Http/Controllers/SchoolFinanceController.php:548
  * @route '/dashboard/school-academics/payments/{payment}/reverse'
  */
         reversePaymentForm.post = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -944,6 +1033,6 @@ reversePayment.post = (args: { payment: number | { id: number } } | [payment: nu
         })
     
     reversePayment.form = reversePaymentForm
-const SchoolFinanceController = { index, storePeriod, updatePeriod, deletePeriod, updateAccessPolicy, updateIndividualPolicy, grantTemporaryAccess, storeCharge, storeClassTuition, storePayment, paymentSummary, confirmPayment, reversePayment }
+const SchoolFinanceController = { index, storePeriod, updatePeriod, marksWindow, deletePeriod, updateAccessPolicy, updateIndividualPolicy, grantTemporaryAccess, storeCharge, storeClassTuition, storePayment, paymentSummary, confirmPayment, reversePayment }
 
 export default SchoolFinanceController

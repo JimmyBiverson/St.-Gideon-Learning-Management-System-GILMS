@@ -31,7 +31,7 @@ type Mark = {
 
 type Learner = { id: number; name: string; email: string; admission: string | null; submissions: Mark[] };
 type PhysicalExam = { id: number; title: string; maximum_score: string; assessment_code?: string | null; scheduled_on?: string | null; instructions?: string | null };
-type ExamAssignment = { marksRestriction?: string | null; id: number; label: string; teacher_id: number; physical_exams: PhysicalExam[]; assessments: AssessmentPolicy['assessments'] };
+type ExamAssignment = { period_id: number; marksRestriction?: string | null; id: number; label: string; teacher_id: number; physical_exams: PhysicalExam[]; assessments: AssessmentPolicy['assessments'] };
 
 export type Assignment = {
    id: number;
@@ -205,7 +205,7 @@ function PhysicalExamSetup({ choices, assignmentId, markableIds, onChooseSubject
 
    return <Card id="physical-exams" className="scroll-mt-24 space-y-3 p-5">
       <h2 className="font-semibold">Physical exams</h2>
-      <p className="text-sm text-muted-foreground">Select the subject the school assigned to you. The list shows the subject first, followed by the class and term.</p>
+      <p className="text-sm text-muted-foreground">Choose a subject to see its class list and marks.</p>
       {choices.length === 0 ? <p className="text-sm text-muted-foreground">Set up an active teaching assignment in Academic rosters before creating an exam.</p>
       : <form className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_2fr_1fr_auto]" onSubmit={event => {
          event.preventDefault();
@@ -530,9 +530,11 @@ const SchoolReports = (props: SchoolReportsProps) => {
    const [assignmentId, setAssignmentId] = useState(assignments[0]?.id.toString() ?? '');
    const [studentId, setStudentId] = useState('');
    const [selectedReview, setSelectedReview] = useState<number[]>([]);
+   const currentChoices = props.examAssignments.filter(row => row.period_id === page.props.institutionContext?.activePeriod?.id);
+   const defaultChoice = currentChoices.length === 1 ? currentChoices[0] : assignments.length === 1 ? assignments[0] : null;
    const [sheet, setSheet] = useRemember({
       ...props.initialSheet,
-      assignment: props.initialSheet.assignment || (assignments.length === 1 ? String(assignments[0].id) : ''),
+      assignment: props.initialSheet.assignment || (defaultChoice ? String(defaultChoice.id) : ''),
    }, `SchoolReportsSheet:${page.props.institutionContext?.id ?? ''}`);
    const [focusRequest, requestFocus] = useState(0);
    const selectedMarksAssignment = assignments.find(row => String(row.id) === sheet.assignment);
@@ -734,6 +736,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
          {['admin', 'instructor'].includes(page.props.auth.user.role) && <Button asChild variant="outline" size="sm">
             <Link href="/dashboard/exams?exam_type=physical">Back to Manage Exams</Link>
          </Button>}
+         {can('reports.submit') && !assignments.length && <p className="rounded-lg border p-4 text-sm">Ask your administrator to assign a subject and class before entering marks.</p>}
          {can('reports.submit') && assignments.length > 0 &&
             <PhysicalExamSetup choices={props.examAssignments} assignmentId={sheet.assignment} markableIds={assignments.map(row => row.id)}
                onChooseSubject={assignment => selectSheet(assignment, '')} onSelect={(assignment, exam) => {

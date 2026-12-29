@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveGradingScale
- * @see app/Http/Controllers/SchoolReportController.php:373
+ * @see app/Http/Controllers/SchoolReportController.php:375
  * @route '/dashboard/school-academics/periods/{period}/grading-scale'
  */
 export const saveGradingScale = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -16,7 +16,7 @@ saveGradingScale.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveGradingScale
- * @see app/Http/Controllers/SchoolReportController.php:373
+ * @see app/Http/Controllers/SchoolReportController.php:375
  * @route '/dashboard/school-academics/periods/{period}/grading-scale'
  */
 saveGradingScale.url = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -49,7 +49,7 @@ saveGradingScale.url = (args: { period: number | { id: number } } | [period: num
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveGradingScale
- * @see app/Http/Controllers/SchoolReportController.php:373
+ * @see app/Http/Controllers/SchoolReportController.php:375
  * @route '/dashboard/school-academics/periods/{period}/grading-scale'
  */
 saveGradingScale.put = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -59,7 +59,7 @@ saveGradingScale.put = (args: { period: number | { id: number } } | [period: num
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::saveGradingScale
- * @see app/Http/Controllers/SchoolReportController.php:373
+ * @see app/Http/Controllers/SchoolReportController.php:375
  * @route '/dashboard/school-academics/periods/{period}/grading-scale'
  */
     const saveGradingScaleForm = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -74,7 +74,7 @@ saveGradingScale.put = (args: { period: number | { id: number } } | [period: num
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::saveGradingScale
- * @see app/Http/Controllers/SchoolReportController.php:373
+ * @see app/Http/Controllers/SchoolReportController.php:375
  * @route '/dashboard/school-academics/periods/{period}/grading-scale'
  */
         saveGradingScaleForm.put = (args: { period: number | { id: number } } | [period: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -90,7 +90,7 @@ saveGradingScale.put = (args: { period: number | { id: number } } | [period: num
     saveGradingScale.form = saveGradingScaleForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveSchoolGradingScale
- * @see app/Http/Controllers/SchoolReportController.php:419
+ * @see app/Http/Controllers/SchoolReportController.php:421
  * @route '/dashboard/school-academics/grading-scale'
  */
 export const saveSchoolGradingScale = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -105,7 +105,7 @@ saveSchoolGradingScale.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveSchoolGradingScale
- * @see app/Http/Controllers/SchoolReportController.php:419
+ * @see app/Http/Controllers/SchoolReportController.php:421
  * @route '/dashboard/school-academics/grading-scale'
  */
 saveSchoolGradingScale.url = (options?: RouteQueryOptions) => {
@@ -114,7 +114,7 @@ saveSchoolGradingScale.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveSchoolGradingScale
- * @see app/Http/Controllers/SchoolReportController.php:419
+ * @see app/Http/Controllers/SchoolReportController.php:421
  * @route '/dashboard/school-academics/grading-scale'
  */
 saveSchoolGradingScale.put = (options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -124,7 +124,7 @@ saveSchoolGradingScale.put = (options?: RouteQueryOptions): RouteDefinition<'put
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::saveSchoolGradingScale
- * @see app/Http/Controllers/SchoolReportController.php:419
+ * @see app/Http/Controllers/SchoolReportController.php:421
  * @route '/dashboard/school-academics/grading-scale'
  */
     const saveSchoolGradingScaleForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -139,7 +139,7 @@ saveSchoolGradingScale.put = (options?: RouteQueryOptions): RouteDefinition<'put
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::saveSchoolGradingScale
- * @see app/Http/Controllers/SchoolReportController.php:419
+ * @see app/Http/Controllers/SchoolReportController.php:421
  * @route '/dashboard/school-academics/grading-scale'
  */
         saveSchoolGradingScaleForm.put = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -155,7 +155,7 @@ saveSchoolGradingScale.put = (options?: RouteQueryOptions): RouteDefinition<'put
     saveSchoolGradingScale.form = saveSchoolGradingScaleForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveCommentRules
- * @see app/Http/Controllers/SchoolReportController.php:560
+ * @see app/Http/Controllers/SchoolReportController.php:562
  * @route '/dashboard/school-academics/periods/{period}/comment-rules/{section}'
  */
 export const saveCommentRules = (args: { period: number | { id: number }, section: string | number } | [period: number | { id: number }, section: string | number ], options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -170,7 +170,7 @@ saveCommentRules.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveCommentRules
- * @see app/Http/Controllers/SchoolReportController.php:560
+ * @see app/Http/Controllers/SchoolReportController.php:562
  * @route '/dashboard/school-academics/periods/{period}/comment-rules/{section}'
  */
 saveCommentRules.url = (args: { period: number | { id: number }, section: string | number } | [period: number | { id: number }, section: string | number ], options?: RouteQueryOptions) => {
@@ -198,7 +198,7 @@ saveCommentRules.url = (args: { period: number | { id: number }, section: string
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveCommentRules
- * @see app/Http/Controllers/SchoolReportController.php:560
+ * @see app/Http/Controllers/SchoolReportController.php:562
  * @route '/dashboard/school-academics/periods/{period}/comment-rules/{section}'
  */
 saveCommentRules.put = (args: { period: number | { id: number }, section: string | number } | [period: number | { id: number }, section: string | number ], options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -208,7 +208,7 @@ saveCommentRules.put = (args: { period: number | { id: number }, section: string
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::saveCommentRules
- * @see app/Http/Controllers/SchoolReportController.php:560
+ * @see app/Http/Controllers/SchoolReportController.php:562
  * @route '/dashboard/school-academics/periods/{period}/comment-rules/{section}'
  */
     const saveCommentRulesForm = (args: { period: number | { id: number }, section: string | number } | [period: number | { id: number }, section: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -223,7 +223,7 @@ saveCommentRules.put = (args: { period: number | { id: number }, section: string
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::saveCommentRules
- * @see app/Http/Controllers/SchoolReportController.php:560
+ * @see app/Http/Controllers/SchoolReportController.php:562
  * @route '/dashboard/school-academics/periods/{period}/comment-rules/{section}'
  */
         saveCommentRulesForm.put = (args: { period: number | { id: number }, section: string | number } | [period: number | { id: number }, section: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -239,7 +239,7 @@ saveCommentRules.put = (args: { period: number | { id: number }, section: string
     saveCommentRules.form = saveCommentRulesForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveComment
- * @see app/Http/Controllers/SchoolReportController.php:580
+ * @see app/Http/Controllers/SchoolReportController.php:582
  * @route '/dashboard/school-academics/reports/{report}/comments/{section}'
  */
 export const saveComment = (args: { report: number | { id: number }, section: string | number } | [report: number | { id: number }, section: string | number ], options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -254,7 +254,7 @@ saveComment.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveComment
- * @see app/Http/Controllers/SchoolReportController.php:580
+ * @see app/Http/Controllers/SchoolReportController.php:582
  * @route '/dashboard/school-academics/reports/{report}/comments/{section}'
  */
 saveComment.url = (args: { report: number | { id: number }, section: string | number } | [report: number | { id: number }, section: string | number ], options?: RouteQueryOptions) => {
@@ -282,7 +282,7 @@ saveComment.url = (args: { report: number | { id: number }, section: string | nu
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveComment
- * @see app/Http/Controllers/SchoolReportController.php:580
+ * @see app/Http/Controllers/SchoolReportController.php:582
  * @route '/dashboard/school-academics/reports/{report}/comments/{section}'
  */
 saveComment.put = (args: { report: number | { id: number }, section: string | number } | [report: number | { id: number }, section: string | number ], options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -292,7 +292,7 @@ saveComment.put = (args: { report: number | { id: number }, section: string | nu
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::saveComment
- * @see app/Http/Controllers/SchoolReportController.php:580
+ * @see app/Http/Controllers/SchoolReportController.php:582
  * @route '/dashboard/school-academics/reports/{report}/comments/{section}'
  */
     const saveCommentForm = (args: { report: number | { id: number }, section: string | number } | [report: number | { id: number }, section: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -307,7 +307,7 @@ saveComment.put = (args: { report: number | { id: number }, section: string | nu
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::saveComment
- * @see app/Http/Controllers/SchoolReportController.php:580
+ * @see app/Http/Controllers/SchoolReportController.php:582
  * @route '/dashboard/school-academics/reports/{report}/comments/{section}'
  */
         saveCommentForm.put = (args: { report: number | { id: number }, section: string | number } | [report: number | { id: number }, section: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -401,7 +401,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveTemplate
- * @see app/Http/Controllers/SchoolReportController.php:478
+ * @see app/Http/Controllers/SchoolReportController.php:480
  * @route '/dashboard/school-academics/report-template'
  */
 export const saveTemplate = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -416,7 +416,7 @@ saveTemplate.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveTemplate
- * @see app/Http/Controllers/SchoolReportController.php:478
+ * @see app/Http/Controllers/SchoolReportController.php:480
  * @route '/dashboard/school-academics/report-template'
  */
 saveTemplate.url = (options?: RouteQueryOptions) => {
@@ -425,7 +425,7 @@ saveTemplate.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveTemplate
- * @see app/Http/Controllers/SchoolReportController.php:478
+ * @see app/Http/Controllers/SchoolReportController.php:480
  * @route '/dashboard/school-academics/report-template'
  */
 saveTemplate.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -435,7 +435,7 @@ saveTemplate.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::saveTemplate
- * @see app/Http/Controllers/SchoolReportController.php:478
+ * @see app/Http/Controllers/SchoolReportController.php:480
  * @route '/dashboard/school-academics/report-template'
  */
     const saveTemplateForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -445,7 +445,7 @@ saveTemplate.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::saveTemplate
- * @see app/Http/Controllers/SchoolReportController.php:478
+ * @see app/Http/Controllers/SchoolReportController.php:480
  * @route '/dashboard/school-academics/report-template'
  */
         saveTemplateForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -456,7 +456,7 @@ saveTemplate.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     saveTemplate.form = saveTemplateForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveMarksheet
- * @see app/Http/Controllers/SchoolReportController.php:508
+ * @see app/Http/Controllers/SchoolReportController.php:510
  * @route '/dashboard/school-academics/marksheets'
  */
 export const saveMarksheet = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -471,7 +471,7 @@ saveMarksheet.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveMarksheet
- * @see app/Http/Controllers/SchoolReportController.php:508
+ * @see app/Http/Controllers/SchoolReportController.php:510
  * @route '/dashboard/school-academics/marksheets'
  */
 saveMarksheet.url = (options?: RouteQueryOptions) => {
@@ -480,7 +480,7 @@ saveMarksheet.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::saveMarksheet
- * @see app/Http/Controllers/SchoolReportController.php:508
+ * @see app/Http/Controllers/SchoolReportController.php:510
  * @route '/dashboard/school-academics/marksheets'
  */
 saveMarksheet.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -490,7 +490,7 @@ saveMarksheet.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => (
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::saveMarksheet
- * @see app/Http/Controllers/SchoolReportController.php:508
+ * @see app/Http/Controllers/SchoolReportController.php:510
  * @route '/dashboard/school-academics/marksheets'
  */
     const saveMarksheetForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -500,7 +500,7 @@ saveMarksheet.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => (
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::saveMarksheet
- * @see app/Http/Controllers/SchoolReportController.php:508
+ * @see app/Http/Controllers/SchoolReportController.php:510
  * @route '/dashboard/school-academics/marksheets'
  */
         saveMarksheetForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -511,7 +511,7 @@ saveMarksheet.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => (
     saveMarksheet.form = saveMarksheetForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::reviewMarksheet
- * @see app/Http/Controllers/SchoolReportController.php:545
+ * @see app/Http/Controllers/SchoolReportController.php:547
  * @route '/dashboard/school-academics/marksheets/review'
  */
 export const reviewMarksheet = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -526,7 +526,7 @@ reviewMarksheet.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::reviewMarksheet
- * @see app/Http/Controllers/SchoolReportController.php:545
+ * @see app/Http/Controllers/SchoolReportController.php:547
  * @route '/dashboard/school-academics/marksheets/review'
  */
 reviewMarksheet.url = (options?: RouteQueryOptions) => {
@@ -535,7 +535,7 @@ reviewMarksheet.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::reviewMarksheet
- * @see app/Http/Controllers/SchoolReportController.php:545
+ * @see app/Http/Controllers/SchoolReportController.php:547
  * @route '/dashboard/school-academics/marksheets/review'
  */
 reviewMarksheet.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -545,7 +545,7 @@ reviewMarksheet.post = (options?: RouteQueryOptions): RouteDefinition<'post'> =>
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::reviewMarksheet
- * @see app/Http/Controllers/SchoolReportController.php:545
+ * @see app/Http/Controllers/SchoolReportController.php:547
  * @route '/dashboard/school-academics/marksheets/review'
  */
     const reviewMarksheetForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -555,7 +555,7 @@ reviewMarksheet.post = (options?: RouteQueryOptions): RouteDefinition<'post'> =>
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::reviewMarksheet
- * @see app/Http/Controllers/SchoolReportController.php:545
+ * @see app/Http/Controllers/SchoolReportController.php:547
  * @route '/dashboard/school-academics/marksheets/review'
  */
         reviewMarksheetForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -566,7 +566,7 @@ reviewMarksheet.post = (options?: RouteQueryOptions): RouteDefinition<'post'> =>
     reviewMarksheet.form = reviewMarksheetForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::storeMarkSubmission
- * @see app/Http/Controllers/SchoolReportController.php:655
+ * @see app/Http/Controllers/SchoolReportController.php:657
  * @route '/dashboard/school-academics/mark-submissions'
  */
 export const storeMarkSubmission = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -581,7 +581,7 @@ storeMarkSubmission.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::storeMarkSubmission
- * @see app/Http/Controllers/SchoolReportController.php:655
+ * @see app/Http/Controllers/SchoolReportController.php:657
  * @route '/dashboard/school-academics/mark-submissions'
  */
 storeMarkSubmission.url = (options?: RouteQueryOptions) => {
@@ -590,7 +590,7 @@ storeMarkSubmission.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::storeMarkSubmission
- * @see app/Http/Controllers/SchoolReportController.php:655
+ * @see app/Http/Controllers/SchoolReportController.php:657
  * @route '/dashboard/school-academics/mark-submissions'
  */
 storeMarkSubmission.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -600,7 +600,7 @@ storeMarkSubmission.post = (options?: RouteQueryOptions): RouteDefinition<'post'
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::storeMarkSubmission
- * @see app/Http/Controllers/SchoolReportController.php:655
+ * @see app/Http/Controllers/SchoolReportController.php:657
  * @route '/dashboard/school-academics/mark-submissions'
  */
     const storeMarkSubmissionForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -610,7 +610,7 @@ storeMarkSubmission.post = (options?: RouteQueryOptions): RouteDefinition<'post'
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::storeMarkSubmission
- * @see app/Http/Controllers/SchoolReportController.php:655
+ * @see app/Http/Controllers/SchoolReportController.php:657
  * @route '/dashboard/school-academics/mark-submissions'
  */
         storeMarkSubmissionForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -621,7 +621,7 @@ storeMarkSubmission.post = (options?: RouteQueryOptions): RouteDefinition<'post'
     storeMarkSubmission.form = storeMarkSubmissionForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::storePhysicalExam
- * @see app/Http/Controllers/SchoolReportController.php:685
+ * @see app/Http/Controllers/SchoolReportController.php:687
  * @route '/dashboard/school-academics/physical-exams'
  */
 export const storePhysicalExam = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -636,7 +636,7 @@ storePhysicalExam.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::storePhysicalExam
- * @see app/Http/Controllers/SchoolReportController.php:685
+ * @see app/Http/Controllers/SchoolReportController.php:687
  * @route '/dashboard/school-academics/physical-exams'
  */
 storePhysicalExam.url = (options?: RouteQueryOptions) => {
@@ -645,7 +645,7 @@ storePhysicalExam.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::storePhysicalExam
- * @see app/Http/Controllers/SchoolReportController.php:685
+ * @see app/Http/Controllers/SchoolReportController.php:687
  * @route '/dashboard/school-academics/physical-exams'
  */
 storePhysicalExam.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -655,7 +655,7 @@ storePhysicalExam.post = (options?: RouteQueryOptions): RouteDefinition<'post'> 
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::storePhysicalExam
- * @see app/Http/Controllers/SchoolReportController.php:685
+ * @see app/Http/Controllers/SchoolReportController.php:687
  * @route '/dashboard/school-academics/physical-exams'
  */
     const storePhysicalExamForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -665,7 +665,7 @@ storePhysicalExam.post = (options?: RouteQueryOptions): RouteDefinition<'post'> 
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::storePhysicalExam
- * @see app/Http/Controllers/SchoolReportController.php:685
+ * @see app/Http/Controllers/SchoolReportController.php:687
  * @route '/dashboard/school-academics/physical-exams'
  */
         storePhysicalExamForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -676,7 +676,7 @@ storePhysicalExam.post = (options?: RouteQueryOptions): RouteDefinition<'post'> 
     storePhysicalExam.form = storePhysicalExamForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::updatePhysicalExam
- * @see app/Http/Controllers/SchoolReportController.php:754
+ * @see app/Http/Controllers/SchoolReportController.php:758
  * @route '/dashboard/school-academics/physical-exams/{exam}'
  */
 export const updatePhysicalExam = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -691,7 +691,7 @@ updatePhysicalExam.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::updatePhysicalExam
- * @see app/Http/Controllers/SchoolReportController.php:754
+ * @see app/Http/Controllers/SchoolReportController.php:758
  * @route '/dashboard/school-academics/physical-exams/{exam}'
  */
 updatePhysicalExam.url = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -724,7 +724,7 @@ updatePhysicalExam.url = (args: { exam: number | { id: number } } | [exam: numbe
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::updatePhysicalExam
- * @see app/Http/Controllers/SchoolReportController.php:754
+ * @see app/Http/Controllers/SchoolReportController.php:758
  * @route '/dashboard/school-academics/physical-exams/{exam}'
  */
 updatePhysicalExam.put = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -734,7 +734,7 @@ updatePhysicalExam.put = (args: { exam: number | { id: number } } | [exam: numbe
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::updatePhysicalExam
- * @see app/Http/Controllers/SchoolReportController.php:754
+ * @see app/Http/Controllers/SchoolReportController.php:758
  * @route '/dashboard/school-academics/physical-exams/{exam}'
  */
     const updatePhysicalExamForm = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -749,7 +749,7 @@ updatePhysicalExam.put = (args: { exam: number | { id: number } } | [exam: numbe
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::updatePhysicalExam
- * @see app/Http/Controllers/SchoolReportController.php:754
+ * @see app/Http/Controllers/SchoolReportController.php:758
  * @route '/dashboard/school-academics/physical-exams/{exam}'
  */
         updatePhysicalExamForm.put = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -765,7 +765,7 @@ updatePhysicalExam.put = (args: { exam: number | { id: number } } | [exam: numbe
     updatePhysicalExam.form = updatePhysicalExamForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::deletePhysicalExam
- * @see app/Http/Controllers/SchoolReportController.php:787
+ * @see app/Http/Controllers/SchoolReportController.php:791
  * @route '/dashboard/school-academics/physical-exams/{exam}'
  */
 export const deletePhysicalExam = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -780,7 +780,7 @@ deletePhysicalExam.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::deletePhysicalExam
- * @see app/Http/Controllers/SchoolReportController.php:787
+ * @see app/Http/Controllers/SchoolReportController.php:791
  * @route '/dashboard/school-academics/physical-exams/{exam}'
  */
 deletePhysicalExam.url = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -813,7 +813,7 @@ deletePhysicalExam.url = (args: { exam: number | { id: number } } | [exam: numbe
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::deletePhysicalExam
- * @see app/Http/Controllers/SchoolReportController.php:787
+ * @see app/Http/Controllers/SchoolReportController.php:791
  * @route '/dashboard/school-academics/physical-exams/{exam}'
  */
 deletePhysicalExam.delete = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -823,7 +823,7 @@ deletePhysicalExam.delete = (args: { exam: number | { id: number } } | [exam: nu
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::deletePhysicalExam
- * @see app/Http/Controllers/SchoolReportController.php:787
+ * @see app/Http/Controllers/SchoolReportController.php:791
  * @route '/dashboard/school-academics/physical-exams/{exam}'
  */
     const deletePhysicalExamForm = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -838,7 +838,7 @@ deletePhysicalExam.delete = (args: { exam: number | { id: number } } | [exam: nu
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::deletePhysicalExam
- * @see app/Http/Controllers/SchoolReportController.php:787
+ * @see app/Http/Controllers/SchoolReportController.php:791
  * @route '/dashboard/school-academics/physical-exams/{exam}'
  */
         deletePhysicalExamForm.delete = (args: { exam: number | { id: number } } | [exam: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -854,7 +854,7 @@ deletePhysicalExam.delete = (args: { exam: number | { id: number } } | [exam: nu
     deletePhysicalExam.form = deletePhysicalExamForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::submitMark
- * @see app/Http/Controllers/SchoolReportController.php:819
+ * @see app/Http/Controllers/SchoolReportController.php:823
  * @route '/dashboard/school-academics/mark-submissions/{submission}/submit'
  */
 export const submitMark = (args: { submission: number | { id: number } } | [submission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -869,7 +869,7 @@ submitMark.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::submitMark
- * @see app/Http/Controllers/SchoolReportController.php:819
+ * @see app/Http/Controllers/SchoolReportController.php:823
  * @route '/dashboard/school-academics/mark-submissions/{submission}/submit'
  */
 submitMark.url = (args: { submission: number | { id: number } } | [submission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -902,7 +902,7 @@ submitMark.url = (args: { submission: number | { id: number } } | [submission: n
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::submitMark
- * @see app/Http/Controllers/SchoolReportController.php:819
+ * @see app/Http/Controllers/SchoolReportController.php:823
  * @route '/dashboard/school-academics/mark-submissions/{submission}/submit'
  */
 submitMark.post = (args: { submission: number | { id: number } } | [submission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -912,7 +912,7 @@ submitMark.post = (args: { submission: number | { id: number } } | [submission: 
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::submitMark
- * @see app/Http/Controllers/SchoolReportController.php:819
+ * @see app/Http/Controllers/SchoolReportController.php:823
  * @route '/dashboard/school-academics/mark-submissions/{submission}/submit'
  */
     const submitMarkForm = (args: { submission: number | { id: number } } | [submission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -922,7 +922,7 @@ submitMark.post = (args: { submission: number | { id: number } } | [submission: 
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::submitMark
- * @see app/Http/Controllers/SchoolReportController.php:819
+ * @see app/Http/Controllers/SchoolReportController.php:823
  * @route '/dashboard/school-academics/mark-submissions/{submission}/submit'
  */
         submitMarkForm.post = (args: { submission: number | { id: number } } | [submission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -933,7 +933,7 @@ submitMark.post = (args: { submission: number | { id: number } } | [submission: 
     submitMark.form = submitMarkForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::reviewMark
- * @see app/Http/Controllers/SchoolReportController.php:832
+ * @see app/Http/Controllers/SchoolReportController.php:836
  * @route '/dashboard/school-academics/mark-submissions/{submission}/review'
  */
 export const reviewMark = (args: { submission: number | { id: number } } | [submission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -948,7 +948,7 @@ reviewMark.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::reviewMark
- * @see app/Http/Controllers/SchoolReportController.php:832
+ * @see app/Http/Controllers/SchoolReportController.php:836
  * @route '/dashboard/school-academics/mark-submissions/{submission}/review'
  */
 reviewMark.url = (args: { submission: number | { id: number } } | [submission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -981,7 +981,7 @@ reviewMark.url = (args: { submission: number | { id: number } } | [submission: n
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::reviewMark
- * @see app/Http/Controllers/SchoolReportController.php:832
+ * @see app/Http/Controllers/SchoolReportController.php:836
  * @route '/dashboard/school-academics/mark-submissions/{submission}/review'
  */
 reviewMark.post = (args: { submission: number | { id: number } } | [submission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -991,7 +991,7 @@ reviewMark.post = (args: { submission: number | { id: number } } | [submission: 
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::reviewMark
- * @see app/Http/Controllers/SchoolReportController.php:832
+ * @see app/Http/Controllers/SchoolReportController.php:836
  * @route '/dashboard/school-academics/mark-submissions/{submission}/review'
  */
     const reviewMarkForm = (args: { submission: number | { id: number } } | [submission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1001,7 +1001,7 @@ reviewMark.post = (args: { submission: number | { id: number } } | [submission: 
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::reviewMark
- * @see app/Http/Controllers/SchoolReportController.php:832
+ * @see app/Http/Controllers/SchoolReportController.php:836
  * @route '/dashboard/school-academics/mark-submissions/{submission}/review'
  */
         reviewMarkForm.post = (args: { submission: number | { id: number } } | [submission: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1012,7 +1012,7 @@ reviewMark.post = (args: { submission: number | { id: number } } | [submission: 
     reviewMark.form = reviewMarkForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::compileReport
- * @see app/Http/Controllers/SchoolReportController.php:857
+ * @see app/Http/Controllers/SchoolReportController.php:861
  * @route '/dashboard/school-academics/reports/compile'
  */
 export const compileReport = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1027,7 +1027,7 @@ compileReport.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::compileReport
- * @see app/Http/Controllers/SchoolReportController.php:857
+ * @see app/Http/Controllers/SchoolReportController.php:861
  * @route '/dashboard/school-academics/reports/compile'
  */
 compileReport.url = (options?: RouteQueryOptions) => {
@@ -1036,7 +1036,7 @@ compileReport.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::compileReport
- * @see app/Http/Controllers/SchoolReportController.php:857
+ * @see app/Http/Controllers/SchoolReportController.php:861
  * @route '/dashboard/school-academics/reports/compile'
  */
 compileReport.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1046,7 +1046,7 @@ compileReport.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => (
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::compileReport
- * @see app/Http/Controllers/SchoolReportController.php:857
+ * @see app/Http/Controllers/SchoolReportController.php:861
  * @route '/dashboard/school-academics/reports/compile'
  */
     const compileReportForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1056,7 +1056,7 @@ compileReport.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => (
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::compileReport
- * @see app/Http/Controllers/SchoolReportController.php:857
+ * @see app/Http/Controllers/SchoolReportController.php:861
  * @route '/dashboard/school-academics/reports/compile'
  */
         compileReportForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1067,7 +1067,7 @@ compileReport.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => (
     compileReport.form = compileReportForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::publishReadyReports
- * @see app/Http/Controllers/SchoolReportController.php:898
+ * @see app/Http/Controllers/SchoolReportController.php:902
  * @route '/dashboard/school-academics/reports/publish-ready'
  */
 export const publishReadyReports = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1082,7 +1082,7 @@ publishReadyReports.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::publishReadyReports
- * @see app/Http/Controllers/SchoolReportController.php:898
+ * @see app/Http/Controllers/SchoolReportController.php:902
  * @route '/dashboard/school-academics/reports/publish-ready'
  */
 publishReadyReports.url = (options?: RouteQueryOptions) => {
@@ -1091,7 +1091,7 @@ publishReadyReports.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::publishReadyReports
- * @see app/Http/Controllers/SchoolReportController.php:898
+ * @see app/Http/Controllers/SchoolReportController.php:902
  * @route '/dashboard/school-academics/reports/publish-ready'
  */
 publishReadyReports.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1101,7 +1101,7 @@ publishReadyReports.post = (options?: RouteQueryOptions): RouteDefinition<'post'
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::publishReadyReports
- * @see app/Http/Controllers/SchoolReportController.php:898
+ * @see app/Http/Controllers/SchoolReportController.php:902
  * @route '/dashboard/school-academics/reports/publish-ready'
  */
     const publishReadyReportsForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1111,7 +1111,7 @@ publishReadyReports.post = (options?: RouteQueryOptions): RouteDefinition<'post'
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::publishReadyReports
- * @see app/Http/Controllers/SchoolReportController.php:898
+ * @see app/Http/Controllers/SchoolReportController.php:902
  * @route '/dashboard/school-academics/reports/publish-ready'
  */
         publishReadyReportsForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1122,7 +1122,7 @@ publishReadyReports.post = (options?: RouteQueryOptions): RouteDefinition<'post'
     publishReadyReports.form = publishReadyReportsForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::store
- * @see app/Http/Controllers/SchoolReportController.php:608
+ * @see app/Http/Controllers/SchoolReportController.php:610
  * @route '/dashboard/school-academics/reports'
  */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1137,7 +1137,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::store
- * @see app/Http/Controllers/SchoolReportController.php:608
+ * @see app/Http/Controllers/SchoolReportController.php:610
  * @route '/dashboard/school-academics/reports'
  */
 store.url = (options?: RouteQueryOptions) => {
@@ -1146,7 +1146,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::store
- * @see app/Http/Controllers/SchoolReportController.php:608
+ * @see app/Http/Controllers/SchoolReportController.php:610
  * @route '/dashboard/school-academics/reports'
  */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1156,7 +1156,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::store
- * @see app/Http/Controllers/SchoolReportController.php:608
+ * @see app/Http/Controllers/SchoolReportController.php:610
  * @route '/dashboard/school-academics/reports'
  */
     const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1166,7 +1166,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::store
- * @see app/Http/Controllers/SchoolReportController.php:608
+ * @see app/Http/Controllers/SchoolReportController.php:610
  * @route '/dashboard/school-academics/reports'
  */
         storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1177,7 +1177,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     store.form = storeForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::submit
- * @see app/Http/Controllers/SchoolReportController.php:873
+ * @see app/Http/Controllers/SchoolReportController.php:877
  * @route '/dashboard/school-academics/reports/{report}/submit'
  */
 export const submit = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1192,7 +1192,7 @@ submit.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::submit
- * @see app/Http/Controllers/SchoolReportController.php:873
+ * @see app/Http/Controllers/SchoolReportController.php:877
  * @route '/dashboard/school-academics/reports/{report}/submit'
  */
 submit.url = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1225,7 +1225,7 @@ submit.url = (args: { report: number | { id: number } } | [report: number | { id
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::submit
- * @see app/Http/Controllers/SchoolReportController.php:873
+ * @see app/Http/Controllers/SchoolReportController.php:877
  * @route '/dashboard/school-academics/reports/{report}/submit'
  */
 submit.post = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1235,7 +1235,7 @@ submit.post = (args: { report: number | { id: number } } | [report: number | { i
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::submit
- * @see app/Http/Controllers/SchoolReportController.php:873
+ * @see app/Http/Controllers/SchoolReportController.php:877
  * @route '/dashboard/school-academics/reports/{report}/submit'
  */
     const submitForm = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1245,7 +1245,7 @@ submit.post = (args: { report: number | { id: number } } | [report: number | { i
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::submit
- * @see app/Http/Controllers/SchoolReportController.php:873
+ * @see app/Http/Controllers/SchoolReportController.php:877
  * @route '/dashboard/school-academics/reports/{report}/submit'
  */
         submitForm.post = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1255,8 +1255,87 @@ submit.post = (args: { report: number | { id: number } } | [report: number | { i
     
     submit.form = submitForm
 /**
+* @see \App\Http\Controllers\SchoolReportController::approveAndPublish
+ * @see app/Http/Controllers/SchoolReportController.php:934
+ * @route '/dashboard/school-academics/reports/{report}/approve-and-publish'
+ */
+export const approveAndPublish = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: approveAndPublish.url(args, options),
+    method: 'post',
+})
+
+approveAndPublish.definition = {
+    methods: ["post"],
+    url: '/dashboard/school-academics/reports/{report}/approve-and-publish',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\SchoolReportController::approveAndPublish
+ * @see app/Http/Controllers/SchoolReportController.php:934
+ * @route '/dashboard/school-academics/reports/{report}/approve-and-publish'
+ */
+approveAndPublish.url = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { report: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { report: args.id }
+        }
+    
+    if (Array.isArray(args)) {
+        args = {
+                    report: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        report: typeof args.report === 'object'
+                ? args.report.id
+                : args.report,
+                }
+
+    return approveAndPublish.definition.url
+            .replace('{report}', parsedArgs.report.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\SchoolReportController::approveAndPublish
+ * @see app/Http/Controllers/SchoolReportController.php:934
+ * @route '/dashboard/school-academics/reports/{report}/approve-and-publish'
+ */
+approveAndPublish.post = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: approveAndPublish.url(args, options),
+    method: 'post',
+})
+
+    /**
+* @see \App\Http\Controllers\SchoolReportController::approveAndPublish
+ * @see app/Http/Controllers/SchoolReportController.php:934
+ * @route '/dashboard/school-academics/reports/{report}/approve-and-publish'
+ */
+    const approveAndPublishForm = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: approveAndPublish.url(args, options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\SchoolReportController::approveAndPublish
+ * @see app/Http/Controllers/SchoolReportController.php:934
+ * @route '/dashboard/school-academics/reports/{report}/approve-and-publish'
+ */
+        approveAndPublishForm.post = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: approveAndPublish.url(args, options),
+            method: 'post',
+        })
+    
+    approveAndPublish.form = approveAndPublishForm
+/**
 * @see \App\Http\Controllers\SchoolReportController::approve
- * @see app/Http/Controllers/SchoolReportController.php:930
+ * @see app/Http/Controllers/SchoolReportController.php:956
  * @route '/dashboard/school-academics/reports/{report}/approve'
  */
 export const approve = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1271,7 +1350,7 @@ approve.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::approve
- * @see app/Http/Controllers/SchoolReportController.php:930
+ * @see app/Http/Controllers/SchoolReportController.php:956
  * @route '/dashboard/school-academics/reports/{report}/approve'
  */
 approve.url = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1304,7 +1383,7 @@ approve.url = (args: { report: number | { id: number } } | [report: number | { i
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::approve
- * @see app/Http/Controllers/SchoolReportController.php:930
+ * @see app/Http/Controllers/SchoolReportController.php:956
  * @route '/dashboard/school-academics/reports/{report}/approve'
  */
 approve.post = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1314,7 +1393,7 @@ approve.post = (args: { report: number | { id: number } } | [report: number | { 
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::approve
- * @see app/Http/Controllers/SchoolReportController.php:930
+ * @see app/Http/Controllers/SchoolReportController.php:956
  * @route '/dashboard/school-academics/reports/{report}/approve'
  */
     const approveForm = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1324,7 +1403,7 @@ approve.post = (args: { report: number | { id: number } } | [report: number | { 
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::approve
- * @see app/Http/Controllers/SchoolReportController.php:930
+ * @see app/Http/Controllers/SchoolReportController.php:956
  * @route '/dashboard/school-academics/reports/{report}/approve'
  */
         approveForm.post = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1335,7 +1414,7 @@ approve.post = (args: { report: number | { id: number } } | [report: number | { 
     approve.form = approveForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::reviewReport
- * @see app/Http/Controllers/SchoolReportController.php:937
+ * @see app/Http/Controllers/SchoolReportController.php:963
  * @route '/dashboard/school-academics/reports/{report}/review'
  */
 export const reviewReport = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1350,7 +1429,7 @@ reviewReport.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::reviewReport
- * @see app/Http/Controllers/SchoolReportController.php:937
+ * @see app/Http/Controllers/SchoolReportController.php:963
  * @route '/dashboard/school-academics/reports/{report}/review'
  */
 reviewReport.url = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1383,7 +1462,7 @@ reviewReport.url = (args: { report: number | { id: number } } | [report: number 
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::reviewReport
- * @see app/Http/Controllers/SchoolReportController.php:937
+ * @see app/Http/Controllers/SchoolReportController.php:963
  * @route '/dashboard/school-academics/reports/{report}/review'
  */
 reviewReport.post = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1393,7 +1472,7 @@ reviewReport.post = (args: { report: number | { id: number } } | [report: number
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::reviewReport
- * @see app/Http/Controllers/SchoolReportController.php:937
+ * @see app/Http/Controllers/SchoolReportController.php:963
  * @route '/dashboard/school-academics/reports/{report}/review'
  */
     const reviewReportForm = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1403,7 +1482,7 @@ reviewReport.post = (args: { report: number | { id: number } } | [report: number
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::reviewReport
- * @see app/Http/Controllers/SchoolReportController.php:937
+ * @see app/Http/Controllers/SchoolReportController.php:963
  * @route '/dashboard/school-academics/reports/{report}/review'
  */
         reviewReportForm.post = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1414,7 +1493,7 @@ reviewReport.post = (args: { report: number | { id: number } } | [report: number
     reviewReport.form = reviewReportForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::reviseReport
- * @see app/Http/Controllers/SchoolReportController.php:944
+ * @see app/Http/Controllers/SchoolReportController.php:970
  * @route '/dashboard/school-academics/reports/{report}/revision'
  */
 export const reviseReport = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1429,7 +1508,7 @@ reviseReport.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::reviseReport
- * @see app/Http/Controllers/SchoolReportController.php:944
+ * @see app/Http/Controllers/SchoolReportController.php:970
  * @route '/dashboard/school-academics/reports/{report}/revision'
  */
 reviseReport.url = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1462,7 +1541,7 @@ reviseReport.url = (args: { report: number | { id: number } } | [report: number 
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::reviseReport
- * @see app/Http/Controllers/SchoolReportController.php:944
+ * @see app/Http/Controllers/SchoolReportController.php:970
  * @route '/dashboard/school-academics/reports/{report}/revision'
  */
 reviseReport.post = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1472,7 +1551,7 @@ reviseReport.post = (args: { report: number | { id: number } } | [report: number
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::reviseReport
- * @see app/Http/Controllers/SchoolReportController.php:944
+ * @see app/Http/Controllers/SchoolReportController.php:970
  * @route '/dashboard/school-academics/reports/{report}/revision'
  */
     const reviseReportForm = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1482,7 +1561,7 @@ reviseReport.post = (args: { report: number | { id: number } } | [report: number
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::reviseReport
- * @see app/Http/Controllers/SchoolReportController.php:944
+ * @see app/Http/Controllers/SchoolReportController.php:970
  * @route '/dashboard/school-academics/reports/{report}/revision'
  */
         reviseReportForm.post = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1493,7 +1572,7 @@ reviseReport.post = (args: { report: number | { id: number } } | [report: number
     reviseReport.form = reviseReportForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::publish
- * @see app/Http/Controllers/SchoolReportController.php:978
+ * @see app/Http/Controllers/SchoolReportController.php:1004
  * @route '/dashboard/school-academics/reports/{report}/publish'
  */
 export const publish = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1508,7 +1587,7 @@ publish.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::publish
- * @see app/Http/Controllers/SchoolReportController.php:978
+ * @see app/Http/Controllers/SchoolReportController.php:1004
  * @route '/dashboard/school-academics/reports/{report}/publish'
  */
 publish.url = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1541,7 +1620,7 @@ publish.url = (args: { report: number | { id: number } } | [report: number | { i
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::publish
- * @see app/Http/Controllers/SchoolReportController.php:978
+ * @see app/Http/Controllers/SchoolReportController.php:1004
  * @route '/dashboard/school-academics/reports/{report}/publish'
  */
 publish.post = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1551,7 +1630,7 @@ publish.post = (args: { report: number | { id: number } } | [report: number | { 
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::publish
- * @see app/Http/Controllers/SchoolReportController.php:978
+ * @see app/Http/Controllers/SchoolReportController.php:1004
  * @route '/dashboard/school-academics/reports/{report}/publish'
  */
     const publishForm = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1561,7 +1640,7 @@ publish.post = (args: { report: number | { id: number } } | [report: number | { 
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::publish
- * @see app/Http/Controllers/SchoolReportController.php:978
+ * @see app/Http/Controllers/SchoolReportController.php:1004
  * @route '/dashboard/school-academics/reports/{report}/publish'
  */
         publishForm.post = (args: { report: number | { id: number } } | [report: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1572,7 +1651,7 @@ publish.post = (args: { report: number | { id: number } } | [report: number | { 
     publish.form = publishForm
 /**
 * @see \App\Http\Controllers\SchoolReportController::decideAccessRequest
- * @see app/Http/Controllers/SchoolReportController.php:985
+ * @see app/Http/Controllers/SchoolReportController.php:1011
  * @route '/dashboard/school-academics/access-requests/{accessRequest}/decision'
  */
 export const decideAccessRequest = (args: { accessRequest: number | { id: number } } | [accessRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1587,7 +1666,7 @@ decideAccessRequest.definition = {
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::decideAccessRequest
- * @see app/Http/Controllers/SchoolReportController.php:985
+ * @see app/Http/Controllers/SchoolReportController.php:1011
  * @route '/dashboard/school-academics/access-requests/{accessRequest}/decision'
  */
 decideAccessRequest.url = (args: { accessRequest: number | { id: number } } | [accessRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -1620,7 +1699,7 @@ decideAccessRequest.url = (args: { accessRequest: number | { id: number } } | [a
 
 /**
 * @see \App\Http\Controllers\SchoolReportController::decideAccessRequest
- * @see app/Http/Controllers/SchoolReportController.php:985
+ * @see app/Http/Controllers/SchoolReportController.php:1011
  * @route '/dashboard/school-academics/access-requests/{accessRequest}/decision'
  */
 decideAccessRequest.post = (args: { accessRequest: number | { id: number } } | [accessRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -1630,7 +1709,7 @@ decideAccessRequest.post = (args: { accessRequest: number | { id: number } } | [
 
     /**
 * @see \App\Http\Controllers\SchoolReportController::decideAccessRequest
- * @see app/Http/Controllers/SchoolReportController.php:985
+ * @see app/Http/Controllers/SchoolReportController.php:1011
  * @route '/dashboard/school-academics/access-requests/{accessRequest}/decision'
  */
     const decideAccessRequestForm = (args: { accessRequest: number | { id: number } } | [accessRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1640,7 +1719,7 @@ decideAccessRequest.post = (args: { accessRequest: number | { id: number } } | [
 
             /**
 * @see \App\Http\Controllers\SchoolReportController::decideAccessRequest
- * @see app/Http/Controllers/SchoolReportController.php:985
+ * @see app/Http/Controllers/SchoolReportController.php:1011
  * @route '/dashboard/school-academics/access-requests/{accessRequest}/decision'
  */
         decideAccessRequestForm.post = (args: { accessRequest: number | { id: number } } | [accessRequest: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -1649,6 +1728,6 @@ decideAccessRequest.post = (args: { accessRequest: number | { id: number } } | [
         })
     
     decideAccessRequest.form = decideAccessRequestForm
-const SchoolReportController = { saveGradingScale, saveSchoolGradingScale, saveCommentRules, saveComment, index, saveTemplate, saveMarksheet, reviewMarksheet, storeMarkSubmission, storePhysicalExam, updatePhysicalExam, deletePhysicalExam, submitMark, reviewMark, compileReport, publishReadyReports, store, submit, approve, reviewReport, reviseReport, publish, decideAccessRequest }
+const SchoolReportController = { saveGradingScale, saveSchoolGradingScale, saveCommentRules, saveComment, index, saveTemplate, saveMarksheet, reviewMarksheet, storeMarkSubmission, storePhysicalExam, updatePhysicalExam, deletePhysicalExam, submitMark, reviewMark, compileReport, publishReadyReports, store, submit, approveAndPublish, approve, reviewReport, reviseReport, publish, decideAccessRequest }
 
 export default SchoolReportController

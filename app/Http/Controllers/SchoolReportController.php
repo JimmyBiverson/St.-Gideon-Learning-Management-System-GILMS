@@ -52,7 +52,7 @@ class SchoolReportController extends Controller
         $activeAssignments = InstitutionTeachingAssignment::query()
             ->where('institution_id', $institution->id)
             ->where('is_active', true)
-            ->with(['academicGroup:id,name,group_type', 'academicPeriod:id,name,level,grading_rules,starts_on,ends_on', 'lmsCourse:id,title'])
+            ->with(['academicGroup:id,name,group_type', 'academicPeriod:id,name,level,grading_rules,starts_on,ends_on,marks_open_at,marks_close_at', 'lmsCourse:id,title'])
             ->orderBy('period_name_snapshot')
             ->orderBy('group_name_snapshot')
             ->orderBy('learning_area')
@@ -316,6 +316,7 @@ class SchoolReportController extends Controller
             'assignments' => $assignments,
             'examAssignments' => $examAssignments->map(fn ($assignment) => [
                 'id' => $assignment->id,
+                'period_id' => $assignment->academic_period_id,
                 'marksRestriction' => $assignment->academicPeriod->marksRestriction(),
                 'label' => ($assignment->lmsCourse?->title ?? $assignment->learning_area)
                     ." · {$assignment->group_name_snapshot} · {$assignment->academicPeriod->name}",
