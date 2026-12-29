@@ -159,7 +159,7 @@ function Sheet({ assignment, focusCode }: { assignment: Assignment; focusCode: s
          </p>}
          <div className="flex flex-wrap gap-2">
             <Button variant="outline" disabled={form.processing || Object.keys(updates).length === 0} onClick={() => save(false)}>Save draft marks</Button>
-            <Button disabled={form.processing || !readyToSubmit} onClick={() => save(true)}>Submit entered marks for review</Button>
+            <Button disabled={form.processing || !readyToSubmit} onClick={() => save(true)}>Submit for review</Button>
             {awaitingReview > 0 && <Button variant="outline" disabled={reminder.processing} onClick={() => reminder.post(
                `/dashboard/school-academics/weighted-marks/${assignment.id}/remind-reviewers`, { preserveScroll: true },
             )}>Remind reviewers</Button>}

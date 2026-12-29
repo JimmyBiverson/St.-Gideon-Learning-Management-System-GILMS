@@ -928,6 +928,28 @@ class SchoolReportController extends Controller
         return back()->with('success', ($data['prepare_only'] ?? false) ? 'Report drafts prepared and rankings refreshed.' : 'Approved report cards published. Student access follows the fee-clearance rules.');
     }
 
+    public function approveAndPublish(
+        Request $request,
+        AcademicReport $report,
+        InstitutionRoleAccess $access,
+        AcademicReportAccessService $reports,
+    ): RedirectResponse {
+        $institution = $this->currentInstitution($request, $access);
+        abort_unless($report->institution_id === $institution->id, 404);
+        $actor = $request->user();
+        DB::transaction(function () use ($actor, $report, $reports): void {
+            $locked = AcademicReport::where('institution_id', $report->institution_id)
+                ->lockForUpdate()->findOrFail($report->id);
+            if ($locked->status === 'submitted' && isset($locked->grading_rules_snapshot['weighted'])) {
+                $reports->reviewReport($locked->id, $actor);
+            }
+            $reports->approve($locked->id, $actor);
+            $reports->publish($locked->id, $actor);
+        });
+
+        return back()->with('success', 'Report approved and published. Student access follows the school fee policy.');
+    }
+
     public function approve(AcademicReport $report, AcademicReportAccessService $reports): RedirectResponse
     {
         $reports->approve($report->id, request()->user());

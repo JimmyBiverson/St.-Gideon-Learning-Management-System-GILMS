@@ -407,6 +407,10 @@ function ReportWorkflow({
 }) {
    const canSubmit = permissions.includes('institution.academics.manage')
       || (permissions.includes('reports.submit') && report.submitted_by === userId);
+   const [confirmRelease, setConfirmRelease] = useState(false);
+   const [releasing, setReleasing] = useState(false);
+   const canRelease = permissions.includes('reports.approve') && permissions.includes('reports.publish')
+      && ['submitted', 'reviewed'].includes(report.status);
    const action = report.status === 'draft' && canSubmit
       ? 'submit'
       : report.status === 'submitted' && permissions.includes('reports.approve')
@@ -419,7 +423,7 @@ function ReportWorkflow({
    const revision = useForm({ action: 'reopen', reason: '' });
 
    return (
-      <div className="flex flex-col gap-3 border-t py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 flex-col gap-3 border-t py-4 [overflow-wrap:anywhere] sm:flex-row sm:items-center sm:justify-between">
          <div>
             <p className="font-medium">{report.student.name}</p>
             <p className="mt-1 text-sm text-muted-foreground">{report.period_name_snapshot} · {report.student.email}</p>
@@ -430,7 +434,22 @@ function ReportWorkflow({
             {report.status === 'published' && report.academic_summary && permissions.includes('reports.publish') && <a className="text-sm text-primary underline"
                href={`${academicUrl}/report-documents/class?period=${report.academic_period.id}&group=${report.academic_summary.group_id}`}>Print class reports</a>}
             <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold capitalize">{report.status}</span>
-            {action ? (
+            {canRelease && (confirmRelease ? (
+               <div className="w-full space-y-2 rounded-lg border p-3">
+                  <p className="text-sm">Publish {report.student.name}’s report for {report.period_name_snapshot}? School fee rules apply.</p>
+                  <div className="flex flex-wrap gap-2">
+                     <Button type="button" size="sm" disabled={releasing} onClick={() => {
+                        setReleasing(true);
+                        router.post(academicUrl + '/reports/' + report.id + '/approve-and-publish', {}, {
+                           preserveScroll: true,
+                           onFinish: () => { setReleasing(false); setConfirmRelease(false); },
+                        });
+                     }}>{releasing ? 'Publishing…' : 'Confirm publication'}</Button>
+                     <Button type="button" size="sm" variant="outline" disabled={releasing} onClick={() => setConfirmRelease(false)}>Cancel</Button>
+                  </div>
+               </div>
+            ) : <Button type="button" size="sm" onClick={() => setConfirmRelease(true)}>Approve & publish</Button>)}
+            {action && !confirmRelease ? (
                <Button
                   type="button"
                   size="sm"
@@ -511,7 +530,10 @@ const SchoolReports = (props: SchoolReportsProps) => {
    const [assignmentId, setAssignmentId] = useState(assignments[0]?.id.toString() ?? '');
    const [studentId, setStudentId] = useState('');
    const [selectedReview, setSelectedReview] = useState<number[]>([]);
-   const [sheet, setSheet] = useRemember(props.initialSheet, `SchoolReportsSheet:${page.props.institutionContext?.id ?? ''}`);
+   const [sheet, setSheet] = useRemember({
+      ...props.initialSheet,
+      assignment: props.initialSheet.assignment || (assignments.length === 1 ? String(assignments[0].id) : ''),
+   }, `SchoolReportsSheet:${page.props.institutionContext?.id ?? ''}`);
    const [focusRequest, requestFocus] = useState(0);
    const selectedMarksAssignment = assignments.find(row => String(row.id) === sheet.assignment);
    const entryRestriction = props.examAssignments.find(row => String(row.id) === sheet.assignment)?.marksRestriction;

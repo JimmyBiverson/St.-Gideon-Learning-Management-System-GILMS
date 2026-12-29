@@ -228,9 +228,18 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     $report = AcademicReport::where('student_id', $student->id)->sole();
     $pdf = route('student.reports.document', [$report, 'pdf' => 1]);
     $this->actingAs($student)->get($pdf)->assertNotFound();
-    foreach (['submit', 'review', 'approve', 'publish'] as $step) {
-        $this->actingAs($admin)->post(route('school-academics.reports.'.$step, $report))->assertSessionHasNoErrors();
-    }
+    $release = route('school-academics.reports.approve-and-publish', $report);
+    $this->actingAs($admin)->post($release)->assertSessionHasErrors('report');
+    $this->post(route('school-academics.reports.submit', $report))->assertSessionHasNoErrors();
+    $this->actingAs($teacher)->post($release)->assertForbidden();
+    $this->actingAs($bursar)->post($release)->assertForbidden();
+    $head = $staff('instructor');
+    $this->actingAs($admin)->put(route('institution-access.users.roles.update', $head), [
+        'role_ids' => [$school->roles()->where('key', 'headteacher')->sole()->id],
+    ])->assertSessionHasNoErrors();
+    $this->actingAs($head)->post($release)->assertSessionHasNoErrors();
+    $this->post($release)->assertSessionHasErrors('report');
+    expect($report->fresh()->published_by)->toBe($head->id);
     Notification::assertSentTo($examsOfficer, CourseActivityNotification::class,
         fn ($notice) => $notice->toArray($examsOfficer)['title'] === 'Report card awaiting review');
     Notification::assertSentTo($student, CourseActivityNotification::class,

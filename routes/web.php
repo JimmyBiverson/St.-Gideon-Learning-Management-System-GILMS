@@ -163,6 +163,9 @@ Route::middleware(['web'])->group(function () {
             Route::post('reports/{report}/submit', [SchoolReportController::class, 'submit'])
                 ->middleware('institution.permission:reports.submit,institution.academics.manage')
                 ->name('reports.submit');
+            Route::post('reports/{report}/approve-and-publish', [SchoolReportController::class, 'approveAndPublish'])
+                ->middleware(['institution.permission:reports.approve', 'institution.permission:reports.publish'])
+                ->name('reports.approve-and-publish');
             Route::post('reports/{report}/approve', [SchoolReportController::class, 'approve'])
                 ->middleware('institution.permission:reports.approve')
                 ->name('reports.approve');
