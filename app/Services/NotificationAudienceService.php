@@ -53,6 +53,20 @@ class NotificationAudienceService
         return $reviewers->count();
     }
 
+    public function academicUpdate(User $recipient, string $title, string $body, string $path): void
+    {
+        if ((int) $recipient->status !== 1) {
+            return;
+        }
+
+        $preference = match ($recipient->role) {
+            'student' => 'email_students',
+            'admin' => 'email_admins',
+            default => 'email_instructors',
+        };
+        $this->deliverActivity(collect([$recipient]), $title, $body, $path, (bool) config('notifications.'.$preference, true));
+    }
+
     public function courseStatusChanged(Course $course, ?User $actor): void
     {
         if ($course->status === 'pending') {

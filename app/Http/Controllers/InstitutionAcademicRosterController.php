@@ -453,6 +453,13 @@ class InstitutionAcademicRosterController extends Controller
                 'is_active' => true,
             ]);
 
+            DB::afterCommit(fn () => app(\App\Services\NotificationAudienceService::class)->academicUpdate(
+                $teacher,
+                'New subject assignment',
+                "{$learningArea} · {$group->name} · {$period->name}. Open your assigned subjects to start.",
+                route('school-academics.reports.index', ['task' => 'marks', 'sheet_assignment' => $assignment->id], false),
+            ));
+
             $this->audit($institution, $actor, $teacher->id, 'teaching_assignment.created', [
                 'assignment_id' => $assignment->id,
                 'period_id' => $period->id,

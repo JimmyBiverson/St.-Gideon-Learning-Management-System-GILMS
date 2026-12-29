@@ -83,6 +83,8 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
         'teacher_user_id' => $teacher->id, 'academic_period_id' => $period->id, 'academic_group_id' => $group->id,
         'learning_area' => 'English Language', 'lms_course_id' => $course->id,
     ])->assertSessionHasNoErrors();
+    Notification::assertSentTo($teacher, CourseActivityNotification::class,
+        fn ($notice) => $notice->toArray($teacher)['title'] === 'New subject assignment');
     $assignment = InstitutionTeachingAssignment::where('academic_period_id', $period->id)->sole();
     $this->postJson(route('school-academics.rosters.teaching-assignments.store'), [
         'teacher_user_id' => $teacher->id, 'academic_period_id' => $period->id, 'academic_group_id' => $group->id,
@@ -183,7 +185,8 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
         fn ($notice, $channels) => $channels === ['database', 'mail']
             && $notice->toArray($admin)['title'] === 'Exam marks awaiting review');
     Notification::assertSentToTimes($examsOfficer, CourseActivityNotification::class, 1);
-    Notification::assertNotSentTo([$bursar, $otherSchoolAdmin, $teacher, $student], CourseActivityNotification::class);
+    Notification::assertNotSentTo([$bursar, $otherSchoolAdmin, $student], CourseActivityNotification::class);
+    Notification::assertSentToTimes($teacher, CourseActivityNotification::class, 1);
     $remind = route('school-academics.weighted-marks.remind-reviewers', $assignment);
     $this->actingAs($bursar)->post($remind)->assertForbidden();
     $fake = Notification::getFacadeRoot();
@@ -216,6 +219,8 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     ])->assertSessionHasNoErrors();
     expect($scheduledPaper->fresh()->scheduled_on->toDateString())->toBe('2027-02-02');
     $this->actingAs($admin)->post(route('school-academics.marksheets.review'), ['marks' => $marks])->assertSessionHasNoErrors();
+    Notification::assertSentTo($teacher, CourseActivityNotification::class,
+        fn ($notice) => $notice->toArray($teacher)['title'] === 'Marks approved');
     $this->actingAs($teacher)->post($remind)->assertSessionHasErrors('review_reminder');
     $this->actingAs($admin);
     $ledger = ['student_id' => $student->id, 'academic_period_id' => $period->id];
@@ -228,6 +233,8 @@ it('takes a newly registered learner from term enrollment to a bursar-cleared PD
     }
     Notification::assertSentTo($examsOfficer, CourseActivityNotification::class,
         fn ($notice) => $notice->toArray($examsOfficer)['title'] === 'Report card awaiting review');
+    Notification::assertSentTo($student, CourseActivityNotification::class,
+        fn ($notice) => $notice->toArray($student)['title'] === 'Report card published');
     expect($report->fresh()->status)->toBe('published')->and($report->results[0]['grade'])->toBe('D1');
 
     $this->actingAs($bursar)->post(route('school-academics.class-tuition.store'), $tuition)->assertSessionHasNoErrors();

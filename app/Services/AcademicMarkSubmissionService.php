@@ -355,6 +355,30 @@ class AcademicMarkSubmissionService
                     'review_note' => $reviewNote,
                 ]);
 
+            // A complete marksheet needs one approval notice. Corrections need immediate attention.
+            if ($approve && InstitutionAcademicMarkSubmission::where('institution_id', $institutionId)
+                ->where('teaching_assignment_id', $submission->teaching_assignment_id)
+                ->where('physical_exam_id', $submission->physical_exam_id)
+                ->where('submitted_by', $submission->submitted_by)->where('status', 'submitted')->exists()) {
+                return $submission->refresh();
+            }
+
+            DB::afterCommit(function () use ($submission, $approve, $institutionId): void {
+                $teacher = User::query()->whereKey($submission->submitted_by)
+                    ->whereHas('institutionMemberships', fn ($query) => $query
+                        ->where('institution_id', $institutionId)->where('status', 'active'))->first();
+                if ($teacher) {
+                    app(NotificationAudienceService::class)->academicUpdate(
+                        $teacher, $approve ? 'Marks approved' : 'Marks returned for correction',
+                        'Open your marksheet to see the review for '.$submission->learning_area_snapshot.'.',
+                        route('school-academics.reports.index', [
+                            'task' => 'marks', 'sheet_assignment' => $submission->teaching_assignment_id,
+                            'sheet_exam' => $submission->physical_exam_id,
+                        ], false),
+                    );
+                }
+            });
+
             return $submission->refresh();
         });
     }

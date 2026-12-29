@@ -351,6 +351,18 @@ class AcademicReportAccessService
             $report->update([...$metadata, 'status' => $to]);
             if ($to === 'published') {
                 app(ReportVerificationService::class)->issue($report);
+                DB::afterCommit(function () use ($report): void {
+                    $learner = User::query()->whereKey($report->student_id)
+                        ->whereHas('institutionMemberships', fn ($query) => $query
+                            ->where('institution_id', $report->institution_id)->where('status', 'active'))->first();
+                    if ($learner) {
+                        app(NotificationAudienceService::class)->academicUpdate(
+                            $learner, 'Report card published',
+                            'Your school has published a report. Open Report cards to check access and download your copy.',
+                            '/student/reports',
+                        );
+                    }
+                });
             }
 
             return $report->refresh();
