@@ -916,7 +916,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
                <div className="overflow-x-auto">
                   <table className="w-full min-w-[700px] text-sm">
                      <thead className="border-b bg-muted/50 text-left text-muted-foreground">
-                        <tr><th className="px-3 py-3 font-medium">Learner</th><th className="px-3 py-3 font-medium">Group / period</th><th className="px-3 py-3 font-medium">Approved learning areas</th><th className="px-3 py-3 text-right font-medium">Action</th></tr>
+                        <tr><th className="px-3 py-3 font-medium max-sm:sticky max-sm:left-0 max-sm:bg-muted">Learner</th><th className="px-3 py-3 font-medium">Group / period</th><th className="px-3 py-3 font-medium">Approved learning areas</th><th className="px-3 py-3 text-right font-medium">Action</th></tr>
                      </thead>
                      <tbody>
                         {props.compileTargets.map((target) => {
@@ -924,7 +924,7 @@ const SchoolReports = (props: SchoolReportsProps) => {
 
                            return (
                               <tr key={`${target.academic_period_id}-${target.student_id}`} className="border-b last:border-0">
-                                 <td className="px-3 py-3 font-medium">{target.student_name}</td>
+                                 <td className="px-3 py-3 font-medium max-sm:sticky max-sm:left-0 max-sm:w-28 max-sm:max-w-28 max-sm:break-words max-sm:bg-card">{target.student_name}</td>
                                  <td className="px-3 py-3">{target.group_name} · {target.period_name}</td>
                                  <td className="px-3 py-3">
                                     {target.has_report ? 'Report already exists' : target.required_marks === 0 ? 'No active assignments' : `${target.approved_marks} / ${target.required_marks}`}

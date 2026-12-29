@@ -128,12 +128,12 @@ function Sheet({ assignment, focusCode }: { assignment: Assignment; focusCode: s
       <p className="text-xs text-muted-foreground">Excel headers: LIN, {policy.assessments.map(paper => paper.code).join(', ')}. Use Tab, Enter or the up/down arrows to move between marks.</p>
       {fileMessage && <p role="status" className="text-sm">{fileMessage}</p>}
       </>}
-      <div className="overflow-x-auto"><table className="w-full min-w-[750px] border-collapse text-sm">
-         <thead className="bg-muted text-left"><tr><th className="p-2">Learner</th><th className="p-2">LIN</th>{policy.assessments.map(paper => <th
+      <div className="overflow-x-auto scroll-ps-28 sm:scroll-ps-0"><table className="w-full min-w-[750px] border-collapse text-sm">
+         <thead className="bg-muted text-left"><tr><th className="p-2 max-sm:sticky max-sm:left-0 max-sm:bg-muted">Learner</th><th className="p-2">LIN</th>{policy.assessments.map(paper => <th
             tabIndex={-1} data-assessment={paper.code} className={paper.code === focusCode ? 'bg-primary/15 p-2 text-primary' : 'p-2'}
             key={paper.code}>{paper.code} / {paper.maximum}</th>)}<th className="p-2">Final</th><th>Grade</th><th>Points</th><th>Remark</th></tr></thead>
          <tbody>{learners.map((learner, row) => { const final = preview(learner); return <tr key={learner.id} className="border-b">
-            <th className="p-2 text-left">{learner.name}</th><td className="p-2">{learner.admission ?? '—'}</td>
+            <th className="p-2 text-left max-sm:sticky max-sm:left-0 max-sm:w-28 max-sm:max-w-28 max-sm:break-words max-sm:bg-card">{learner.name}</th><td className="p-2">{learner.admission ?? '—'}</td>
             {policy.assessments.map((paper, column) => {
                const { locked, status, value } = get(learner, paper.code);
                return <td key={paper.code} className={`min-w-28 space-y-1 p-1 ${paper.code === focusCode ? 'bg-primary/5' : ''}`}>
