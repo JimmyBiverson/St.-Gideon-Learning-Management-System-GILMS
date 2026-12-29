@@ -473,3 +473,17 @@ it('rejects role grants that would exceed the assigning users permissions', func
 
     expect($target->institutionRoleAssignments()->exists())->toBeFalse();
 });
+
+it('resumes a staff report link only for a signed-in member with report permissions', function () {
+    $target = route('school-academics.reports.index', ['task' => 'review']);
+    foreach (['student', 'admin'] as $role) {
+        $user = User::factory()->create(['role' => $role, 'status' => 1]);
+        $user->institutionMemberships()->updateOrCreate(['institution_id' => $this->institution->id], [
+            'status' => 'active', 'is_default' => true,
+        ]);
+        $this->actingAs($user)->withSession(['url.intended' => $target]);
+        expect(redirectIntended(roleLandingUrl($user))->getTargetUrl())
+            ->toBe($role === 'admin' ? $target : route('student.index', ['tab' => 'courses']));
+        expect(session()->has('url.intended'))->toBeFalse();
+    }
+});

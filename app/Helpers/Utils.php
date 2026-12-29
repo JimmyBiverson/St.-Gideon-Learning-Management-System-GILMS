@@ -30,7 +30,31 @@ function redirectIntended(string $default): Response
 {
     $path = session()->pull('url.intended', $default);
 
-    return Inertia::location(url()->to($path));
+    $destination = is_string($path) ? url()->to($path) : $default;
+    if (! str_starts_with($destination, request()->getSchemeAndHttpHost().'/')) {
+        return Inertia::location($default);
+    }
+
+    // A shared device may have a staff link pending when a learner signs in.
+    if ($destination !== $default && Auth::user() instanceof User) {
+        try {
+            $route = app('router')->getRoutes()->match(Illuminate\Http\Request::create($destination, 'GET'));
+        } catch (Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+            return Inertia::location($default);
+        }
+        foreach ($route->gatherMiddleware() as $middleware) {
+            if (! is_string($middleware) || ! str_starts_with($middleware, 'institution.permission:')) {
+                continue;
+            }
+            $required = explode(',', Str::after($middleware, ':'));
+            $granted = app(App\Services\InstitutionRoleAccess::class)->permissionsFor(Auth::user(), request: request());
+            if (! array_intersect($required, $granted)) {
+                return Inertia::location($default);
+            }
+        }
+    }
+
+    return Inertia::location($destination);
 }
 
 function redirectPendingEmailVerification(User $user): Response
