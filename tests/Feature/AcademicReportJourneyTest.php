@@ -344,6 +344,7 @@ it('applies distinct tuition to enrolled classes and evaluates the same clearanc
     $school = Institution::factory()->create(['academic_level' => 'primary']);
     $period = AcademicPeriod::factory()->create([
         'institution_id' => $school->id, 'level' => 'primary', 'fee_clearance_percentage' => 80,
+        'starts_on' => today()->subDays(3), 'ends_on' => today()->addDays(3),
     ]);
     $join = function (string $role) use ($school): User {
         $user = User::factory()->create(['role' => $role, 'status' => 1]);
@@ -382,6 +383,13 @@ it('applies distinct tuition to enrolled classes and evaluates the same clearanc
         expect($access->accessDecision($student, $period->id)['accessible'])->toBeTrue();
         $this->put($policyUrl, [...$settings, 'report_balance_limit_ugx' => null])->assertSessionHasNoErrors();
     }
+
+    $dashboard = app(\App\Services\TuitionDashboard::class);
+    $summary = $dashboard->summary($admin);
+    expect($summary['days'])->toHaveCount(30)
+        ->and(array_sum(array_column($summary['days'], 'amount')))->toBe(1440000)
+        ->and($summary['counts'])->toBe(['full' => 0, 'partial' => 2, 'unpaid' => 0])
+        ->and($dashboard->summary($student))->toBeNull();
 
     $this->get(route('school-academics.index'))->assertInertia(fn ($page) => $page
         ->has('tuitionPlans', 2)->where('tuitionPlans.0.charges_count', 1));
