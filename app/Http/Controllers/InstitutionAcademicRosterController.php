@@ -155,17 +155,16 @@ class InstitutionAcademicRosterController extends Controller
                 ->latest('id')
                 ->limit(100)
                 ->get() : [],
-            'assignments' => InstitutionTeachingAssignment::query()
+            'assignments' => in_array('institution.academics.manage', $permissions, true) ? InstitutionTeachingAssignment::query()
                 ->where('institution_id', $institution->id)
                 ->with([
-                    'teacher:id,name,email',
-                    'academicGroup:id,name,group_type',
+                    'teacher:id,name',
                     'academicPeriod:id,name',
                     'lmsCourse:id,title',
                 ])
-                ->latest('id')
-                ->limit(100)
-                ->get(),
+                ->where('is_active', true)
+                ->orderBy('learning_area')->orderBy('group_name_snapshot')
+                ->get() : [],
         ]);
     }
 
@@ -425,7 +424,7 @@ class InstitutionAcademicRosterController extends Controller
             ->where('active_area_key', $activeAreaKey)
             ->exists()) {
             throw ValidationException::withMessages([
-                'learning_area' => 'This class already has that subject in the selected term. Open the existing row under Teaching assignments to link the approved subject.',
+                'learning_area' => 'This class already has that subject in the selected term. Open the existing row under Assigned teachers to link the approved subject.',
             ]);
         }
 
@@ -614,7 +613,7 @@ class InstitutionAcademicRosterController extends Controller
             ]);
         });
 
-        return back()->with('success', 'Teaching assignment deactivated.');
+        return back()->with('success', 'Teacher unassigned.');
     }
 
     /**

@@ -56,7 +56,7 @@ interface AcademicRostersProps extends SharedData {
       group_name_snapshot: string;
       level_snapshot: string;
       is_active: boolean;
-      teacher: StudentOption;
+      teacher: { id: number; name: string };
       academic_group: { id: number; name: string; group_type: string };
       academic_period: { id: number; name: string };
    }>;
@@ -194,19 +194,22 @@ const AcademicRosters = (props: AcademicRostersProps) => {
    const page = usePage<SharedData>();
    const requestedTask = new URLSearchParams(page.url.split('?')[1]?.split('#')[0]).get('task');
    const tasks = [
-      ...(can('institution.academics.manage') ? [{ id: 'teachers', label: 'Assign teachers' } as const] : []),
+      ...(can('institution.academics.manage') ? [{ id: 'teachers', label: 'Assign teachers' } as const, { id: 'assigned', label: 'Assigned teachers' } as const] : []),
       { id: 'classes', label: 'Classes & groups' } as const,
       ...(can('institution.students.manage') ? [{ id: 'learners', label: 'Learners & guardians' } as const] : []),
    ];
-   const [task, setTask] = useState<'teachers' | 'classes' | 'learners'>(
-      requestedTask === 'learners' && can('institution.students.manage')
-         ? 'learners'
-         : can('institution.academics.manage') ? 'teachers' : 'learners',
+   const [task, setTask] = useState<(typeof tasks)[number]['id']>(
+      tasks.find(item => item.id === requestedTask)?.id ?? tasks[0].id,
    );
    const activePeriod = String(props.institutionContext?.activePeriod?.id ?? '');
-   const [assignmentPeriod, setAssignmentPeriod] = useState(activePeriod);
+   const [assignmentPeriod, setAssignmentPeriod] = useState('');
+   const [assignmentSearch, setAssignmentSearch] = useState('');
+   const [unassigning, setUnassigning] = useState<number | null>(null);
+   const search = assignmentSearch.trim().toLowerCase();
    const listedAssignments = props.assignments.filter(assignment =>
-      !assignmentPeriod || String(assignment.academic_period?.id) === assignmentPeriod,
+      (!assignmentPeriod || String(assignment.academic_period?.id) === assignmentPeriod) &&
+      [assignment.learning_area, assignment.course_code, assignment.lms_course?.title, assignment.teacher.name, assignment.group_name_snapshot]
+         .some(value => value?.toLowerCase().includes(search)),
    );
    const activeGroups = groups.filter((group) => group.is_active);
    const currentGroupType = groupTypes[0];
@@ -444,7 +447,7 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                      <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><BookOpen className="size-5" aria-hidden="true" /></span>
                      <div>
                         <h2 id="teaching-assignment" className="scroll-mt-24 font-semibold">Assign a teacher to a subject</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">Choose the term, class, teacher and online subject. Use the class roster option for subjects taught fully offline.</p>
+                        <p className="mt-1 text-sm text-muted-foreground">Choose the term, class, teacher and online subject. For offline subjects, use the class roster. Review or unassign teachers under Assigned teachers.</p>
                      </div>
                   </div>
                   <form
@@ -453,7 +456,12 @@ const AcademicRosters = (props: AcademicRostersProps) => {
                         event.preventDefault();
                         assignmentForm.post(`${rosterUrl}/teaching-assignments`, {
                            preserveScroll: true,
-                           onSuccess: () => assignmentForm.reset('learning_area', 'course_code', 'lms_course_id'),
+                           onSuccess: () => {
+                              setAssignmentPeriod(assignmentForm.data.academic_period_id);
+                              setAssignmentSearch('');
+                              setTask('assigned');
+                              assignmentForm.reset('learning_area', 'course_code', 'lms_course_id');
+                           },
                         });
                      }}
                   >
@@ -611,46 +619,56 @@ const AcademicRosters = (props: AcademicRostersProps) => {
             </Card>}
          </div>
 
-         <div hidden={task !== 'teachers'}>
-            <Card className="border-border/70 p-5">
-               <div className="mb-4">
-                  <h2 id="subject-links" className="scroll-mt-24 font-semibold">Teaching assignments and subject links</h2>
-                  <label className="mt-2 grid max-w-md gap-1 text-sm">Academic period
-                     <select className="h-10 rounded-md border bg-background px-3" value={assignmentPeriod} onChange={event => setAssignmentPeriod(event.target.value)}>
+         {task === 'assigned' && can('institution.academics.manage') && (
+            <Card className="min-w-0 border-border/70 p-4 sm:p-5">
+               <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 id="subject-links" className="font-semibold">Assigned teachers ({listedAssignments.length})</h2>
+                  <Button type="button" variant="outline" onClick={() => setTask('teachers')}>Assign a teacher</Button>
+               </div>
+               <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="grid min-w-0 gap-1 text-sm">Academic period
+                     <select className="h-11 w-full min-w-0 truncate rounded-md border bg-background px-3" value={assignmentPeriod} onChange={event => setAssignmentPeriod(event.target.value)}>
                         <option value="">All periods</option>
                         {periods.map(period => <option key={period.id} value={period.id}>{period.name}</option>)}
                      </select>
                   </label>
+                  <label className="grid min-w-0 gap-1 text-sm">Find an assignment
+                     <Input type="search" placeholder="Subject, teacher or class" value={assignmentSearch} onChange={event => setAssignmentSearch(event.target.value)} className="h-11" />
+                  </label>
                </div>
-               <div className="overflow-x-auto">
-                  <table className="w-full min-w-[600px] text-sm">
-                     <thead className="border-b bg-muted/50 text-left text-muted-foreground">
-                        <tr><th className="px-3 py-3 font-medium">Teacher</th><th className="px-3 py-3 font-medium">Learning area</th><th className="px-3 py-3 font-medium">Group / period</th><th className="px-3 py-3 font-medium">Status</th><th className="px-3 py-3 text-right font-medium">Action</th></tr>
-                     </thead>
-                     <tbody>
-                        {listedAssignments.map((assignment) => (
-                           <tr key={assignment.id} className="border-b last:border-0">
-                              <td className="px-3 py-3">{assignment.teacher.name}</td>
-                              <td className="px-3 py-3">{assignment.course_code ? `${assignment.course_code} · ` : ''}{assignment.learning_area}
-                                 {assignment.is_active && can('institution.academics.manage') && <SubjectLink assignment={assignment} subjects={props.subjects} />}
-                              </td>
-                              <td className="px-3 py-3">{assignment.group_name_snapshot} · {assignment.period_name_snapshot}</td>
-                              <td className="px-3 py-3 capitalize">{assignment.is_active ? 'Active' : 'Inactive'}</td>
-                              <td className="px-3 py-3 text-right">
-                                 {assignment.is_active && can('institution.academics.manage') && (
-                                    <Button type="button" size="sm" variant="outline" onClick={() => router.patch(`${rosterUrl}/teaching-assignments/${assignment.id}/deactivate`, {}, { preserveScroll: true })}>
-                                       Deactivate
-                                    </Button>
-                                 )}
-                              </td>
-                           </tr>
-                        ))}
-                        {listedAssignments.length === 0 && <tr><td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">No teaching assignments for this period.</td></tr>}
-                     </tbody>
-                  </table>
+               <div className="divide-y [overflow-wrap:anywhere]">
+                  {listedAssignments.map(assignment => (
+                     <div key={assignment.id} className="grid items-center gap-3 py-4 md:grid-cols-[1.4fr_1fr_1fr_auto]">
+                        <div className="min-w-0">
+                           <h3 className="font-semibold">{assignment.learning_area}</h3>
+                           {assignment.course_code && <p className="text-sm text-muted-foreground">{assignment.course_code}</p>}
+                           <SubjectLink assignment={assignment} subjects={props.subjects} />
+                        </div>
+                        <div className="min-w-0 text-sm">
+                           <p className="font-medium">{assignment.group_name_snapshot}</p>
+                           <p className="text-muted-foreground">{assignment.period_name_snapshot}</p>
+                        </div>
+                        <p className="text-sm font-semibold">{assignment.teacher.name}</p>
+                        <Button type="button" variant="outline" className="min-h-11 text-destructive"
+                           disabled={unassigning !== null}
+                           onClick={() => {
+                              if (!window.confirm(`Unassign ${assignment.teacher.name} from ${assignment.learning_area} for ${assignment.group_name_snapshot} (${assignment.period_name_snapshot})?\n\nExisting marks will be kept.`)) return;
+                              setUnassigning(assignment.id);
+                              router.patch(`${rosterUrl}/teaching-assignments/${assignment.id}/deactivate`, {}, {
+                                 preserveScroll: true,
+                                 onFinish: () => setUnassigning(null),
+                              });
+                           }}>
+                           {unassigning === assignment.id ? 'Unassigning…' : 'Unassign'}
+                        </Button>
+                     </div>
+                  ))}
+                  {!listedAssignments.length && <p className="py-6 text-sm text-muted-foreground">
+                     {assignmentSearch.trim() ? 'No assignments match your search.' : 'No teachers assigned for this selection.'}
+                  </p>}
                </div>
             </Card>
-         </div>
+         )}
       </div>
    );
 };

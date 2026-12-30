@@ -238,8 +238,15 @@ it('gives existing instructors marking access through a teaching assignment and 
         'learning_area' => 'mathematics',
     ])->assertSessionHasErrors('learning_area');
 
-    $this->patch(route('school-academics.rosters.teaching-assignments.deactivate', $assignment))
-        ->assertSessionHasNoErrors();
+    $unassign = route('school-academics.rosters.teaching-assignments.deactivate', $assignment);
+    $this->actingAs($teacher)->patch($unassign)->assertForbidden();
+    $this->actingAs($admin)->get(route('school-academics.rosters.index'))
+        ->assertInertia(fn (Assert $page) => $page->has('assignments', 1)
+            ->where('assignments.0.teacher.id', $teacher->id)
+            ->where('assignments.0.learning_area', 'Mathematics'));
+    $this->patch($unassign)->assertSessionHasNoErrors();
+    $this->get(route('school-academics.rosters.index'))
+        ->assertInertia(fn (Assert $page) => $page->has('assignments', 0));
 
     $this->actingAs($teacher)->get(route('school-academics.reports.index'))->assertForbidden();
     $this->actingAs($admin)->post(route('school-academics.rosters.teaching-assignments.store'), [
