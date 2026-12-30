@@ -63,6 +63,7 @@ class SchoolReportController extends Controller
             : collect();
         $canManageAcademics = in_array('institution.academics.manage', $permissions, true);
         $examAssignments = $entryAssignments;
+        $requestedSheet = $entryAssignments->firstWhere('id', $request->integer('sheet_assignment'));
         $physicalExams = InstitutionPhysicalExam::query()->where('institution_id', $institution->id)
             ->orderBy('id')->get()->groupBy('teaching_assignment_id');
 
@@ -87,7 +88,7 @@ class SchoolReportController extends Controller
             ]);
 
         if (! $canReviewMarks) {
-            $submissionQuery->where('submitted_by', $actor->id);
+            $submissionQuery->whereIn('teaching_assignment_id', $entryAssignments->pluck('id'));
         }
 
         $reviewQueue = $canReviewMarks
@@ -136,7 +137,7 @@ class SchoolReportController extends Controller
         ];
         $submissionCards = $submissionQuery->latest('id')->limit(500)->get()->map($submissionCard)->values();
         $submissionsByAssignmentAndStudent = InstitutionAcademicMarkSubmission::query()
-            ->where('institution_id', $institution->id)->where('submitted_by', $actor->id)
+            ->where('institution_id', $institution->id)
             ->whereIn('teaching_assignment_id', $entryAssignments->pluck('id'))
             ->get(['id', 'teaching_assignment_id', 'student_id', 'physical_exam_id', 'score', 'grade', 'status', 'assessment_state', 'comment',
                 'review_note', 'academic_report_id', 'grading_rules_snapshot'])
@@ -224,8 +225,8 @@ class SchoolReportController extends Controller
             ->latest('id')
             ->limit(100)
             ->get([
-                'id', 'student_id', 'submitted_by', 'academic_period_id', 'period_name_snapshot', 'status', 'academic_summary', 'revision',
-                ...($canPreviewReports ? ['results', 'online_results', 'summary', 'staff_comments'] : []),
+                'id', 'student_id', 'submitted_by', 'academic_period_id', 'period_name_snapshot', 'status', 'revision',
+                ...($canPreviewReports ? ['academic_summary', 'results', 'online_results', 'summary', 'staff_comments'] : []),
             ]);
 
         if ($canCompileReports) {
@@ -312,7 +313,12 @@ class SchoolReportController extends Controller
             ],
             'permissions' => $permissions,
             'reportTemplate' => $canManageAcademics ? ReportCardTemplate::preview($institution, $institution->report_template) : null,
-            'initialSheet' => ['assignment' => (string) ($request->integer('sheet_assignment') ?: ''), 'exam' => (string) ($request->integer('sheet_exam') ?: '')],
+            'initialSheet' => [
+                'assignment' => (string) $requestedSheet?->id,
+                'exam' => (string) ($requestedSheet
+                    ? $physicalExams->get($requestedSheet->id, collect())->firstWhere('id', $request->integer('sheet_exam'))?->id
+                    : null),
+            ],
             'assignments' => $assignments,
             'examAssignments' => $examAssignments->map(fn ($assignment) => [
                 'id' => $assignment->id,

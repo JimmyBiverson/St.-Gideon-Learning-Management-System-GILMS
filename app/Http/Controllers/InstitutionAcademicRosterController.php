@@ -433,24 +433,39 @@ class InstitutionAcademicRosterController extends Controller
 
         DB::transaction(function () use ($institution, $actor, $teacher, $period, $group, $learningArea, $activeAreaKey, $data, $courseId): void {
             AcademicPeriod::query()->lockForUpdate()->findOrFail($period->id);
+            // Exams and marks belong to the class subject, even when its teacher changes.
+            $previous = InstitutionTeachingAssignment::query()
+                ->where('institution_id', $institution->id)
+                ->where('academic_period_id', $period->id)
+                ->where('academic_group_id', $group->id)
+                ->where('is_active', false)
+                ->latest('id')->lockForUpdate()->get()
+                ->first(fn ($row) => Str::lower(trim($row->learning_area)) === $activeAreaKey);
+            $resume = $previous && ($previous->markSubmissions()->exists()
+                || \App\Models\InstitutionPhysicalExam::where('teaching_assignment_id', $previous->id)->exists());
+            $assignment = $resume ? $previous : new InstitutionTeachingAssignment;
+            $previousTeacher = $assignment->teacher_user_id;
+            if ($resume) {
+                $courseId ??= $assignment->lms_course_id;
+            }
             $this->ensureSubjectLinkAvailable($period->id, $courseId);
-            $assignment = InstitutionTeachingAssignment::query()->create([
+            $assignment->fill([
                 'institution_id' => $institution->id,
                 'academic_period_id' => $period->id,
                 'academic_group_id' => $group->id,
                 'teacher_user_id' => $teacher->id,
                 'assigned_by' => $actor->id,
                 'learning_area' => $learningArea,
-                'course_code' => $data['course_code'] ?? null,
+                'course_code' => $data['course_code'] ?? $assignment->course_code,
                 'lms_course_id' => $courseId,
-                'include_in_total' => $data['include_in_total'] ?? true,
-                'include_in_aggregate' => $data['include_in_aggregate'] ?? true,
+                'include_in_total' => $resume ? $assignment->include_in_total : ($data['include_in_total'] ?? true),
+                'include_in_aggregate' => $resume ? $assignment->include_in_aggregate : ($data['include_in_aggregate'] ?? true),
                 'active_area_key' => $activeAreaKey,
                 'period_name_snapshot' => $period->name,
                 'level_snapshot' => $period->level,
                 'group_name_snapshot' => $group->name,
                 'is_active' => true,
-            ]);
+            ])->save();
 
             DB::afterCommit(fn () => app(\App\Services\NotificationAudienceService::class)->academicUpdate(
                 $teacher,
@@ -459,7 +474,8 @@ class InstitutionAcademicRosterController extends Controller
                 route('school-academics.reports.index', ['task' => 'marks', 'sheet_assignment' => $assignment->id], false),
             ));
 
-            $this->audit($institution, $actor, $teacher->id, 'teaching_assignment.created', [
+            $this->audit($institution, $actor, $teacher->id, $resume ? 'teaching_assignment.reassigned' : 'teaching_assignment.created', [
+                'previous_teacher_id' => $previousTeacher,
                 'assignment_id' => $assignment->id,
                 'period_id' => $period->id,
                 'period_name' => $period->name,
@@ -600,10 +616,29 @@ class InstitutionAcademicRosterController extends Controller
         abort_unless($actor instanceof User, 401);
 
         DB::transaction(function () use ($institution, $actor, $assignment): void {
+            $assignment = InstitutionTeachingAssignment::where('institution_id', $institution->id)
+                ->where('is_active', true)->where('teacher_user_id', $assignment->teacher_user_id)
+                ->lockForUpdate()->findOrFail($assignment->id);
             $assignment->update([
                 'is_active' => false,
                 'active_area_key' => null,
             ]);
+
+            // Remove stale subject links from both the bell and the paginated notification history.
+            $assignment->teacher?->notifications()
+                ->where('type', \App\Notifications\CourseActivityNotification::class)
+                ->where('data', 'like', '%sheet_assignment%')
+                ->each(function ($notification) use ($assignment): void {
+                    $url = $notification->data['url'] ?? '';
+                    parse_str((string) parse_url($url, PHP_URL_QUERY), $params);
+                    if (($params['sheet_assignment'] ?? null) === (string) $assignment->id) {
+                        $notification->update(['data' => [
+                            'title' => 'Teaching assignment ended',
+                            'body' => 'This marksheet is no longer assigned to you.',
+                            'url' => route('dashboard', [], false),
+                        ], 'read_at' => now()]);
+                    }
+                });
 
             $this->audit($institution, $actor, $assignment->teacher_user_id, 'teaching_assignment.deactivated', [
                 'assignment_id' => $assignment->id,

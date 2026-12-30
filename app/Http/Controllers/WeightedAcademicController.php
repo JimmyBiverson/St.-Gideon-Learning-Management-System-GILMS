@@ -115,11 +115,11 @@ class WeightedAcademicController extends Controller
     ): RedirectResponse {
         $actor = $request->user();
         $institution = $access->currentMembership($actor, $request)?->institution;
-        abort_unless($institution && $assignment->institution_id === $institution->id && $assignment->teacher_user_id === $actor->id, 404);
+        abort_unless($institution && $assignment->is_active && $assignment->institution_id === $institution->id && $assignment->teacher_user_id === $actor->id, 404);
 
         $pending = InstitutionAcademicMarkSubmission::query()
             ->where('teaching_assignment_id', $assignment->id)->where('institution_id', $institution->id)
-            ->where('submitted_by', $actor->id)->where('status', 'submitted')->exists();
+            ->where('status', 'submitted')->exists();
         if (! $pending) {
             return back()->withErrors(['review_reminder' => 'There are no submitted marks awaiting review for this subject.']);
         }

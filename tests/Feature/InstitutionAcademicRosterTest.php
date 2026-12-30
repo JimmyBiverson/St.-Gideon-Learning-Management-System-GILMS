@@ -259,3 +259,47 @@ it('gives existing instructors marking access through a teaching assignment and 
     expect(InstitutionTeachingAssignment::query()->where('is_active', true)->count())->toBe(1)
         ->and(InstitutionTeachingAssignment::query()->where('is_active', false)->count())->toBe(1);
 });
+
+it('hands the same marksheet to the replacement while the previous teacher retains another subject', function () {
+    $institution = Institution::factory()->create(['academic_level' => 'secondary']);
+    $admin = createRosterMember($institution, 'admin', true);
+    $teacher = createRosterMember($institution, 'instructor');
+    $replacement = createRosterMember($institution, 'instructor');
+    $student = createRosterMember($institution, 'student');
+    $period = AcademicPeriod::factory()->create(['institution_id' => $institution->id, 'level' => 'secondary']);
+    $group = createSecondaryLeafGroup($institution);
+    $class = ['academic_period_id' => $period->id, 'academic_group_id' => $group->id];
+    $assign = route('school-academics.rosters.teaching-assignments.store');
+    $reports = route('school-academics.reports.index');
+    $save = route('school-academics.mark-submissions.store');
+
+    $this->actingAs($admin)->post(route('school-academics.rosters.enrollments.store'), $class + ['student_id' => $student->id])
+        ->assertSessionHasNoErrors();
+    foreach (['Mathematics', 'History'] as $subject) {
+        $this->post($assign, $class + ['teacher_user_id' => $teacher->id, 'learning_area' => $subject])
+            ->assertSessionHasNoErrors();
+    }
+    $math = InstitutionTeachingAssignment::where('learning_area', 'Mathematics')->sole();
+    $row = ['teaching_assignment_id' => $math->id, 'student_id' => $student->id];
+    $this->actingAs($teacher)->post($save, $row + ['score' => 82])->assertSessionHasNoErrors();
+    $mark = $math->markSubmissions()->sole();
+    $this->actingAs($admin)->patch(route('school-academics.rosters.teaching-assignments.deactivate', $math))
+        ->assertSessionHasNoErrors();
+    $this->post($assign, $class + ['teacher_user_id' => $replacement->id, 'learning_area' => ' mathematics '])
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($teacher)->get($reports.'?sheet_assignment='.$math->id)
+        ->assertInertia(fn (Assert $page) => $page->has('assignments', 1)
+            ->where('assignments.0.learning_area', 'History')
+            ->where('initialSheet.assignment', '')
+            ->has('markSubmissions', 0));
+    $this->postJson($save, $row + ['score' => 49])->assertNotFound();
+    $this->actingAs($replacement)->get($reports)
+        ->assertInertia(fn (Assert $page) => $page->where('assignments.0.id', $math->id)
+            ->where('assignments.0.learners.0.submissions.0.id', $mark->id)
+            ->where('markSubmissions.0.submitted_by.id', $teacher->id));
+    $this->post($save, $row + ['score' => 85])->assertSessionHasNoErrors();
+    expect($math->markSubmissions()->sole()->id)->toBe($mark->id)
+        ->and((float) $mark->refresh()->score)->toBe(85.0)
+        ->and($mark->submitted_by)->toBe($replacement->id);
+});

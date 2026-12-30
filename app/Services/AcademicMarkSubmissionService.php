@@ -265,11 +265,9 @@ class AcademicMarkSubmissionService
                 ->lockForUpdate()
                 ->findOrFail($submissionId);
 
-            if ($submission->submitted_by !== $teacher->id
-                || $submission->teachingAssignment?->teacher_user_id !== $teacher->id
-                || ! $submission->teachingAssignment?->is_active) {
-                abort(404);
-            }
+            InstitutionTeachingAssignment::where('institution_id', $institutionId)
+                ->where('teacher_user_id', $teacher->id)->where('is_active', true)
+                ->lockForUpdate()->findOrFail($submission->teaching_assignment_id);
 
             AcademicPeriod::where('institution_id', $institutionId)->lockForUpdate()
                 ->findOrFail($submission->academic_period_id)->requireMarksEntry();
@@ -288,6 +286,7 @@ class AcademicMarkSubmissionService
 
             $submission->update([
                 'status' => 'submitted',
+                'submitted_by' => $teacher->id,
                 'submitted_at' => now(),
             ]);
 
@@ -359,12 +358,14 @@ class AcademicMarkSubmissionService
             if ($approve && InstitutionAcademicMarkSubmission::where('institution_id', $institutionId)
                 ->where('teaching_assignment_id', $submission->teaching_assignment_id)
                 ->where('physical_exam_id', $submission->physical_exam_id)
-                ->where('submitted_by', $submission->submitted_by)->where('status', 'submitted')->exists()) {
+                ->where('status', 'submitted')->exists()) {
                 return $submission->refresh();
             }
 
             DB::afterCommit(function () use ($submission, $approve, $institutionId): void {
-                $teacher = User::query()->whereKey($submission->submitted_by)
+                $currentTeacher = InstitutionTeachingAssignment::where('institution_id', $institutionId)
+                    ->whereKey($submission->teaching_assignment_id)->where('is_active', true)->value('teacher_user_id');
+                $teacher = User::query()->whereKey($currentTeacher)
                     ->whereHas('institutionMemberships', fn ($query) => $query
                         ->where('institution_id', $institutionId)->where('status', 'active'))->first();
                 if ($teacher) {

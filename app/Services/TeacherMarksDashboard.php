@@ -29,7 +29,7 @@ class TeacherMarksDashboard
                 ->where('starts_on', '<=', $today)
                 ->where(fn ($dates) => $dates->where('ends_on', '>=', $today)->orWhere('marks_close_at', '>', now())))
             ->with(['academicPeriod', 'lmsCourse:id,title', 'markSubmissions' => fn ($query) => $query
-                ->where('institution_id', $school->id)->where('submitted_by', $teacher->id)])
+                ->where('institution_id', $school->id)])
             ->orderBy('group_name_snapshot')->orderBy('learning_area')->get();
 
         $exams = InstitutionPhysicalExam::where('institution_id', $school->id)
